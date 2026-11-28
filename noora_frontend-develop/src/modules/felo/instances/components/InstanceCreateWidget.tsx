@@ -144,6 +144,14 @@ function InstanceCreateForm({ templates }: { templates: ProcessTemplate[] }) {
 				}
 			}
 
+			// گزارش‌ها filters by parameters.BranchId for branch users — set on create.
+			if (selectedTemplate.process.key === QAZVIN_PROCESS_KEY) {
+				if (identity.branchId) {
+					parameters.BranchId = identity.branchId;
+				}
+				parameters.CaseType = "official";
+			}
+
 			const createdInstance = await createInstance({
 				processId: selectedTemplate.process.id,
 				parameters: {
@@ -170,8 +178,17 @@ function InstanceCreateForm({ templates }: { templates: ProcessTemplate[] }) {
 
 			const nextTask = await getMyNextTask(createdInstance.id);
 			if (nextTask) {
-				if (selectedTemplate.process.key === QAZVIN_PROCESS_KEY) {
-					await claimTask(nextTask.taskId);
+				// Qazvin BPMN assigns the starter as owner; claim only when still candid.
+				// A failed claim must not block opening the form.
+				if (
+					selectedTemplate.process.key === QAZVIN_PROCESS_KEY &&
+					nextTask.kind === "candid"
+				) {
+					try {
+						await claimTask(nextTask.taskId);
+					} catch (claimErr) {
+						console.log(claimErr);
+					}
 				}
 				nextRoute = `/dashboard/tasks/${nextTask.taskId}`;
 			}
@@ -210,7 +227,11 @@ function InstanceCreateForm({ templates }: { templates: ProcessTemplate[] }) {
 								>
 									<FaUserGear className="me-2 text-base" />
 
-									<div>{template.process.name}</div>
+									<div>
+										{template.process.key === QAZVIN_PROCESS_KEY
+											? "نمونه‌برداری گمرکی قزوین"
+											: template.process.name}
+									</div>
 
 									{template.group && (
 										<span className="ms-2 rounded-md bg-gray-300 px-1 py-[1px] text-xs">

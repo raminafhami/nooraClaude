@@ -128,12 +128,26 @@
       margin-top: 4mm;
       font-weight: 500;
     }
+    .sign-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 3mm;
+      margin-top: 2mm;
+      min-height: 16mm;
+    }
+    .sign-row .sampler-name {
+      flex: 1;
+      font-weight: 500;
+      border-bottom: 1px solid #111;
+      min-height: 5mm;
+      padding-bottom: 1mm;
+    }
     .sign-img {
       display: block;
       height: 16mm;
       max-width: 42mm;
-      margin-top: 2mm;
       object-fit: contain;
+      flex-shrink: 0;
     }
     .copy td {
       border: 1px solid #111;
@@ -320,7 +334,10 @@
         <td>
           <div>طبق اسناد پیوست، از محموله فوق بازرسی و نمونه برداری به عمل آمد و نمونه ها با پلمپ شرکت بازرسی آتیه پژوهان کیفیت پلمپ و مهرموم و مهار گردید.</div>
           <div class="name">نام و امضاء نمونه بردار / کمک نمونه بردار:</div>
-          <% if (samplerSign) { %><img class="sign-img" src="<%= samplerSign %>" alt="" /><% } %>
+          <div class="sign-row">
+            <span class="sampler-name"><%= text(SamplerName) %></span>
+            <% if (samplerSign) { %><img class="sign-img" src="<%= samplerSign %>" alt="" /><% } %>
+          </div>
         </td>
         <td>
           <div>اظهار نظر ارزیاب گمرک:</div>

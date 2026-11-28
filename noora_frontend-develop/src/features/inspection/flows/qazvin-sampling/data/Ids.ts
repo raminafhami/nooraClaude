@@ -4,6 +4,8 @@
  */
 // prettier-ignore
 export const QazvinIds = {
+	caseType: "CaseType",
+	branchId: "BranchId",
 	buyerId: "BuyerId",
 	buyerName: "BuyerName",
 	buyerAddress: "BuyerAddress",

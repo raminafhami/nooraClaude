@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn">
-  <bpmn:process id="QazvinSampling" name="????? ?????? ????? ?????" isExecutable="true" camunda:candidateStarterGroups="branch-admin,branch-manager,sampling-officer">
+  <bpmn:process id="QazvinSampling" name="نمونه‌برداری گمرکی قزوین" isExecutable="true" camunda:candidateStarterGroups="branch-admin,branch-manager,sampling-officer">
     <bpmn:extensionElements>
       <camunda:properties>
         <camunda:property name="displayable" value="true" />
@@ -14,6 +14,8 @@
     <bpmn:userTask id="QazvinSamplingForm" name="نمونه برداری گمرکی قزوین" camunda:assignee="$[owner]">
       <bpmn:extensionElements>
         <camunda:formData>
+        <camunda:formField id="CaseType" label="نوع پرونده" type="string" />
+        <camunda:formField id="BranchId" label="شعبه" type="string" />
         <camunda:formField id="BuyerId" label="خریدار" type="string" />
         <camunda:formField id="BuyerName" label="نام خریدار" type="string" />
         <camunda:formField id="BuyerAddress" label="آدرس" type="string" />
@@ -38,6 +40,7 @@
         <camunda:formField id="PhysicalSpecs" label="مشخصات ظاهری و فیزیکی" type="string" />
         <camunda:formField id="GrossWeight" label="وزن ناخالص" type="string" />
         <camunda:formField id="SampleQuantity" label="مقدار نمونه" type="string" />
+        <camunda:formField id="GoodsRows" label="ردیف های کالا" type="array" />
         <camunda:formField id="ServiceType" label="نوع خدمت" type="string" />
         <camunda:formField id="ServiceTitle" label="عنوان خدمت" type="string" />
         <camunda:formField id="ServicePrice" label="قیمت خدمت" type="string" />
