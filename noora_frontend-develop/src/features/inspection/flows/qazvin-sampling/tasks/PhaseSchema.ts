@@ -17,6 +17,8 @@ const goodsRow = z.object({
 
 export const schema = z.object({
 	[QazvinIds.goodsRows]: z.array(goodsRow),
+	[QazvinIds.caseType]: z.string().optional(),
+	[QazvinIds.branchId]: z.string().optional(),
 	[QazvinIds.buyerId]: z.string(),
 	[QazvinIds.buyerName]: z.string(),
 	[QazvinIds.buyerAddress]: z.string(),

@@ -116,7 +116,7 @@ function FinancialsDashboard() {
 
 			<Card className="col-span-full">
 				<PeriodicInspectionFinancialNumbersCard
-					title="نمونه برداری گمرکی قزوین"
+					title="نمونه‌برداری گمرکی قزوین"
 					definitionKey={["QazvinSampling"]}
 					onlyTotal
 				/>

@@ -595,15 +595,21 @@ export class ProcessDefinitionService {
               ?.elements.find((obj) => obj.name === 'camunda:formData')
               ?.elements.map((obj) => {
                 if (obj.name === 'camunda:formField') {
+                  const type = obj.attributes?.type;
+                  const value: Record<string, unknown> = {
+                    type,
+                    label: obj.attributes?.label,
+                    default: obj.attributes?.defaultValue || null,
+                    required: type === 'template' ? false : true,
+                  };
+                  // Camunda formField has no arrayOf; JSON row lists (e.g. GoodsRows) need it.
+                  if (type === 'array') {
+                    value.arrayOf = 'object';
+                    value.properties = [];
+                  }
                   return {
                     key: obj.attributes.id,
-                    value: {
-                      type: obj.attributes?.type,
-                      label: obj.attributes?.label,
-                      default: obj.attributes?.defaultValue || null,
-                      required:
-                        obj.attributes?.type === 'template' ? false : true,
-                    },
+                    value,
                   };
                 }
               })
