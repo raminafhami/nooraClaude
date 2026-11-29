@@ -119,6 +119,16 @@ export const StagesSchema = {
           default: Joi.any().optional(),
           required: Joi.boolean().required(),
           enum: Joi.array().items(Joi.any()).optional(),
+          arrayOf: Joi.string().when('type', {
+            is: 'array',
+            then: Joi.optional(),
+            otherwise: Joi.forbidden(),
+          }),
+          properties: Joi.array().when('type', {
+            is: 'array',
+            then: Joi.optional(),
+            otherwise: Joi.forbidden(),
+          }),
         }).required(),
       }).optional(),
     ),

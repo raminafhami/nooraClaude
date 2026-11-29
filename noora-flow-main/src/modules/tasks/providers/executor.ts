@@ -673,7 +673,7 @@ export class Executor implements OnModuleInit {
         }
         if (field.value.arrayOf == 'object') {
           for (let index = 0; index < fieldData.length; index++) {
-            [isValid, error, parameters] = this.validateParameters(
+            [isValid, error] = this.validateParameters(
               field.value.properties,
               fieldData[index],
               `[${field.key}]`,
