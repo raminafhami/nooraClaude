@@ -47,6 +47,7 @@ function parseBuyer(from: BuyerApi | BuyerApi[]): Buyer | Buyer[] {
 		),
 		email: from.metadata?.email ?? null,
 		postalCode: from.postalCode,
+		economicCode: from.economicCode?.trim() || from.metadata?.economicCode?.trim() || "",
 		address: from.address,
 		sepidarId: from.metadata?.sepidarId || null,
 		industryId: from.industryId

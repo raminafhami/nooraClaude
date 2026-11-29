@@ -41,7 +41,7 @@ type FormAttribuiteProps = {
 		id: string;
 		name: string;
 		title: string;
-		type: "group" | "branch";
+		type: "group" | "branch" | "personnel";
 		manager: Manager;
 	};
 	startIndex: number;
@@ -79,7 +79,14 @@ export default function ProductAction({
 			} else {
 				if (formAttribute?.mode === "-") {
 					let response = await PostNewProductsTransfer({
-						branchId: formAttribute?.branchId.id,
+						branchId:
+							formAttribute?.branchId.type === "personnel"
+								? undefined
+								: formAttribute?.branchId.id,
+						userId:
+							formAttribute?.branchId.type === "personnel"
+								? formAttribute?.branchId.id
+								: undefined,
 						id: formAttribute?.productId,
 						qty: +formAttribute?.quantity,
 						description: formAttribute.description,

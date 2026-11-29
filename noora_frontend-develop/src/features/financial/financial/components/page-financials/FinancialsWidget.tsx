@@ -180,7 +180,7 @@ function FinancialsWidget() {
 								className="flex select-none items-center whitespace-nowrap rounded-xl px-4 py-1 text-xsm"
 								style={{
 									backgroundColor: getColorForPercentage(
-										totalRemaining / totalIncome,
+										totalIncome > 0 ? totalRemaining / totalIncome : 0,
 										0.4,
 									),
 								}}
@@ -190,7 +190,11 @@ function FinancialsWidget() {
 								</span>
 								&nbsp;ریال (
 								<span className="-mb-0.5 text-xs" dir="ltr">
-									{`%${((totalRemaining / totalIncome) * 100).toFixed(2)}`}
+									{`%${
+										totalIncome > 0
+											? ((totalRemaining / totalIncome) * 100).toFixed(2)
+											: "0.00"
+									}`}
 								</span>
 								) باقی مانده از&nbsp;
 								<span className="-mb-0.5 text-xs" dir="ltr">

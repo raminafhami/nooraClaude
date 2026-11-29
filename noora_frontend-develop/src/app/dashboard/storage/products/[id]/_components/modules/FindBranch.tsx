@@ -3,6 +3,8 @@ import { RxCross2 } from "react-icons/rx";
 import { toast } from "sonner";
 
 import { getGroups } from "@/identity/groups/services/getGroups";
+import { getUsers } from "@/identity/users/services/getUsers";
+import searchUserFullname from "@/identity/users/utils/searchUserFullname";
 
 interface FindBranchProps {
 	branch: Branch;
@@ -13,7 +15,7 @@ type Branch = {
 	id: string;
 	name: string;
 	title: string;
-	type: "group" | "branch";
+	type: "group" | "branch" | "personnel";
 };
 
 export default function FindBranch({ branch, setBranch }: FindBranchProps) {
@@ -21,17 +23,33 @@ export default function FindBranch({ branch, setBranch }: FindBranchProps) {
 	const [searchedName, setSearchedName] = useState<string>();
 
 	async function getbranch() {
-		let res;
 		try {
-			res = getGroups(null, {
-				filters: [
-					{ name: "$or", value: [{ type: "group" }, { type: "branch" }] },
-					{ name: "title", type: "search", value: searchedName },
-				],
-			});
-			res.then((res) => {
-				setUsers(res as unknown as Branch[]);
-			});
+			const [groups, users] = await Promise.all([
+				getGroups(null, {
+					filters: [
+						{ name: "$or", value: [{ type: "group" }, { type: "branch" }] },
+						{ name: "title", type: "search", value: searchedName },
+					],
+				}),
+				getUsers({
+					filters: {
+						...searchUserFullname(searchedName || ""),
+					},
+					pagination: {
+						page: 0,
+						pageSize: 20,
+					},
+				}),
+			]);
+
+			const personnel = users.items.map((user) => ({
+				id: user.id,
+				name: user.fullname,
+				title: user.fullname,
+				type: "personnel" as const,
+			}));
+
+			setUsers([...(groups as unknown as Branch[]), ...personnel]);
 		} catch (err) {
 			toast.error("خطایی رخ داد!");
 		}
@@ -75,7 +93,12 @@ export default function FindBranch({ branch, setBranch }: FindBranchProps) {
 							}}
 							className="cursor-pointer rounded py-2 pr-3 hover:bg-blue-400 hover:text-white"
 						>
-							{user.type === "group" ? "گروه" : "شعبه"} {user.title}
+							{user.type === "group"
+								? "گروه"
+								: user.type === "branch"
+									? "شعبه"
+									: "پرسنل"}{" "}
+							{user.title}
 						</p>
 					))}
 				</div>
@@ -89,7 +112,12 @@ export default function FindBranch({ branch, setBranch }: FindBranchProps) {
 			)}
 			{branch && (
 				<span className="mx-[1rem] w-fit rounded-2xl bg-gray-200 p-2">
-					{branch.type === "group" ? "گروه" : "شعبه"} {branch?.title}
+					{branch.type === "group"
+						? "گروه"
+						: branch.type === "branch"
+							? "شعبه"
+							: "پرسنل"}{" "}
+					{branch?.title}
 					<RxCross2
 						data-tooltip-id="filterCleaner"
 						size={15}

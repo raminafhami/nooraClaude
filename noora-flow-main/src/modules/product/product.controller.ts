@@ -248,6 +248,9 @@ export class ProductController {
     @Body() createProductTransferDto: CreateProductTransferDto,
     @ActiveUser() user: ActiveUserData,
   ) {
+    if (!createProductTransferDto.branchId && !createProductTransferDto.userId) {
+      throw new BadRequestException('branchId or userId is required');
+    }
     const product = await this.productService.findOneAndUpdate(
       {
         _id: id,
@@ -276,7 +279,8 @@ export class ProductController {
     );
     const history = await this.productHistoryService.create({
       productId: id,
-      branchId: createProductTransferDto.branchId,
+      branchId: createProductTransferDto.branchId ?? null,
+      userId: createProductTransferDto.userId ?? null,
       from,
       to,
       unUsedCodes,
@@ -309,6 +313,9 @@ export class ProductController {
     @Body() createProductTransferDto: CreateProductTransferBatchDto,
     @ActiveUser() user: ActiveUserData,
   ) {
+    if (!createProductTransferDto.branchId && !createProductTransferDto.userId) {
+      throw new BadRequestException('branchId or userId is required');
+    }
     const product = await this.productService.findById(id);
     let remainingQuantity = createProductTransferDto.qty;
     const updateStock = [];
@@ -358,7 +365,8 @@ export class ProductController {
         );
         const history = await this.productHistoryService.create({
           productId: id,
-          branchId: createProductTransferDto.branchId,
+          branchId: createProductTransferDto.branchId ?? null,
+          userId: createProductTransferDto.userId ?? null,
           from,
           to,
           unUsedCodes,
@@ -382,6 +390,7 @@ export class ProductController {
     queryDto.populate = [
       { path: 'createdBy', select: '_id name lastname' },
       'branch',
+      'user',
       'product',
     ] as any;
     queryDto.projection = '-unUsedCodes';
@@ -430,6 +439,21 @@ export class ProductController {
       branchId,
     );
     return histories;
+  }
+
+  @CheckPermissions({
+    action: PermissionAction.READ,
+    subject: Subjects.PRODUCT,
+  })
+  @Get('history/list-product/:productId/:assigneeId')
+  async getListByProductAndAssignee(
+    @Param('productId') productId: string,
+    @Param('assigneeId') assigneeId: string,
+  ) {
+    return this.productHistoryService.getAssigneeProductCodes(
+      productId,
+      assigneeId,
+    );
   }
 
   @CheckPermissions({

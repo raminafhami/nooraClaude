@@ -68,6 +68,7 @@ function BuyerInfoForm({ onCancel }: { onCancel: () => void }) {
 				faxNo: z.string(),
 				email: z.string(),
 				postalCode: z.string().min(1, messages.validation.required),
+				economicCode: z.string().min(1, messages.validation.required),
 				address: z.string().min(1, messages.validation.required),
 				industryId: z.string().nullable(),
 				subIndustryId: z.string().nullable(),
@@ -98,6 +99,7 @@ function BuyerInfoForm({ onCancel }: { onCancel: () => void }) {
 				faxNo,
 				email: buyer.email ?? "",
 				postalCode: buyer.postalCode,
+				economicCode: buyer.economicCode || "",
 				address: buyer.address,
 				industryId: buyer.industryId,
 				subIndustryId: buyer.subIndustryId,
@@ -139,6 +141,7 @@ function BuyerInfoForm({ onCancel }: { onCancel: () => void }) {
 				faxNo: values.faxNo,
 				email: values.email,
 				postalCode: values.postalCode,
+				economicCode: values.economicCode,
 				address: values.address,
 				industryId: values.industryId,
 				subIndustryId: values.subIndustryId,
@@ -361,6 +364,20 @@ function BuyerInfoForm({ onCancel }: { onCancel: () => void }) {
 												onAccept={onChange}
 												{...field}
 											/>
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+
+							<FormField
+								control={control}
+								name="economicCode"
+								render={({ field }) => (
+									<FormItem className="col-span-full sm:col-span-6 lg:col-span-4">
+										<FormLabel>کد اقتصادی:</FormLabel>
+										<FormControl>
+											<Input className="text-right" dir="ltr" {...field} />
 										</FormControl>
 										<FormMessage />
 									</FormItem>

@@ -2,12 +2,18 @@ import { z } from "zod";
 
 import { QazvinIds } from "../data/Ids";
 
+const sealEntry = z.object({
+	sealProductId: z.string(),
+	seal: z.string(),
+});
+
 const goodsRow = z.object({
 	description: z.string(),
 	specs: z.string(),
-	country: z.string(),
 	weight: z.string(),
 	sample: z.string(),
+	sealType: z.string(),
+	seals: z.array(sealEntry),
 	sealProductId: z.string(),
 	seal: z.string(),
 	marking: z.string(),

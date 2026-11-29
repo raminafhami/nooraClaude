@@ -14,6 +14,7 @@ type Buyer = {
 	nationalCode: string;
 	registrationNo?: string;
 	postalCode: string;
+	economicCode: string;
 	phoneNo: string;
 	faxNo: string | null;
 	email: string | null;

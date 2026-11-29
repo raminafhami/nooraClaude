@@ -14,6 +14,9 @@ import { User } from 'src/modules/users/schemas/user.schema';
       if (ret?.branch) {
         delete ret.branchId;
       }
+      if (ret?.user) {
+        delete ret.userId;
+      }
       if (ret?.product) {
         delete ret.productId;
       }
@@ -26,6 +29,9 @@ import { User } from 'src/modules/users/schemas/user.schema';
       delete ret._id;
       if (ret?.branch) {
         delete ret.branchId;
+      }
+      if (ret?.user) {
+        delete ret.userId;
       }
       if (ret?.product) {
         delete ret.productId;
@@ -45,9 +51,18 @@ export class ProductHistory extends Document {
   @Prop({
     type: SchemaTypes.Types.ObjectId,
     ref: UserGroup.name,
-    required: true,
+    required: false,
+    default: null,
   })
   branchId: string;
+
+  @Prop({
+    type: SchemaTypes.Types.ObjectId,
+    ref: User.name,
+    required: false,
+    default: null,
+  })
+  userId?: string;
 
   @Prop({
     type: Number,
@@ -111,6 +126,16 @@ ProductHistorySchema.virtual('branch', {
   foreignField: '_id',
   options: {
     projection: '_id name title',
+  },
+  justOne: true,
+});
+
+ProductHistorySchema.virtual('user', {
+  ref: User.name,
+  localField: 'userId',
+  foreignField: '_id',
+  options: {
+    projection: '_id firstname lastname fullname personnel',
   },
   justOne: true,
 });

@@ -59,6 +59,13 @@ export class Buyer extends Document {
   public postalCode: string;
 
   @Prop({
+    type: String,
+    trim: true,
+    required: false,
+  })
+  public economicCode: string;
+
+  @Prop({
     type: [String],
     required: false,
     default: [],

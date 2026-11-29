@@ -12,6 +12,7 @@ type BuyerApi = {
 	userId: string | null;
 	nationalCode: string;
 	postalCode: string;
+	economicCode?: string;
 	contactNo: string[];
 	address: string;
 
@@ -24,6 +25,7 @@ type BuyerApi = {
 		email: string | null;
 		registrationNo?: string;
 		sepidarId?: string | null;
+		economicCode?: string;
 	};
 
 	isDeleted?: boolean;
