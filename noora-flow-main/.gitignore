@@ -39,7 +39,8 @@ inspection-files
 users-docs
 asset-requirements
 tickets
-assets
+/assets/*
+!/assets/templates/
 app-company-docs
 instance-documents
 
