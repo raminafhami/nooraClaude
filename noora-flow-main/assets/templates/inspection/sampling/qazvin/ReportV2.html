@@ -45,7 +45,7 @@
       font-family: "Noto Sans Arabic", Tahoma, sans-serif;
     }
     .when { width: 100%; margin-top: 1.5mm; font-size: 11px; }
-    .when td { border: 0; padding: 0 1mm; font-weight: 400; }
+    .when td { border: 0; padding: 0.4mm 1mm; font-weight: 400; }
     .when b { font-weight: 500; }
     .fields { width: 100%; }
     .fields td {
@@ -98,7 +98,6 @@
     .goods .c-row { width: 8mm; }
     .goods .c-desc { width: 38mm; }
     .goods .c-spec { width: 42mm; }
-    .goods .c-country { width: 22mm; }
     .note { padding: 1mm 2.5mm; font-size: 11px; }
     .note .line {
       display: flex;
@@ -195,14 +194,19 @@
   const placeLabel = placeLabels[SamplingPlace] || "";
   const letterText = join([CustomsLetterNo, CustomsLetterDate]);
   const receiptText = join([WarehouseReceiptNo, WarehouseReceiptDate]);
+  function sealText(row) {
+    if (row && Array.isArray(row.seals) && row.seals.length) {
+      return join(row.seals.map(function (entry) { return entry && entry.seal; }));
+    }
+    return text(row && (row.seal || row.SealNumber));
+  }
   function asGoodsRow(row) {
     return {
       description: text(row && (row.description || row.GoodsDescription)),
       specs: text(row && (row.specs || row.PhysicalSpecs)),
-      country: text(row && row.country),
       weight: text(row && (row.weight || row.GrossWeight)),
       sample: text(row && (row.sample || row.SampleQuantity)),
-      seal: text(row && (row.seal || row.SealNumber)),
+      seal: sealText(row),
       marking: markingLabel(row && (row.marking || row.Marking)),
       packageText: join([
         row && (row.packageCount || row.PackageCount),
@@ -211,7 +215,7 @@
     };
   }
   let goods = (Array.isArray(GoodsRows) ? GoodsRows : []).map(asGoodsRow).filter(function (row) {
-    return row.description || row.specs || row.country || row.weight || row.sample || row.seal || row.marking || row.packageText;
+    return row.description || row.specs || row.weight || row.sample || row.seal || row.marking || row.packageText;
   });
   if (!goods.length) {
     goods = [asGoodsRow({
@@ -225,7 +229,7 @@
       packageType: PackageType
     })];
   }
-  const blankGoods = { description: "", specs: "", country: "", weight: "", sample: "", seal: "", marking: "", packageText: "" };
+  const blankGoods = { description: "", specs: "", weight: "", sample: "", seal: "", marking: "", packageText: "" };
   while (goods.length < 4) goods.push(blankGoods);
   const signature = text(locals.SamplerSignature);
   const samplerSign = signature.startsWith("data:image") ? signature : "";
@@ -240,6 +244,8 @@
           <table class="when">
             <tr>
               <td>شماره: <b><%= text(FormNo) %></b></td>
+            </tr>
+            <tr>
               <td>تاریخ: <b><%= text(FormDate) %></b></td>
             </tr>
           </table>
@@ -278,12 +284,12 @@
           <th class="c-row">ردیف</th>
           <th class="c-desc">شرح کالا</th>
           <th class="c-spec">مشخصات ظاهری و فیزیکی کالا</th>
-          <th class="c-country">کشور مبدأ /<br />کشور مقصد</th>
           <th>وزن ناخالص</th>
           <th>مقدار نمونه<br />برداشت شده</th>
           <th>شماره پلمپ</th>
           <th>نشانه گذاری<br />(دارد / ندارد)</th>
-          <th>تعداد و نوع<br />بسته بندی</th>
+          <th>تعداد بسته</th>
+          <th>نوع بسته بندی</th>
         </tr>
       </thead>
       <tbody>
@@ -292,12 +298,12 @@
           <td><%= index + 1 %></td>
           <td><%= row.description %></td>
           <td><%= row.specs %></td>
-          <td><%= row.country %></td>
           <td><%= row.weight %></td>
           <td><%= row.sample %></td>
           <td><%= row.seal %></td>
           <td><%= row.marking %></td>
-          <td><%= row.packageText %></td>
+          <td><%= text(row.packageText).split("  ")[0] || "" %></td>
+          <td><%= text(row.packageText).split("  ").slice(1).join("  ") || "" %></td>
         </tr>
         <% }); %>
       </tbody>

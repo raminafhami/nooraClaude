@@ -50,6 +50,7 @@ const schema = z.object({
 	faxNo: z.string(),
 	email: z.string(),
 	postalCode: z.string().min(1, messages.validation.required),
+	economicCode: z.string().min(1, messages.validation.required),
 	address: z.string().min(1, messages.validation.required),
 	industryId: z.string().nullable(),
 	subIndustryId: z.string().nullable(),
@@ -80,6 +81,7 @@ function BuyerCreateNewForm({
 			faxNo: "",
 			email: "",
 			postalCode: "",
+			economicCode: "",
 			address: "",
 			industryId: null,
 			subIndustryId: null,
@@ -332,6 +334,20 @@ function BuyerCreateNewForm({
 											onAccept={onChange}
 											{...field}
 										/>
+									</FormControl>
+									<FormMessage />
+								</FormItem>
+							)}
+						/>
+
+						<FormField
+							control={control}
+							name="economicCode"
+							render={({ field }) => (
+								<FormItem className="col-span-full sm:col-span-6">
+									<FormLabel>کد اقتصادی:</FormLabel>
+									<FormControl>
+										<Input className="text-right" dir="ltr" {...field} />
 									</FormControl>
 									<FormMessage />
 								</FormItem>

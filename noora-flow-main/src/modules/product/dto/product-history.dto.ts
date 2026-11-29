@@ -12,9 +12,13 @@ import {
 } from 'class-validator';
 
 export class CreateProductTransferDto {
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   branchId: string;
+
+  @IsOptional()
+  @IsString()
+  userId?: string;
 
   @IsNotEmpty()
   @IsString()

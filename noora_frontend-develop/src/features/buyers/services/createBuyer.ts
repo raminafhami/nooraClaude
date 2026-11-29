@@ -17,6 +17,7 @@ interface CreateBuyerDto {
   faxNo: string | null;
   email: string | null;
   postalCode: string;
+  economicCode: string;
   address: string;
   industryId?: string | null;
   subIndustryId?: string | null;
@@ -31,6 +32,7 @@ type BuyerCreateApi = {
   userId: string | null;
   nationalCode: string;
   postalCode: string;
+  economicCode?: string;
   contactNo: string[];
   address: string;
   industryId: string | undefined;
@@ -41,6 +43,7 @@ type BuyerCreateApi = {
     registrationNo?: string;
     email: string | null;
     sepidarId: string | null;
+    economicCode?: string;
   };
 };
 
@@ -52,6 +55,7 @@ async function createBuyer(details: CreateBuyerDto): Promise<Buyer> {
     userId: null,
     nationalCode: details.nationalCode,
     postalCode: details.postalCode,
+    economicCode: details.economicCode || undefined,
     contactNo: [],
     address: details.address,
     industryId: details.industryId ?? undefined,
@@ -63,6 +67,7 @@ async function createBuyer(details: CreateBuyerDto): Promise<Buyer> {
         details.type === BuyerType.Legal ? details.registrationNo : undefined,
       email: details.email,
       sepidarId: details.sepidarId || null,
+      economicCode: details.economicCode || undefined,
     },
   };
 

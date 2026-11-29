@@ -28,6 +28,10 @@ export class CreateBuyerDto {
   @IsNotEmpty()
   postalCode: string;
 
+  @IsString()
+  @IsOptional()
+  economicCode?: string;
+
   @IsArray()
   @IsString({ each: true })
   contactNo: string[];

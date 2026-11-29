@@ -16,6 +16,7 @@ interface BuyerUpdateDto {
   faxNo?: string | null;
   email?: string | null;
   postalCode?: string;
+  economicCode?: string;
   address?: string;
   industryId?: string | null;
   subIndustryId?: string | null;
@@ -27,6 +28,7 @@ type BuyerUpdateApi = {
   name?: string;
   nationalCode?: string;
   postalCode?: string;
+  economicCode?: string;
   contactNo?: string[];
   address?: string;
   industryId?: string | null;
@@ -37,6 +39,7 @@ type BuyerUpdateApi = {
     registrationNo?: string;
     email?: string | null;
     sepidarId?: string | null;
+    economicCode?: string;
   };
 };
 
@@ -59,6 +62,9 @@ async function updateBuyer(
 
   if (typeof details.postalCode !== "undefined")
     data.postalCode = details.postalCode;
+
+  if (typeof details.economicCode !== "undefined")
+    data.economicCode = details.economicCode;
 
   if (typeof details.address !== "undefined") data.address = details.address;
 
@@ -104,6 +110,11 @@ async function updateBuyer(
     typeof details.sepidarId !== "undefined"
       ? details.sepidarId
       : buyer.sepidarId;
+
+  data.metadata.economicCode =
+    typeof details.economicCode !== "undefined"
+      ? details.economicCode
+      : buyer.economicCode;
 
   const response = await apiClient.put<BuyerApi>({
     url: `/buyers/${id}`,

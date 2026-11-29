@@ -355,7 +355,7 @@ function InstanceSelect({
 						refId: buyer?.id,
 						name: buyer.name.trim() || buyer.nameEn.trim(),
 						nationalCode: buyer.nationalCode,
-						economicCode: buyer.nationalCode,
+						economicCode: buyer.economicCode || buyer.nationalCode,
 						registrationNo: buyer.registrationNo || undefined,
 						postalCode: buyer.postalCode,
 						phone: buyer.phoneNo || undefined,

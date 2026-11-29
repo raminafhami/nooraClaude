@@ -38,4 +38,26 @@ export class ProductHistoryService extends CrudService<ProductHistoryDocument> {
     }, {});
     return Object.values(groupByProduct);
   }
+
+  async getAssigneeProductCodes(productId: string, assigneeId: string) {
+    const histories = await this.productHistoryRepositoryImpl.model
+      .find({
+        productId,
+        userId: assigneeId,
+      })
+      .populate('productId');
+
+    const unUsedCodes = histories.reduce((codes, history) => {
+      if (history.unUsedCodes?.length) {
+        return codes.concat(history.unUsedCodes);
+      }
+      return codes;
+    }, []);
+
+    return {
+      productId,
+      productName: histories?.[0]?.productId?.['name'] ?? '',
+      unUsedCodes,
+    };
+  }
 }

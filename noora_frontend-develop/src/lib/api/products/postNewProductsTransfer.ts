@@ -2,7 +2,8 @@ import apiClient from "../client";
 
 interface PostNewProductsTransferProps {
 	id: string;
-	branchId: string;
+	branchId?: string;
+	userId?: string;
 	qty: number;
 	description?: string;
 }
@@ -10,6 +11,7 @@ interface PostNewProductsTransferProps {
 export default async function PostNewProductsTransfer({
 	id,
 	branchId,
+	userId,
 	qty,
 	description,
 }: PostNewProductsTransferProps) {
@@ -20,6 +22,7 @@ export default async function PostNewProductsTransfer({
 		url: link,
 		body: {
 			branchId,
+			userId,
 			qty,
 			description: description?.trim() || undefined,
 		},
