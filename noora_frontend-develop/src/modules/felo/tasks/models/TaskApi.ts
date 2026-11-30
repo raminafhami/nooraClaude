@@ -25,6 +25,7 @@ type TaskApi = {
 				id: string;
 				version?: number;
 				contractNo?: string;
+				contractId?: string;
 				feasibilityProcessInstanceId?: string;
 		  };
 	processDefinitionId: string;

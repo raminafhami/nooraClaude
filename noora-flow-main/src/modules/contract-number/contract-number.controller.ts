@@ -8,6 +8,7 @@ import {
   Delete,
   Query,
   NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { ContractNumberService } from './contract-number.service';
 import { CreateContractNumberDto } from './dto/create-contract-number.dto';
@@ -74,11 +75,67 @@ export class ContractNumberController {
     @Param('id') id: string,
     @Body() updateContractNumberDto: UpdateContractNumberDto,
   ) {
-    const newContractNumber =
-      await this.contractNumberService.findByIdAndUpdate(
-        id,
-        updateContractNumberDto,
+    const {
+      inspection,
+      inspectionServices,
+      inspectionService,
+      inspectionScope,
+      ...changes
+    } = updateContractNumberDto;
+    if (inspectionService) {
+      if (
+        inspection ||
+        inspectionServices ||
+        inspectionScope ||
+        Object.keys(changes).length
+      ) {
+        throw new BadRequestException('ویرایش یک خدمت باید جداگانه ثبت شود.');
+      }
+      const result = await this.contractNumberService.findOneAndUpdate(
+        {
+          _id: id,
+          isDeleted: { $ne: true },
+          'inspection.services.id': inspectionService.id,
+        },
+        { $set: { 'inspection.services.$': inspectionService } },
       );
+      if (!result) {
+        throw new NotFoundException('خدمت قرارداد پیدا نشد.');
+      }
+      return result;
+    }
+
+    const parameters: Record<string, unknown> = { ...changes };
+
+    if (inspection) {
+      if (!changes.customerId) {
+        throw new BadRequestException('مشتری قرارداد را انتخاب کنید.');
+      }
+      for (const [field, value] of Object.entries(inspection)) {
+        parameters[`inspection.${field}`] = value;
+      }
+    }
+
+    if (inspectionServices !== undefined || inspectionScope !== undefined) {
+      const contract = await this.contractNumberService.findById(id);
+      if (!contract || contract.isDeleted) {
+        throw new NotFoundException('contract number not exist');
+      }
+      if (!contract.inspection && !inspection) {
+        throw new BadRequestException(
+          'ابتدا اطلاعات قرارداد بازرسی را تکمیل کنید.',
+        );
+      }
+      if (inspectionServices !== undefined) {
+        parameters['inspection.services'] = inspectionServices;
+      }
+      if (inspectionScope !== undefined) {
+        parameters['inspection.scope'] = inspectionScope;
+      }
+    }
+
+    const newContractNumber =
+      await this.contractNumberService.findByIdAndUpdate(id, parameters);
     if (!newContractNumber) {
       throw new NotFoundException('contract number not exist');
     }

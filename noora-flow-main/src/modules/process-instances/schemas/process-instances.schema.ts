@@ -453,6 +453,9 @@ export class ProcessInstance extends Document {
   @Prop({ type: String, default: null, required: false })
   contractNo?: string;
 
+  @Prop({ type: String, index: true })
+  contractId?: string;
+
   @Prop({ default: false })
   isParallel: boolean;
 

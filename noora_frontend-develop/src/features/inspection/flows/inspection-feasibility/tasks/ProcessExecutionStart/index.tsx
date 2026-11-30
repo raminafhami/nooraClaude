@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { getContractNumbers } from "@/contract-number/services/getContractNumbers";
 import { customs } from "@/data/customs";
 import { currency as currencies, Currency } from "@/enums/Currency";
 import { getInstanceFileDefinitions } from "@/felo/files/services/getFileDefinitions";
@@ -123,11 +124,21 @@ function PhasePage() {
 				};
 
 				if (data[ids.processExecutionStartStatus] === ReviewStatus.Forward) {
-					const contractNumber = await dialogs.open(
-						ContractNumberSelectDialog,
-						{ buyer: task.data[ids.buyer], customer: task.data[ids.customer] },
-					);
-
+					const linkedContractId = task.instanceContractId;
+					const contractNumber = linkedContractId
+						? (
+								await getContractNumbers({
+									filters: { _id: linkedContractId, isDeleted: false },
+									populate: ["buyerId", "customerId"],
+								})
+							)[0]
+						: await dialogs.open(ContractNumberSelectDialog, {
+								buyer: task.data[ids.buyer],
+								customer: task.data[ids.customer],
+							});
+					if (linkedContractId && !contractNumber) {
+						throw new Error("قرارداد پیوندشده در دسترس نیست.");
+					}
 					if (!contractNumber) {
 						throw new Error("انتخاب قرارداد الزامی است.");
 					}

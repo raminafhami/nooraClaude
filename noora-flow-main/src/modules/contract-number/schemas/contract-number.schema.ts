@@ -2,7 +2,10 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as SchemaTypes } from 'mongoose';
 import { Buyer } from 'src/modules/users/schemas/buyer.schema';
 import { User } from 'src/modules/users/schemas/user.schema';
-import { BuyerCode } from './buyer-code.schema';
+import {
+  InspectionContractDto,
+  InspectionContractServiceDto,
+} from '../dto/inspection-contract.dto';
 import { Branch } from 'src/modules/branch/schemas/branch.schema';
 
 @Schema({
@@ -64,6 +67,12 @@ export class ContractNumber extends Document {
     ref: Branch.name,
   })
   branchId: string;
+
+  @Prop({ type: SchemaTypes.Types.Mixed })
+  inspection?: InspectionContractDto & {
+    services?: InspectionContractServiceDto[];
+    scope?: string[];
+  };
 
   @Prop({
     type: Boolean,

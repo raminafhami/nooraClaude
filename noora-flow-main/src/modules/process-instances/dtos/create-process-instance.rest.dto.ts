@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
   IsNotEmpty,
+  IsMongoId,
   IsNotEmptyObject,
   IsInt,
   IsBoolean,
@@ -40,6 +41,7 @@ export class CreateProcessInstanceDto {
 
   @ApiProperty()
   @IsOptional()
+  @IsMongoId()
   cnId?: string;
 
   @ApiProperty()

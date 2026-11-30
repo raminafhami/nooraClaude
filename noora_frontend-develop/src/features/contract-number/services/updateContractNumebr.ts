@@ -1,3 +1,7 @@
+import {
+	InspectionContract,
+	InspectionService,
+} from "../models/InspectionContract";
 import apiClient from "@/api/client";
 
 import { ContractNumber } from "../models/ContractNumber";
@@ -7,6 +11,10 @@ type UpdateContractNumberDto = Partial<{
 	buyerId: string;
 	customerId?: string | null;
 	proforma?: string | null;
+	inspection?: InspectionContract;
+	inspectionServices: InspectionService[];
+	inspectionService: InspectionService;
+	inspectionScope: string[];
 	isDeleted: boolean;
 }>;
 

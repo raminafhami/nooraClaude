@@ -10,6 +10,7 @@ type Task = {
 	instanceId: string;
 	instanceVersion: number;
 	instanceContractNo?: string;
+	instanceContractId?: string;
 	instanceFeasibility?: string;
 	processId: string;
 	processKey: string;

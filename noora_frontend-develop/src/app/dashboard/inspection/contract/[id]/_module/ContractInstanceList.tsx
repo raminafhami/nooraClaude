@@ -36,23 +36,24 @@ function ContractInstanceList({
 		async (page: number, pageSize: number) => {
 			if (!contract?.cn) return [[], 0] as [InstanceItemType[], number];
 
-			const filters: InstanceQueryFilter[] = [
-				{
-					name: "contractNo",
-					value: { $regex: contract.cn },
-				},
-			];
-
 			const $andFilter: ObjectType[] = [
 				{
 					$or: [
-						{ processDefinitionKey: { $regex: `^Inspection_Case` } },
-						{ processDefinitionKey: { $regex: `Sampling$` } },
+						{ contractId: contract.id },
+						{
+							contractNo: { $regex: contract.cn },
+							$or: [
+								{ processDefinitionKey: { $regex: "^Inspection_Case" } },
+								{ processDefinitionKey: { $regex: "Sampling$" } },
+							],
+						},
 					],
 				},
 			];
 
-			filters.push({ name: "$and", value: $andFilter });
+			const filters: InstanceQueryFilter[] = [
+				{ name: "$and", value: $andFilter },
+			];
 
 			if (identity.branchId) {
 				$andFilter.push({
@@ -118,7 +119,7 @@ function ContractInstanceList({
 
 			return [applications, instances.total] as const;
 		},
-		[contract?.cn, identity.branchId],
+		[contract?.cn, contract?.id, identity.branchId],
 	);
 
 	const { items, isLoading, offset, Pagination, refetch, error } =
@@ -131,7 +132,7 @@ function ContractInstanceList({
 					<CardIcon>
 						<FaList />
 					</CardIcon>
-					درخواست ها
+					درخواست‌های اجراشده
 				</CardTitle>
 			</CardHeader>
 			<CardContent className="px-0">

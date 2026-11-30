@@ -806,9 +806,9 @@ export class TasksService {
           props
             ?.map((p) => `parameters.${p}`)
             .concat('version')
-            .concat('contractNo')
+            .concat('contractNo', 'contractId')
             .concat('feasibilityProcessInstanceId')
-            .join(' ') || '_id version contractNo feasibilityProcessInstanceId',
+            .join(' ') || '_id version contractNo contractId feasibilityProcessInstanceId',
       },
       {
         path: 'referredBy',

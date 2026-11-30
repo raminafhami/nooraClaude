@@ -60,8 +60,12 @@ const ContractList = () => {
 				filters.title = filterArgs.title;
 			}
 
-			if (filterArgs.proforma) {
-				filters.proforma = filterArgs.proforma;
+			const referenceNo = filterArgs["inspection.referenceNo"]?.trim();
+			if (referenceNo) {
+				filters["inspection.referenceNo"] = {
+					$regex: referenceNo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+					$options: "i",
+				};
 			}
 
 			if (filterArgs.buyer) {

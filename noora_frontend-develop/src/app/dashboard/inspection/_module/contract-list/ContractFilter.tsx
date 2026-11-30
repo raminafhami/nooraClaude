@@ -55,7 +55,7 @@ const formSchema = z.object({
 	buyer: z.custom<Buyer>(),
 	customer: z.custom<UserLookup>(),
 	branchId: z.string(),
-	proforma: z.string(),
+	referenceNo: z.string(),
 });
 
 type FormSchema = z.infer<typeof formSchema>;
@@ -80,7 +80,7 @@ function ContractFilter({
 			buyer: filterArgs.status ?? null,
 			customer: filterArgs.customer ?? null,
 			branchId: filterArgs.branchId ?? "",
-			proforma: filterArgs.contractNo ?? "",
+			referenceNo: filterArgs["inspection.referenceNo"] ?? "",
 		},
 		resolver: zodResolver(formSchema),
 	});
@@ -91,17 +91,18 @@ function ContractFilter({
 		watch,
 	} = form;
 
-	const { title, cn, buyer, customer, branchId, proforma } = watch();
+	const { title, cn, buyer, customer, branchId, referenceNo } = watch();
 
 	function handleSubmit(values: FormSchema) {
-		onFilterArgsUpdate({ ...values });
+		const { referenceNo, ...rest } = values;
+		onFilterArgsUpdate({ ...rest, "inspection.referenceNo": referenceNo });
 	}
 
 	useEffect(() => {
 		if (isDirty || isSubmitted) {
 			formRef.current?.requestSubmit();
 		}
-	}, [isDirty, isSubmitted, title, cn, customer, buyer, branchId, proforma]);
+	}, [isDirty, isSubmitted, title, cn, customer, buyer, branchId, referenceNo]);
 
 	return (
 		<div className="px-6">
@@ -165,10 +166,10 @@ function ContractFilter({
 
 					<FormField
 						control={control}
-						name="proforma"
+						name="referenceNo"
 						render={({ field }) => (
 							<FormItem className="col-span-full sm:col-span-4 md:col-span-3 lg:col-span-2">
-								<FormLabel>شماره پروفرما</FormLabel>
+								<FormLabel>شماره مرجع</FormLabel>
 								<FormControl>
 									<Input {...field} />
 								</FormControl>

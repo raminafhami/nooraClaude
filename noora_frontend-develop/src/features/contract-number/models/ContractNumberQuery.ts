@@ -29,7 +29,10 @@ type ContractNumberQueryFilter = Partial<
 	EntityQueryFilter<ContractNumberQueryFilterParam>
 >;
 
-type ContractNumberQueryFilterParam = keyof ContractNumber | "_id";
+type ContractNumberQueryFilterParam =
+	| keyof ContractNumber
+	| "_id"
+	| "inspection.referenceNo";
 
 type ContractNumberQuerySortParam = keyof ContractNumber;
 

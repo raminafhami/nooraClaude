@@ -33,6 +33,7 @@ import { pickUserLookupApi } from "../utils/pickUserLookupApi";
 const UserLookupApiSelect = forwardRef(function UserLookupApiSelect(
 	{
 		disabled,
+		portalContainer,
 		placeholder,
 		mode,
 		type,
@@ -40,6 +41,7 @@ const UserLookupApiSelect = forwardRef(function UserLookupApiSelect(
 		onChange,
 	}: {
 		disabled?: boolean;
+		portalContainer?: HTMLElement | null;
 		placeholder?: string;
 		mode?: "branchCustomerOrPersonnel";
 		type?: UserType;
@@ -152,7 +154,7 @@ const UserLookupApiSelect = forwardRef(function UserLookupApiSelect(
 				)}
 			</PopoverTrigger>
 
-			<PopoverContent className="p-0">
+			<PopoverContent className="p-0" portalContainer={portalContainer}>
 				<Command shouldFilter={false}>
 					<CommandInput
 						placeholder="جستجوی نام"

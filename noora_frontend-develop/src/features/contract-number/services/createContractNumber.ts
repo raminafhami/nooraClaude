@@ -1,3 +1,4 @@
+import { InspectionContract } from "../models/InspectionContract";
 import apiClient from "@/api/client";
 
 import { ContractNumber } from "../models/ContractNumber";
@@ -7,11 +8,12 @@ type CreateContractNumberDto = {
 	buyerId: string;
 	customerId?: string | null;
 	proforma?: string | null;
+	inspection?: InspectionContract;
 };
 
 type CreateContractNumberApi = Pick<
 	CreateContractNumberDto,
-	"title" | "buyerId"
+	"title" | "buyerId" | "inspection"
 > & {
 	customerId?: string;
 	proforma?: string;

@@ -1,0 +1,506 @@
+"use client";
+
+import { useState, type FormEvent, type ReactNode } from "react";
+import { BuyerApi } from "@/buyers/models/BuyerApi";
+import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
+import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
+import { DialogProps } from "@/components/ui/dialog/use-dialogs";
+import { Input } from "@/components/ui/input";
+import { customs } from "@/data/customs";
+import { inspectionRiskLevelOptions } from "@/inspection/shared/enums/InspectionRiskLevel";
+import { currencyOptions } from "@/enums/Currency";
+import { UserLookupApiSelect } from "@/identity/users/components/UserLookupApiSelect";
+import { UserLookupApi } from "@/identity/users/models/UserLookup";
+import { asNavigationProp } from "@/utils/asNavigationProp";
+import {
+	decimal,
+	normalizeNumber,
+	SelectField,
+	TextField,
+} from "./ContractFields";
+
+import { ContractNumber } from "../models/ContractNumber";
+import { InspectionContract } from "../models/InspectionContract";
+import { createContractNumber } from "../services/createContractNumber";
+import { updateContractNumber } from "../services/updateContractNumebr";
+import { BuyerSelect } from "./contract-number-upsert/BuyerSelect";
+import {
+	ContractServicesFields,
+	ServiceDraft,
+	newService,
+} from "./ContractServicesFields";
+
+const emptyInspection: InspectionContract = {
+	type: "",
+	referenceNo: "",
+	referenceType: "",
+	customsDeclarationNo: "",
+	registrationOrderNo: "",
+	proformaDate: "",
+	destinationCustoms: "",
+	inspectionCity: "",
+	goods: [],
+	tariffCodes: [],
+	proformaAmount: "",
+	proformaCurrency: "",
+};
+
+export const contractTypes = [
+	{ value: "goods", label: "کالا" },
+	{ value: "agri", label: "فله غلات و روغن‌های گیاهی (Agri)" },
+	{ value: "petroleum", label: "فله مواد نفتی و پتروشیمی" },
+	{ value: "physical", label: "بازرسی فیزیکی" },
+	{ value: "vehicle-type-approval", label: "تأیید نوع خودرو" },
+	{ value: "cop", label: "حین ساخت و ادواری (COP)" },
+];
+export const referenceTypes = [
+	{ value: "proforma", label: "شماره پروفرما" },
+	{ value: "registration", label: "شماره سفارش" },
+	{ value: "lc", label: "LC" },
+];
+function ListField({
+	label,
+	items,
+	onChange,
+	numeric,
+}: {
+	label: string;
+	items: string[];
+	onChange: (items: string[]) => void;
+	numeric?: boolean;
+}) {
+	const [draft, setDraft] = useState("");
+	const value = numeric ? normalizeNumber(draft.trim()) : draft.trim();
+	const valid =
+		value && (!numeric || /^\d+$/.test(value)) && !items.includes(value);
+	function add() {
+		if (!valid) return;
+		onChange([...items, value]);
+		setDraft("");
+	}
+	return (
+		<div className="grid content-start gap-2 text-sm">
+			<label>
+				<span>{label}</span>
+				<Input
+					className="mt-2"
+					name="pendingListItem"
+					value={draft}
+					inputMode={numeric ? "numeric" : undefined}
+					onChange={(event) => setDraft(event.target.value)}
+					onKeyDown={(event) => {
+						if (event.key === "Enter") {
+							event.preventDefault();
+							add();
+						}
+					}}
+				/>
+			</label>
+			<Button
+				type="button"
+				variant="outline"
+				size="sm"
+				disabled={!valid}
+				onClick={add}
+			>
+				افزودن مورد
+			</Button>
+			{items.map((item) => (
+				<div
+					className="flex items-center justify-between gap-2 rounded border px-2"
+					key={item}
+				>
+					<span>{item}</span>
+					<Button
+						size="sm"
+						type="button"
+						variant="ghost"
+						aria-label={`حذف ${item}`}
+						onClick={() => onChange(items.filter((entry) => entry !== item))}
+					>
+						حذف
+					</Button>
+				</div>
+			))}
+		</div>
+	);
+}
+
+type Payload = {
+	contract?: ContractNumber;
+	section?: "services";
+	serviceId?: string;
+};
+
+export function InspectionContractDialog({
+	open,
+	onClose,
+	payload,
+}: DialogProps<Payload | undefined, ContractNumber | undefined>) {
+	const contract = payload?.contract;
+	const serviceMode = payload?.section === "services";
+	const serviceId = serviceMode ? payload?.serviceId : undefined;
+	const [step, setStep] = useState(0);
+	const [dialogContainer, setDialogContainer] = useState<HTMLDivElement | null>(
+		null,
+	);
+	const [title, setTitle] = useState(contract?.title ?? "");
+	const [buyer, setBuyer] = useState<BuyerApi | null>(
+		asNavigationProp(contract?.buyerId) ?? null,
+	);
+	const [customer, setCustomer] = useState<UserLookupApi | undefined>(
+		asNavigationProp(contract?.customerId),
+	);
+	const [proforma, setProforma] = useState(contract?.proforma ?? "");
+	const [inspection, setInspection] = useState({
+		...emptyInspection,
+		...contract?.inspection,
+		referenceType:
+			contract?.inspection?.referenceType === "other"
+				? ""
+				: (contract?.inspection?.referenceType ?? ""),
+	});
+	const [services, setServices] = useState<ServiceDraft[]>(() =>
+		contract?.inspection?.services?.length
+			? contract.inspection.services
+					.filter((item) => !serviceId || item.id === serviceId)
+					.map((item) => ({
+						...item,
+						loadingDays: String(item.loadingDays),
+						psiDays: String(item.psiDays),
+					}))
+			: serviceMode
+				? [newService()]
+				: [],
+	);
+	const [scope, setScope] = useState(contract?.inspection?.scope ?? []);
+	const [saving, setSaving] = useState(false);
+	const [error, setError] = useState("");
+	const steps = serviceMode
+		? [
+				"خدمات و شرایط مالی",
+				...(serviceId ? [] : ["محدودهٔ بازرسی و خروجی‌ها"]),
+			]
+		: ["طرفین و اطلاعات قرارداد", "اطلاعات بازرگانی و کالا"];
+
+	function setField<K extends keyof InspectionContract>(
+		key: K,
+		value: InspectionContract[K],
+	) {
+		setInspection((previous) => ({ ...previous, [key]: value }));
+	}
+
+	async function submit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (saving || (serviceId && !services.length)) return;
+		setError("");
+		if (
+			!serviceMode &&
+			step === 0 &&
+			(!buyer || !customer || !title.trim() || !inspection.referenceNo.trim())
+		) {
+			setError("عنوان، خریدار، مشتری و شماره مرجع را وارد کنید.");
+			return;
+		}
+		if (step < steps.length - 1) {
+			setStep(1);
+			return;
+		}
+
+		if (
+			!serviceMode &&
+			new FormData(event.currentTarget)
+				.getAll("pendingListItem")
+				.some((item) => String(item).trim())
+		) {
+			setError(
+				"برای ثبت مقدار واردشده در فهرست کالا یا تعرفه، ابتدا «افزودن مورد» را بزنید.",
+			);
+			return;
+		}
+
+		setSaving(true);
+		try {
+			let result: ContractNumber;
+			if (serviceMode && contract?.inspection) {
+				const updatedServices = services.map((service) => ({
+					...service,
+					amount: normalizeNumber(service.amount),
+					loadingDays: Number(normalizeNumber(service.loadingDays)),
+					psiDays: Number(normalizeNumber(service.psiDays)),
+				}));
+				result = await updateContractNumber(
+					contract.id,
+					serviceId
+						? { inspectionService: updatedServices[0] }
+						: { inspectionServices: updatedServices, inspectionScope: scope },
+				);
+			} else if (buyer && customer) {
+				const {
+					services: savedServices,
+					scope: savedScope,
+					...details
+				} = inspection;
+				const data = {
+					title: title.trim(),
+					buyerId: buyer.id,
+					customerId: customer.id,
+					proforma: proforma.trim(),
+					inspection: {
+						...details,
+						referenceNo: details.referenceNo.trim(),
+						proformaAmount: normalizeNumber(details.proformaAmount),
+					},
+				};
+				result = contract
+					? await updateContractNumber(contract.id, data)
+					: await createContractNumber(data);
+			} else {
+				setStep(0);
+				setError("خریدار و مشتری را انتخاب کنید.");
+				return;
+			}
+			onClose(result);
+		} catch (failure) {
+			setError(
+				(failure as { message?: string }).message ||
+					"ثبت اطلاعات قرارداد انجام نشد.",
+			);
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	let fields: ReactNode;
+	if (serviceMode) {
+		fields = (
+			<ContractServicesFields
+				step={step}
+				singleService={Boolean(serviceId)}
+				services={services}
+				onServicesChange={setServices}
+				scope={scope}
+				onScopeChange={setScope}
+			/>
+		);
+	} else if (step === 0) {
+		fields = (
+			<div className="grid items-end gap-4 sm:grid-cols-2">
+				<TextField
+					label="عنوان قرارداد"
+					value={title}
+					onChange={setTitle}
+					required
+				/>
+				<SelectField
+					label="نوع بازرسی"
+					options={contractTypes}
+					value={inspection.type}
+					onChange={(value) => setField("type", value)}
+					required
+				/>
+				<div role="group" aria-label="خریدار" className="grid gap-2 text-sm">
+					<span>
+						خریدار <span className="text-destructive">*</span>
+					</span>
+					<BuyerSelect
+						value={buyer}
+						onChange={setBuyer}
+						disabled={saving}
+						portalContainer={dialogContainer}
+					/>
+				</div>
+				<div role="group" aria-label="مشتری" className="grid gap-2 text-sm">
+					<span>
+						مشتری <span className="text-destructive">*</span>
+					</span>
+					<UserLookupApiSelect
+						portalContainer={dialogContainer}
+						value={customer}
+						onChange={(value) => setCustomer(value ?? undefined)}
+						disabled={saving}
+						mode="branchCustomerOrPersonnel"
+					/>
+				</div>
+				<TextField
+					label="شماره مرجع"
+					value={inspection.referenceNo}
+					onChange={(value) => setField("referenceNo", value)}
+					required
+				/>
+				<SelectField
+					label="نوع شماره مرجع"
+					options={referenceTypes}
+					value={inspection.referenceType}
+					onChange={(value) => setField("referenceType", value)}
+					required
+				/>
+				<TextField
+					label="واردکننده"
+					value={inspection.importerName ?? ""}
+					onChange={(value) => setField("importerName", value)}
+				/>
+				<SelectField
+					label="سطح ریسک قرارداد"
+					value={inspection.riskLevel ?? ""}
+					options={inspectionRiskLevelOptions}
+					onChange={(value) => setField("riskLevel", value)}
+				/>
+			</div>
+		);
+	} else {
+		fields = (
+			<div className="grid items-start gap-4 sm:grid-cols-2">
+				<TextField
+					label="شماره کوتاژ"
+					value={inspection.customsDeclarationNo}
+					onChange={(value) => setField("customsDeclarationNo", value)}
+				/>
+				<TextField
+					label="شماره ثبت سفارش"
+					value={inspection.registrationOrderNo}
+					onChange={(value) => setField("registrationOrderNo", value)}
+				/>
+				<TextField
+					label="شماره پروفرما"
+					value={proforma}
+					onChange={setProforma}
+				/>
+				<div className="grid gap-2 text-sm">
+					<span>تاریخ پروفرما</span>
+					<DateInput
+						format="YYYY/MM/DD"
+						value={inspection.proformaDate}
+						disabled={saving}
+						onChange={(value) =>
+							setField("proformaDate", typeof value === "string" ? value : "")
+						}
+					/>
+				</div>
+				<SelectField
+					label="گمرک نهایی مقصد"
+					options={customs}
+					value={inspection.destinationCustoms}
+					onChange={(value) => setField("destinationCustoms", value)}
+				/>
+				<TextField
+					label="شهر محل بازرسی"
+					value={inspection.inspectionCity}
+					onChange={(value) => setField("inspectionCity", value)}
+				/>
+				<TextField
+					label="مبلغ پروفرما"
+					value={inspection.proformaAmount}
+					onChange={(value) => setField("proformaAmount", value)}
+					inputMode="decimal"
+					pattern={decimal}
+					required
+				/>
+				<SelectField
+					label="نوع ارز"
+					options={currencyOptions}
+					value={inspection.proformaCurrency}
+					onChange={(value) => setField("proformaCurrency", value)}
+					required
+				/>
+				<ListField
+					key="goods"
+					label="نام کالا"
+					items={inspection.goods}
+					onChange={(value) => setField("goods", value)}
+				/>
+				<ListField
+					key="tariffs"
+					label="کد تعرفه گمرکی"
+					items={inspection.tariffCodes}
+					onChange={(value) => setField("tariffCodes", value)}
+					numeric
+				/>
+			</div>
+		);
+	}
+
+	return (
+		<Dialog
+			open={open}
+			onOpenChange={(next) => {
+				if (!next && !saving) onClose(undefined);
+			}}
+		>
+			<DialogContent
+				ref={setDialogContainer}
+				dir="rtl"
+				className="flex max-h-[calc(100dvh-3rem)] w-[calc(100%-2rem)] max-w-3xl flex-col"
+				aria-describedby={undefined}
+			>
+				<DialogHeader>
+					<DialogTitle>
+						{serviceMode
+							? "خدمات قرارداد بازرسی"
+							: contract
+								? "ویرایش قرارداد بازرسی"
+								: "ایجاد قرارداد بازرسی جدید"}
+					</DialogTitle>
+				</DialogHeader>
+				<ol className="grid grid-cols-2 gap-2 text-sm">
+					{steps.map((label, index) => (
+						<li
+							key={label}
+							aria-current={step === index ? "step" : undefined}
+							className={
+								step === index
+									? "rounded-md border border-primary bg-muted p-2 font-medium"
+									: "rounded-md border p-2 text-muted-foreground"
+							}
+						>
+							{label}
+						</li>
+					))}
+				</ol>
+				<form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={submit}>
+					<fieldset
+						className="min-h-0 min-w-0 overflow-y-auto overscroll-contain p-1"
+						disabled={saving}
+					>
+						{fields}
+					</fieldset>
+					{error && (
+						<p role="alert" className="text-sm text-destructive">
+							{error}
+						</p>
+					)}
+					<div className="flex shrink-0 justify-end gap-2 border-t pt-3">
+						{step > 0 && (
+							<Button
+								type="button"
+								variant="outline"
+								disabled={saving}
+								onClick={() => {
+									setStep(0);
+									setError("");
+								}}
+							>
+								مرحله قبل
+							</Button>
+						)}
+						<Button type="submit" variant="primary" disabled={saving}>
+							{saving
+								? "در حال ثبت…"
+								: step < steps.length - 1
+									? "مرحله بعد"
+									: serviceMode
+										? "ثبت خدمات"
+										: "ثبت قرارداد"}
+						</Button>
+					</div>
+				</form>
+			</DialogContent>
+		</Dialog>
+	);
+}

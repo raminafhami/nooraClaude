@@ -17,9 +17,14 @@ import getStartableProcesses from "@/felo/processes/services/getStartableProcess
 import sortProcessesByName from "@/felo/processes/utils/sortByName";
 import { claimTask } from "@/felo/tasks/services/claimTask";
 import { getMyNextTask } from "@/felo/tasks/services/getMyNextTask";
+import { toast } from "sonner";
 import { UserGroup } from "@/identity/groups/models/Group";
 import { getGroups } from "@/identity/groups/services/getGroups";
 import { parseUserLookup } from "@/identity/users/utils/parseUserLookup";
+import { ProformaValueCurrency } from "@/inspection/flows/inspection-feasibility/enums/ProformaValueCurrency";
+import { pickBuyerInfo } from "@/inspection/flows/inspection-feasibility/utils/pickBuyerInfo";
+import { pickContractNumberInfo } from "@/inspection/flows/inspection-feasibility/utils/pickContractNumberInfo";
+import { newGoodsItem } from "@/inspection/flows/coi/utils/newGoodsItem";
 import { QAZVIN_PROCESS_KEY } from "@/inspection/flows/qazvin-sampling/data/Ids";
 import { cn } from "@/lib/utils";
 import { Loading } from "@/ui/Loader";
@@ -36,7 +41,7 @@ type ProcessTemplate = {
 	group?: Pick<UserGroup, "name" | "title">;
 };
 
-function InstanceCreateWidget() {
+function InstanceCreateWidget({ contract }: { contract?: ContractNumber }) {
 	const { identity } = useLoggedInUser();
 
 	const [errorMessage, setErrorMessage] = useState<string>();
@@ -80,7 +85,7 @@ function InstanceCreateWidget() {
 
 	return (
 		<div className="space-y-3">
-			<h6>درخواست دستی:</h6>
+			{!contract && <h6>درخواست دستی:</h6>}
 
 			<div>
 				{isLoading ? (
@@ -91,14 +96,23 @@ function InstanceCreateWidget() {
 						<AlertDescription>{errorMessage}</AlertDescription>
 					</Alert>
 				) : (
-					<InstanceCreateForm templates={processTemplates} />
+					<InstanceCreateForm
+						templates={processTemplates}
+						contract={contract}
+					/>
 				)}
 			</div>
 		</div>
 	);
 }
 
-function InstanceCreateForm({ templates }: { templates: ProcessTemplate[] }) {
+function InstanceCreateForm({
+	templates,
+	contract,
+}: {
+	templates: ProcessTemplate[];
+	contract?: ContractNumber;
+}) {
 	const router = useRouter();
 	const dialogs = useDialogs();
 
@@ -109,15 +123,15 @@ function InstanceCreateForm({ templates }: { templates: ProcessTemplate[] }) {
 		useState<ProcessTemplate | null>(null);
 
 	async function handleSelectProcess() {
-		if (!selectedTemplate) {
+		if (!selectedTemplate || isPending) {
 			return;
 		}
 
 		try {
 			setIsPending(true);
 
-			let contractNumber: ContractNumber | undefined;
-			if (selectedTemplate.process.useCN) {
+			let contractNumber = contract;
+			if (!contractNumber && selectedTemplate.process.useCN) {
 				const result = await dialogs.open(ContractNumberSelectDialog);
 
 				if (!result) return;
@@ -125,25 +139,93 @@ function InstanceCreateForm({ templates }: { templates: ProcessTemplate[] }) {
 				contractNumber = result;
 			}
 
-			let parameters: Record<string, any> = {};
-			if (contractNumber) {
-				parameters["Buyer"] = parseBuyer(
-					asNavigationProp(contractNumber.buyerId),
-				);
+			const parameters: Record<string, unknown> = {};
+			if (contractNumber && (selectedTemplate.process.useCN || contract)) {
+				const buyer = asNavigationProp(contractNumber.buyerId);
+				const customer = asNavigationProp(contractNumber.customerId);
+				const inspection = contractNumber.inspection;
+				const processKey = selectedTemplate.process.key;
+				const isFeasibility = processKey === "Inspection_Feasibility";
 
-				if (contractNumber.customerId) {
-					parameters["Assignees"] = {
-						customer: parseUserLookup(
-							asNavigationProp(contractNumber.customerId),
-						),
-					};
+				if (selectedTemplate.process.useCN && buyer) {
+					parameters.Buyer = parseBuyer(buyer);
+				}
+				if (selectedTemplate.process.useCN && customer) {
+					parameters.Assignees = { customer: parseUserLookup(customer) };
+				}
+				if (
+					(selectedTemplate.process.useCN || isFeasibility) &&
+					contractNumber.proforma
+				) {
+					parameters.ProformaNo = contractNumber.proforma;
 				}
 
-				if (contractNumber.proforma) {
-					parameters["ProformaNo"] = contractNumber.proforma;
+				if (contract) {
+					if (identity.branchId) parameters.BranchId = identity.branchId;
+					else if (contractNumber.branchId) {
+						parameters.BranchId =
+							typeof contractNumber.branchId === "string"
+								? contractNumber.branchId
+								: contractNumber.branchId.id;
+					}
+
+					if (isFeasibility) {
+						parameters.ContractNumber = pickContractNumberInfo(contractNumber);
+						if (buyer) parameters.Buyer = pickBuyerInfo(buyer);
+						if (customer) parameters.Customer = customer;
+						if (inspection?.tariffCodes?.length)
+							parameters.CustomsTariffNos = inspection.tariffCodes;
+						if (inspection?.destinationCustoms)
+							parameters.CustomName = inspection.destinationCustoms;
+						if (
+							inspection?.proformaCurrency &&
+							Object.values(ProformaValueCurrency).some(
+								(value) => value === inspection.proformaCurrency,
+							)
+						) {
+							parameters.ProformaValueCurrency = inspection.proformaCurrency;
+							parameters.ProformaValue = inspection.proformaAmount;
+						}
+					}
+
+					if (processKey.startsWith("Inspection_Case") && inspection) {
+						const serviceType = {
+							Inspection_Case_IC: "ic",
+							Inspection_Case_COI: "coi",
+							Inspection_Case_LC: "lc",
+						}[processKey];
+						const matchingServices = inspection.services?.filter(
+							(service) => service.type === serviceType,
+						);
+						if (matchingServices?.length === 1) {
+							parameters.CaseType = matchingServices[0].requestType;
+							parameters.InspectionMethod = matchingServices[0].method;
+						}
+						if (inspection.registrationOrderNo)
+							parameters.RegistrationOrderNo = inspection.registrationOrderNo;
+						if (inspection.proformaDate)
+							parameters.ProformaDate = inspection.proformaDate;
+						if (inspection.destinationCustoms)
+							parameters.CustomName = inspection.destinationCustoms;
+						if (
+							inspection.goods?.length &&
+							processKey !== "Inspection_Case_COI"
+						) {
+							parameters.GoodsDescriptions = inspection.goods.join(",");
+						}
+						if (inspection.tariffCodes?.length) {
+							if (processKey === "Inspection_Case_COI") {
+								parameters.Goods = inspection.tariffCodes.map((code) =>
+									newGoodsItem({ customsTariffNo: code }),
+								);
+							} else {
+								parameters.GoodsCustomTariffNos =
+									inspection.tariffCodes.join(",");
+							}
+						}
+					}
 				}
 			}
-
 			// گزارش‌ها filters by parameters.BranchId for branch users — set on create.
 			if (selectedTemplate.process.key === QAZVIN_PROCESS_KEY) {
 				if (identity.branchId) {
@@ -164,19 +246,24 @@ function InstanceCreateForm({ templates }: { templates: ProcessTemplate[] }) {
 				cnId: contractNumber?.id,
 			});
 
-			const instance = await getInstanceById(createdInstance.id);
-			await addWatcherToInstance(createdInstance.id, identity.id);
-
-			if (instance.processPhases && instance.processPhases.length !== 0) {
-				await setStageOfInstance(
-					instance.id,
-					instance.processPhases.at(0)?.name ?? "",
-				);
+			const watch = addWatcherToInstance(createdInstance.id, identity.id);
+			const stage = getInstanceById(createdInstance.id).then((instance) => {
+				const firstPhase = instance.processPhases?.at(0);
+				if (firstPhase) return setStageOfInstance(instance.id, firstPhase.name);
+			});
+			const initialUpdates = await Promise.allSettled([watch, stage]);
+			for (const update of initialUpdates) {
+				if (update.status === "rejected") console.error(update.reason);
 			}
 
 			let nextRoute = "/dashboard/tasks";
 
-			const nextTask = await getMyNextTask(createdInstance.id);
+			const nextTask = await getMyNextTask(createdInstance.id).catch(
+				(error) => {
+					console.error(error);
+					toast.warning("درخواست ایجاد شد. تسک را از بخش کارهای من باز کنید.");
+				},
+			);
 			if (nextTask) {
 				// Qazvin BPMN assigns the starter as owner; claim only when still candid.
 				// A failed claim must not block opening the form.
@@ -195,7 +282,10 @@ function InstanceCreateForm({ templates }: { templates: ProcessTemplate[] }) {
 
 			router.push(getDynamicUrl(nextRoute));
 		} catch (err) {
-			console.log(err);
+			console.error(err);
+			toast.error(
+				(err as { message?: string })?.message || "ایجاد درخواست انجام نشد.",
+			);
 		} finally {
 			setIsPending(false);
 		}

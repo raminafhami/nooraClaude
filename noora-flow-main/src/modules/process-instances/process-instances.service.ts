@@ -614,19 +614,33 @@ export class ProcessInstanceService {
     }
     const compiledWorkflow = this.compiler.compile(workflow, null, null);
 
+    let contractNo = null;
+    let contractId: string | undefined;
+    if (workflow.useCN || processInstanceBody.cnId) {
+      const requestedId = processInstanceBody.cnId;
+      const contract = requestedId
+        ? await this.contractNumberService.findById(requestedId)
+        : null;
+      if (
+        !contract ||
+        contract.isDeleted ||
+        (user.branchId && String(contract.branchId) !== String(user.branchId))
+      ) {
+        throw new NotFoundException('contract number does not exist.');
+      }
+      contractNo = contract.cn;
+      contractId = contract.id;
+      if (contract.branchId) {
+        processInstanceBody.parameters = {
+          ...processInstanceBody.parameters,
+          BranchId: String(contract.branchId),
+        };
+      }
+    }
+
     const caseNo = await this.indicatorService.findByKeyAndIncrement(
       workflow.indicator,
     );
-
-    let contractNo = null;
-    if (workflow.useCN) {
-      contractNo = await this.contractNumberService.getContractNo(
-        processInstanceBody.cnId,
-      );
-      if (!contractNo) {
-        throw new NotFoundException('contract number does not exist.');
-      }
-    }
 
     let maxPossibleDuration = null;
     if (workflow?.maxPossibleDuration) {
@@ -639,6 +653,7 @@ export class ProcessInstanceService {
       ...compiledWorkflow,
       caseNo,
       contractNo,
+      contractId,
       maxPossibleDuration,
       feasibilityProcessInstanceId:
         processInstanceBody.feasibilityProcessInstanceId,

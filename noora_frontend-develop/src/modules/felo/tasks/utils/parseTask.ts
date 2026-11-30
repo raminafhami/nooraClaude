@@ -28,6 +28,10 @@ function parseTask(from: TaskApi | TaskApi[]): Task | Task[] {
 				typeof from.processInstanceId === "object"
 					? from.processInstanceId.contractNo
 					: undefined,
+			instanceContractId:
+				typeof from.processInstanceId === "object"
+					? from.processInstanceId.contractId
+					: undefined,
 			instanceFeasibility:
 				typeof from.processInstanceId === "object"
 					? from.processInstanceId.feasibilityProcessInstanceId

@@ -28,10 +28,12 @@ function BuyerSelect<
 	T extends Pick<BuyerApi, "id" | "name"> & { metadata: { nameEn: string } },
 >({
 	disabled,
+	portalContainer,
 	value,
 	onChange,
 }: {
 	disabled?: boolean;
+	portalContainer?: HTMLElement | null;
 	value: T | null | undefined;
 	onChange: (value: BuyerApi | null) => void;
 }) {
@@ -113,7 +115,7 @@ function BuyerSelect<
 				)}
 			</PopoverTrigger>
 
-			<PopoverContent className="p-0">
+			<PopoverContent className="p-0" portalContainer={portalContainer}>
 				<Command shouldFilter={false}>
 					<CommandInput
 						placeholder="جستجوی نام خریدار"

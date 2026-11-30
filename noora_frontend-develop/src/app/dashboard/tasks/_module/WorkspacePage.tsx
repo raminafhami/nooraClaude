@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import TabsCreator, { TabsData } from "@/components/ui/tabs/TabsCreator";
+import { InspectionContractStartCard } from "@/contract-number/components/InspectionContractStartCard";
 import { InstanceCreateWidget } from "@/felo/instances/components/InstanceCreateWidget";
 import { useTasksSocket } from "@/felo/tasks/hooks/useTasksSocket";
 import { useTicketCount } from "@/ticket/hooks/useTicketCount";
@@ -41,11 +42,10 @@ function WorkspacePage() {
 			icon: LucideGitPullRequestArrow,
 			value: "create-application",
 			element: (
-				<div className="flex gap-6">
-					<div className="shrink-0 basis-1/2">
+				<div className="space-y-6">
+					<InspectionContractStartCard />
+					<div className="grid items-start gap-6 md:grid-cols-2">
 						<InstanceCreateWidget />
-					</div>
-					<div className="shrink-0 basis-1/2">
 						<InstanceCopy />
 					</div>
 				</div>
