@@ -12,7 +12,9 @@ export async function GET(
 	const headers = new Headers();
 	headers.append("Authorization", `Bearer ${accessToken}`);
 
-	return await fetch(new URL(`/files/${params.id}`, routes.externalApi), {
+	// not new URL("/files/...", base): a leading slash drops the base path (/backend)
+	const base = (routes.externalApi ?? "").replace(/\/$/, "");
+	return await fetch(`${base}/files/${params.id}`, {
 		method: "get",
 		headers: headers,
 	});

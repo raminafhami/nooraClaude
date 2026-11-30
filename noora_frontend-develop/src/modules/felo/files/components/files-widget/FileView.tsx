@@ -2,12 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { FaClock, FaDownload, FaFile, FaTrash, FaUser } from "react-icons/fa6";
+import { toast } from "sonner";
 
 import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
 import { Seperator } from "@/ui/Seperator";
 import { TimeRelative } from "@/ui/Time/TimeRelative";
+import downloadBlob from "@/utils/downloadBlob";
 
 import { File } from "../../models/File";
+import { getInstanceFile } from "../../services/getFile";
 import { FileDeleteDialog } from "./FileDeleteDialog";
 
 function FileView({
@@ -24,10 +27,25 @@ function FileView({
 	const filename = name.substring(0, name.lastIndexOf("."));
 
 	const [isOpen, setIsOpen] = useState<boolean>(false);
+	const [isDownloading, setIsDownloading] = useState<boolean>(false);
 
 	const canDelete = useMemo<boolean>(() => {
 		return isAuthorized({ groups: [] }) || identity.id === uploadById;
 	}, [identity.id, uploadById, isAuthorized]);
+
+	async function handleDownload() {
+		if (isDownloading) return;
+		try {
+			setIsDownloading(true);
+			const blob = await getInstanceFile(String(id));
+			await downloadBlob({ blob, filename: name });
+		} catch (err) {
+			console.error(err);
+			toast.error("دانلود فایل با خطا مواجه شد.");
+		} finally {
+			setIsDownloading(false);
+		}
+	}
 
 	return (
 		<>
@@ -38,12 +56,15 @@ function FileView({
 							{name.substring(name.lastIndexOf(".") + 1).toUpperCase()}
 						</div>
 						<div className="flex justify-center divide-x divide-x-reverse rounded-lg border">
-							<a
-								className="block px-4 py-2 text-center transition hover:text-primary-500"
-								href={`/dashboard/applications/files/${id}`}
+							<button
+								type="button"
+								className="block px-4 py-2 text-center transition hover:text-primary-500 disabled:opacity-50"
+								disabled={isDownloading}
+								onClick={handleDownload}
+								aria-label="دانلود"
 							>
 								<FaDownload />
-							</a>
+							</button>
 							{canDelete && (
 								<div
 									className="block cursor-pointer px-4 py-2 text-center transition hover:text-red-500"
