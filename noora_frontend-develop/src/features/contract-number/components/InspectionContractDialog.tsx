@@ -264,18 +264,18 @@ export function InspectionContractDialog({
 					scope: savedScope,
 					...details
 				} = inspection;
+				const referenceNo = details.referenceNo.trim();
+				const resolvedProforma =
+					proforma.trim() ||
+					(details.referenceType === "proforma" ? referenceNo : "");
 				const data = {
-					title: composeContractTitle(
-						buyer,
-						customer,
-						details.referenceNo,
-					),
+					title: composeContractTitle(buyer, customer, referenceNo),
 					buyerId: buyer.id,
 					customerId: customer.id,
-					proforma: proforma.trim(),
+					proforma: resolvedProforma,
 					inspection: {
 						...details,
-						referenceNo: details.referenceNo.trim(),
+						referenceNo,
 						proformaAmount: normalizeNumber(details.proformaAmount),
 					},
 				};

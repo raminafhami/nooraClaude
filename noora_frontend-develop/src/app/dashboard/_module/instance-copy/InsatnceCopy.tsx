@@ -15,7 +15,10 @@ import { Instance } from "@/felo/instances/models/Instance";
 import { InstanceQueryFilter } from "@/felo/instances/models/InstanceQuery";
 import { copyInstance } from "@/felo/instances/services/copyInstance";
 import { getInstances } from "@/felo/instances/services/getInstances";
-import { getMyNextTask } from "@/felo/tasks/services/getMyNextTask";
+import {
+	firstTaskRoute,
+	openFirstTaskAfterCreate,
+} from "@/felo/tasks/services/openFirstTaskAfterCreate";
 import { Loading } from "@/ui/Loader";
 import { getDynamicUrl } from "@/utils/url/getDynamicUrl";
 
@@ -93,7 +96,8 @@ function InstanceCopy() {
 
 			setModal(false);
 
-			const nextTask = await getMyNextTask(createdInstance.id);
+			const nextTask = await openFirstTaskAfterCreate(createdInstance.id);
+			const nextRoute = firstTaskRoute(nextTask);
 
 			toast.success(
 				<div>
@@ -101,12 +105,16 @@ function InstanceCopy() {
 						فرایند {createdInstance.processName} با شماره{" "}
 						{createdInstance.caseNo} با موفقیت ایجاد شد.
 					</span>{" "}
-					{nextTask && <span>در حال انتقال...</span>}
+					{nextRoute && <span>در حال انتقال...</span>}
 				</div>,
 			);
 
-			if (nextTask) {
-				router.push(getDynamicUrl(`/dashboard/tasks/${nextTask.taskId}`));
+			if (nextRoute) {
+				router.push(getDynamicUrl(nextRoute));
+			} else {
+				toast.warning(
+					"درخواست ایجاد شد ولی تسک اول هنوز آماده نبود؛ از کارهای من باز کنید.",
+				);
 			}
 		} catch (err: any) {
 			console.error(err);
