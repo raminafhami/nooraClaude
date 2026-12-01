@@ -17,24 +17,36 @@ import { inspectionRiskLevelOptions } from "@/inspection/shared/enums/Inspection
 import { currencyOptions } from "@/enums/Currency";
 import { UserLookupApiSelect } from "@/identity/users/components/UserLookupApiSelect";
 import { UserLookupApi } from "@/identity/users/models/UserLookup";
+import { getUserFullname } from "@/identity/users/utils/getUserFullname";
 import { asNavigationProp } from "@/utils/asNavigationProp";
+
+import { ContractNumber } from "../models/ContractNumber";
+import { InspectionContract } from "../models/InspectionContract";
+import { createContractNumber } from "../services/createContractNumber";
+import { updateContractNumber } from "../services/updateContractNumebr";
 import {
 	decimal,
 	normalizeNumber,
 	SelectField,
 	TextField,
 } from "./ContractFields";
-
-import { ContractNumber } from "../models/ContractNumber";
-import { InspectionContract } from "../models/InspectionContract";
-import { createContractNumber } from "../services/createContractNumber";
-import { updateContractNumber } from "../services/updateContractNumebr";
 import { BuyerSelect } from "./contract-number-upsert/BuyerSelect";
 import {
 	ContractServicesFields,
 	ServiceDraft,
 	newService,
 } from "./ContractServicesFields";
+
+function composeContractTitle(
+	buyer: BuyerApi | null | undefined,
+	customer: UserLookupApi | null | undefined,
+	referenceNo: string | null | undefined,
+) {
+	return [buyer?.name, getUserFullname(customer), referenceNo]
+		.map((part) => part?.trim())
+		.filter(Boolean)
+		.join(" - ");
+}
 
 const emptyInspection: InspectionContract = {
 	type: "",
@@ -150,7 +162,6 @@ export function InspectionContractDialog({
 	const [dialogContainer, setDialogContainer] = useState<HTMLDivElement | null>(
 		null,
 	);
-	const [title, setTitle] = useState(contract?.title ?? "");
 	const [buyer, setBuyer] = useState<BuyerApi | null>(
 		asNavigationProp(contract?.buyerId) ?? null,
 	);
@@ -196,6 +207,12 @@ export function InspectionContractDialog({
 		setInspection((previous) => ({ ...previous, [key]: value }));
 	}
 
+	const composedTitle = composeContractTitle(
+		buyer,
+		customer,
+		inspection.referenceNo,
+	);
+
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (saving || (serviceId && !services.length)) return;
@@ -203,9 +220,9 @@ export function InspectionContractDialog({
 		if (
 			!serviceMode &&
 			step === 0 &&
-			(!buyer || !customer || !title.trim() || !inspection.referenceNo.trim())
+			(!buyer || !customer || !inspection.referenceNo.trim())
 		) {
-			setError("عنوان، خریدار، مشتری و شماره مرجع را وارد کنید.");
+			setError("خریدار، مشتری و شماره مرجع را وارد کنید.");
 			return;
 		}
 		if (step < steps.length - 1) {
@@ -248,7 +265,11 @@ export function InspectionContractDialog({
 					...details
 				} = inspection;
 				const data = {
-					title: title.trim(),
+					title: composeContractTitle(
+						buyer,
+						customer,
+						details.referenceNo,
+					),
 					buyerId: buyer.id,
 					customerId: customer.id,
 					proforma: proforma.trim(),
@@ -292,12 +313,19 @@ export function InspectionContractDialog({
 	} else if (step === 0) {
 		fields = (
 			<div className="grid items-end gap-4 sm:grid-cols-2">
-				<TextField
-					label="عنوان قرارداد"
-					value={title}
-					onChange={setTitle}
-					required
-				/>
+				<div className="grid gap-2 text-sm sm:col-span-2">
+					<span>عنوان قرارداد</span>
+					<div
+						className="rounded-md border bg-muted/40 px-3 py-2 text-sm"
+						data-testid="composed-contract-title"
+					>
+						{composedTitle || (
+							<span className="text-muted-foreground">
+								از ترکیب خریدار، مشتری و شماره مرجع ساخته می‌شود
+							</span>
+						)}
+					</div>
+				</div>
 				<SelectField
 					label="نوع بازرسی"
 					options={contractTypes}

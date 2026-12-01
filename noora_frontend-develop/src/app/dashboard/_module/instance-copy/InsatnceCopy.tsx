@@ -17,7 +17,6 @@ import { copyInstance } from "@/felo/instances/services/copyInstance";
 import { getInstances } from "@/felo/instances/services/getInstances";
 import { getMyNextTask } from "@/felo/tasks/services/getMyNextTask";
 import { Loading } from "@/ui/Loader";
-import { ObjectType } from "@/utils/object/ObjectType";
 import { getDynamicUrl } from "@/utils/url/getDynamicUrl";
 
 import { ConfirmCopyInstance } from "./_components/ConfirmCopyInstance";
@@ -45,26 +44,8 @@ function InstanceCopy() {
 				},
 			];
 
-			const inspectionFilter: ObjectType = {
-				processDefinitionKey: {
-					$in: [
-						"Inspection_Case_IC",
-						"Inspection_Case_COI",
-						"Inspection_Case_Bank_COI",
-						"Inspection_Case_LC",
-						"Inspection_Case_SC",
-						"Inspection_Case_Source",
-					],
-				},
-			};
-
-			if (identity.branchId) {
-				inspectionFilter.$or = [
-					{ "parameters.Branch.id": identity.branchId },
-					{ "parameters.BranchId": identity.branchId },
-				];
-			}
-
+			// Inspection / sampling / IC starts belong on the contract page.
+			// Workspace copy remains only for non-inspection exceptions (outgoing letter).
 			const secretariatFilter: Record<string, any> = {
 				processDefinitionKey: {
 					$in: ["Secretariat_Letter_Outgoing", "SecretariatOutgoingLetter"],
@@ -73,7 +54,7 @@ function InstanceCopy() {
 
 			filters.push({
 				name: "$or",
-				value: [inspectionFilter, secretariatFilter],
+				value: [secretariatFilter],
 			});
 
 			const instances = await getInstances({ filters, props: ["Assignees"] });
@@ -154,8 +135,8 @@ function InstanceCopy() {
 					<Alert variant="info">
 						<FaExclamationCircle />
 						<AlertDescription>
-							این بخش تنها برای ایجاد اتوماتیک درخواست های بازرسی و نامه های
-							دبیرخانه قابل استفاده است.
+							این بخش فقط برای کپی نامهٔ صادره است. شروع بازرسی، نمونه‌برداری و
+							IC از صفحه قرارداد انجام می‌شود.
 						</AlertDescription>
 					</Alert>
 

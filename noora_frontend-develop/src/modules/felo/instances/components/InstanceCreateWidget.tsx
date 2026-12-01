@@ -12,6 +12,7 @@ import { useDialogs } from "@/components/ui/dialog/use-dialogs";
 import { Spinner } from "@/components/ui/spinner";
 import { ContractNumberSelectDialog } from "@/contract-number/components/contract-number-select/ContractNumberSelectDialog";
 import { ContractNumber } from "@/contract-number/models/ContractNumber";
+import { isContractOptionalProcess } from "@/felo/processes/data/contractOptionalProcessKeys";
 import { Process } from "@/felo/processes/models";
 import getStartableProcesses from "@/felo/processes/services/getStartableProcesses";
 import sortProcessesByName from "@/felo/processes/utils/sortByName";
@@ -57,15 +58,20 @@ function InstanceCreateWidget({ contract }: { contract?: ContractNumber }) {
 				setErrorMessage(undefined);
 
 				const processes = await getStartableProcesses();
-				sortProcessesByName(processes);
+				const visibleProcesses = contract
+					? processes
+					: processes.filter((process) =>
+							isContractOptionalProcess(process.key),
+						);
+				sortProcessesByName(visibleProcesses);
 
 				const groups = await fetchProcessAndUserCandidateGroups(
-					processes,
+					visibleProcesses,
 					identity.groups,
 				);
 
 				const templates = prepareProcessTemplates(
-					processes,
+					visibleProcesses,
 					identity.groups,
 					groups,
 				);
@@ -81,7 +87,7 @@ function InstanceCreateWidget({ contract }: { contract?: ContractNumber }) {
 				setLoading(false);
 			}
 		})();
-	}, [identity.groups]);
+	}, [contract, identity.groups]);
 
 	return (
 		<div className="space-y-3">
@@ -96,10 +102,19 @@ function InstanceCreateWidget({ contract }: { contract?: ContractNumber }) {
 						<AlertDescription>{errorMessage}</AlertDescription>
 					</Alert>
 				) : (
-					<InstanceCreateForm
-						templates={processTemplates}
-						contract={contract}
-					/>
+					<>
+						{!contract && (
+							<p className="mb-2 text-xs text-muted-foreground">
+								فرایندهای بازرسی، نمونه‌برداری و IC فقط از صفحه قرارداد قابل
+								شروع هستند. از کارت «قرارداد بازرسی» قرارداد بسازید یا قرارداد
+								موجود را باز کنید.
+							</p>
+						)}
+						<InstanceCreateForm
+							templates={processTemplates}
+							contract={contract}
+						/>
+					</>
 				)}
 			</div>
 		</div>
@@ -131,6 +146,16 @@ function InstanceCreateForm({
 			setIsPending(true);
 
 			let contractNumber = contract;
+			if (
+				!contractNumber &&
+				!isContractOptionalProcess(selectedTemplate.process.key)
+			) {
+				toast.info(
+					"این فرایند را از صفحه قرارداد بازرسی شروع کنید.",
+				);
+				router.push(getDynamicUrl("/dashboard/inspection?view=contract"));
+				return;
+			}
 			if (!contractNumber && selectedTemplate.process.useCN) {
 				const result = await dialogs.open(ContractNumberSelectDialog);
 
