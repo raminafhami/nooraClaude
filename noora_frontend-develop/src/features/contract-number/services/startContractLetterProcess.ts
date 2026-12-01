@@ -5,10 +5,8 @@ import { createInstance } from "@/felo/instances/services/createInstance";
 import { getInstanceById } from "@/felo/instances/services/getInstanceById";
 import { setStageOfInstance } from "@/felo/instances/services/setStageOfInstance";
 import getProcessByKey from "@/felo/processes/services/getProcessByKey";
-import { TaskSubmitType } from "@/felo/tasks/enums/TaskSubmitType";
 import { Task } from "@/felo/tasks/models/Task";
 import { openFirstTaskAfterCreate } from "@/felo/tasks/services/openFirstTaskAfterCreate";
-import { submitTask } from "@/felo/tasks/services/submitTask";
 
 const IC_PROCESS_KEY = "Inspection_Case_IC";
 
@@ -18,8 +16,8 @@ type StartContractLetterResult = {
 };
 
 /**
- * Start IC for a contract letter: create instance, auto-complete InitialForm,
- * return the InformationFormByExpert task (تکمیل اطلاعات).
+ * Start IC for a contract letter and open the first process step
+ * (InitialForm / ثبت اطلاعات اولیه) — do not skip ahead.
  */
 async function startContractLetterProcess({
 	contract,
@@ -63,32 +61,11 @@ async function startContractLetterProcess({
 		if (update.status === "rejected") console.error(update.reason);
 	}
 
-	let nextTask = await openFirstTaskAfterCreate(createdInstance.id);
+	const nextTask = await openFirstTaskAfterCreate(createdInstance.id);
 	if (!nextTask) {
 		throw new Error(
 			"درخواست ایجاد شد ولی تسک اول آماده نبود؛ از کارهای من باز کنید.",
 		);
-	}
-
-	// Auto-advance past InitialForm into InformationFormByExpert.
-	if (nextTask.key === "InitialForm") {
-		await submitTask({
-			instanceId: createdInstance.id,
-			taskId: nextTask.taskId,
-			taskKey: nextTask.key,
-			status: TaskSubmitType.Complete,
-			data: {
-				CaseType: parameters.CaseType ?? "official",
-				Assignees: parameters.Assignees ?? {},
-			},
-		});
-
-		nextTask = await openFirstTaskAfterCreate(createdInstance.id);
-		if (!nextTask) {
-			throw new Error(
-				"مرحله اول تکمیل شد ولی تسک تکمیل اطلاعات آماده نبود.",
-			);
-		}
 	}
 
 	return { instanceId: createdInstance.id, task: nextTask };

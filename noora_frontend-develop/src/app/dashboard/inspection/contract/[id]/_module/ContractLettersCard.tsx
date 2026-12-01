@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FaEnvelopeOpen, FaPlay, FaPlus } from "react-icons/fa6";
+import { FaEnvelope, FaEnvelopeOpen, FaPlay, FaPlus } from "react-icons/fa6";
 import { toast } from "sonner";
 
 import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
@@ -16,6 +16,7 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { DateTime } from "@/components/ui/datetime";
+import { DynamicLink } from "@/components/ui/dynamic-link";
 import { Spinner } from "@/components/ui/spinner";
 import { LETTER_HOLD_REASON } from "@/contract-number/data/letterHoldReason";
 import { ContractNumber } from "@/contract-number/models/ContractNumber";
@@ -30,8 +31,13 @@ import { InstanceStatus } from "@/felo/instances/enums/InstanceStatus";
 import { Instance } from "@/felo/instances/models/Instance";
 import { getInstances } from "@/felo/instances/services/getInstances";
 import { firstTaskRoute } from "@/felo/tasks/services/openFirstTaskAfterCreate";
+import { getInspectionCaseUrl } from "@/inspection/utils/getInspectionCaseUrl";
 import { Loading } from "@/ui/Loader";
 import { getDynamicUrl } from "@/utils/url/getDynamicUrl";
+
+function bankLetterUrl(instance: Instance) {
+	return `${getInspectionCaseUrl(instance)}?section=bankLetter`;
+}
 
 function ContractLettersCard({ contract }: { contract: ContractNumber }) {
 	const router = useRouter();
@@ -69,7 +75,7 @@ function ContractLettersCard({ contract }: { contract: ContractNumber }) {
 		} finally {
 			setIsLoading(false);
 		}
-	}, [contract.cn, contract.id]);
+	}, [contract.id]);
 
 	useEffect(() => {
 		loadLetters();
@@ -91,7 +97,7 @@ function ContractLettersCard({ contract }: { contract: ContractNumber }) {
 			const route = firstTaskRoute(task);
 			if (!route) {
 				toast.warning(
-					"درخواست ایجاد شد ولی تسک تکمیل اطلاعات آماده نبود؛ از کارهای من باز کنید.",
+					"درخواست ایجاد شد ولی تسک اول آماده نبود؛ از کارهای من باز کنید.",
 				);
 				return;
 			}
@@ -144,7 +150,7 @@ function ContractLettersCard({ contract }: { contract: ContractNumber }) {
 						onClick={handleCreate}
 					>
 						<FaPlus />
-						<span>ایجاد</span>
+						<span>ایجاد نامه</span>
 						{isCreating && <Loading intent="white" size="xs" />}
 					</Button>
 				</CardNav>
@@ -184,20 +190,31 @@ function ContractLettersCard({ contract }: { contract: ContractNumber }) {
 										</div>
 									)}
 								</div>
-								<Button
-									disabled={!!resumingId}
-									size="sm"
-									variant="outline"
-									onClick={() => handleResume(letter)}
-								>
-									<Spinner
-										loading={resumingId === letter.id}
-										size="xs"
+								<div className="flex flex-wrap items-center gap-2">
+									<DynamicLink
+										href={bankLetterUrl(letter)}
+										passHref
 									>
-										<FaPlay />
-									</Spinner>
-									<span>شروع فرایند</span>
-								</Button>
+										<Button size="sm" variant="ghost">
+											<FaEnvelope />
+											<span>نامه پذیرش بانک</span>
+										</Button>
+									</DynamicLink>
+									<Button
+										disabled={!!resumingId}
+										size="sm"
+										variant="outline"
+										onClick={() => handleResume(letter)}
+									>
+										<Spinner
+											loading={resumingId === letter.id}
+											size="xs"
+										>
+											<FaPlay />
+										</Spinner>
+										<span>شروع فرایند</span>
+									</Button>
+								</div>
 							</div>
 						);
 					})

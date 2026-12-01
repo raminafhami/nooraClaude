@@ -38,6 +38,23 @@ export type PageSection =
 	| "inspectionPic"
 	| "inspection-process";
 
+const PAGE_SECTIONS: PageSection[] = [
+	"edits",
+	"financials",
+	"bankLetter",
+	"invoice",
+	"certificate",
+	"documents",
+	"ticket",
+	"secretariat",
+	"inspectionPic",
+	"inspection-process",
+];
+
+function isPageSection(value: string | null | undefined): value is PageSection {
+	return !!value && PAGE_SECTIONS.includes(value as PageSection);
+}
+
 interface Props {
 	id: string;
 }
@@ -52,8 +69,17 @@ export const PageWidget = memo(function PageWidget({
 	const params = useSearchParams();
 	const page = params?.get("page");
 	const size = params?.get("size");
+	const sectionParam = params?.get("section");
 
-	const [section, setSection] = useState<PageSection | null>(null);
+	const [section, setSection] = useState<PageSection | null>(() =>
+		isPageSection(sectionParam) ? sectionParam : null,
+	);
+
+	useEffect(() => {
+		if (isPageSection(sectionParam)) {
+			setSection(sectionParam);
+		}
+	}, [sectionParam]);
 
 	const handleSectionChange = useCallback((s: PageSection) => {
 		setSection(s);

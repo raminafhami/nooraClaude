@@ -64,7 +64,7 @@ import {
 } from "../../models/InspectionMethod";
 // import { validateInspectionFee } from "../../utils/validateInspectionFee";
 import { schema } from "./PhaseSchema";
-import { ReviewStatus, reviewStatusOptions } from "./ReviewStatus";
+import { ReviewStatus } from "./ReviewStatus";
 
 export type FormData = z.infer<typeof schema>;
 
@@ -98,12 +98,33 @@ export function PhasePage() {
 	const isPositiveStatus =
 		typeof reviewStatus === "undefined" ||
 		reviewStatus === ReviewStatus.Forward;
-	const isNegativeStatus = !isPositiveStatus;
 	const canCreateLetter = Boolean(task.instanceContractId);
 
 	useEffect(() => {
-		dispatch({ type: "update", options: { saveBtn: true } });
+		// Footer actions are the three explicit buttons below; hide default submit.
+		dispatch({ type: "update", options: { saveBtn: true, submitBtn: false } });
 	}, [dispatch]);
+
+	useEffect(() => {
+		if (typeof reviewStatus === "undefined") {
+			setValue(ids.informationFormByExpertStatus, ReviewStatus.Forward);
+		}
+	}, [reviewStatus, setValue]);
+
+	function submitFormWithStatus(status: ReviewStatus) {
+		setValue(ids.informationFormByExpertStatus, status, {
+			shouldDirty: true,
+			shouldTouch: true,
+			shouldValidate: true,
+		});
+		// Let Controller required rules re-render for cancel (relaxed) vs forward.
+		window.setTimeout(() => {
+			const form = document.querySelector<HTMLFormElement>(
+				"form.space-y-8",
+			);
+			form?.requestSubmit();
+		}, 0);
+	}
 
 	async function handleCreateLetter() {
 		if (!canCreateLetter || isCreatingLetter) return;
@@ -712,23 +733,29 @@ export function PhasePage() {
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-full col-start-1 flex flex-wrap items-end gap-4">
-					<div className="w-full max-w-xs space-y-2">
-						<label htmlFor={ids.informationFormByExpertStatus}>وضعیت:</label>
-						<Controller
-							control={control}
-							name={ids.informationFormByExpertStatus}
-							render={({ field, fieldState }) => (
-								<>
-									<Select items={reviewStatusOptions} {...field} />
-									<FieldError error={fieldState.error} />
-								</>
-							)}
-							rules={{
-								required: messages.validation.required,
-							}}
-						/>
-					</div>
+				{/* Hidden status field — set by the three action buttons */}
+				<input
+					type="hidden"
+					{...register(ids.informationFormByExpertStatus, {
+						required: messages.validation.required,
+					})}
+				/>
+
+				<div className="col-span-full col-start-1 flex flex-wrap items-center gap-3">
+					<Button
+						type="button"
+						variant="primary"
+						onClick={() => submitFormWithStatus(ReviewStatus.Forward)}
+					>
+						ادامه صدور IC
+					</Button>
+					<Button
+						type="button"
+						variant="outline"
+						onClick={() => submitFormWithStatus(ReviewStatus.Cancel)}
+					>
+						لغو
+					</Button>
 					{canCreateLetter && (
 						<Button
 							disabled={isCreatingLetter}
