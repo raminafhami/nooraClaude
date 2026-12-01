@@ -26,12 +26,18 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { contractTypes } from "@/contract-number/components/InspectionContractDialog";
 import { ContractNumberQueryFilter } from "@/contract-number/models/ContractNumberQuery";
 import { getContractNumbers } from "@/contract-number/services/getContractNumbers";
 import { getUserFullname } from "@/identity/users/utils/getUserFullname";
 import { asNavigationProp } from "@/utils/asNavigationProp";
 
 import { ContractFilter } from "./ContractFilter";
+
+function inspectionTypeLabel(type?: string | null) {
+	if (!type) return "-";
+	return contractTypes.find((item) => item.value === type)?.label ?? type;
+}
 
 const LIST_CACHE_KEY = "InspectionContractList";
 
@@ -135,6 +141,7 @@ const ContractList = () => {
 								<TableHead className="w-20">#</TableHead>
 								<TableHead>عنوان</TableHead>
 								<TableHead className="w-48">شماره قرارداد</TableHead>
+								<TableHead className="w-48">نوع بازرسی</TableHead>
 								<TableHead className="w-64">خریدار</TableHead>
 								<TableHead className="w-64">مشتری</TableHead>
 								<TableHead className="w-48">شماره پروفرما</TableHead>
@@ -144,7 +151,12 @@ const ContractList = () => {
 						</TableHeader>
 
 						<TableBody>
-							{items.map((contract, index) => (
+							{items.map((contract, index) => {
+								const referenceNo =
+									contract.inspection?.referenceNo?.trim() ||
+									contract.proforma ||
+									"-";
+								return (
 								<TableRow key={contract.id} className="whitespace-nowrap">
 									<TableCell>
 										<Numeric value={offset + index + 1} />
@@ -173,6 +185,10 @@ const ContractList = () => {
 									</TableCell>
 
 									<TableCell>
+										{inspectionTypeLabel(contract.inspection?.type)}
+									</TableCell>
+
+									<TableCell>
 										{/* the buyer may have been deleted: populate gives null */}
 										{asNavigationProp(contract.buyerId)?.name ?? "-"}
 									</TableCell>
@@ -183,11 +199,11 @@ const ContractList = () => {
 									</TableCell>
 
 									<TableCell>
-										<Numeric value={contract.proforma ?? "-"} />
+										<Numeric value={referenceNo} />
 									</TableCell>
 
 									<TableCell>
-										{asNavigationProp(contract.branchId)?.title}
+										{asNavigationProp(contract.branchId)?.title || "-"}
 									</TableCell>
 
 									<TableCell>
@@ -217,7 +233,8 @@ const ContractList = () => {
 										</TooltipProvider>
 									</TableCell>
 								</TableRow>
-							))}
+								);
+							})}
 						</TableBody>
 					</Table>
 				</CardContent>
