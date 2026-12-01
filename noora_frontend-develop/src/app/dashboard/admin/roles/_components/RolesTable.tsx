@@ -12,8 +12,19 @@ import {
 } from "@/felo/processes/utils/buildRoleProcessPresence";
 import { getLatestProcessesWithStages } from "@/felo/processes/services/getLatestProcessesWithStages";
 import { useRoles } from "@/identity/groups/hooks/useRoles";
+import { Permission } from "@/identity/permissions/models/Permission";
+import { getPermissions } from "@/identity/permissions/services/getPermissions";
+import { formatAccessibleNavPages } from "@/lib/ui/Navbar/navPageAccessCatalog";
 import { Loading } from "@/ui/Loader";
 import { Table } from "@/ui/Table";
+
+function permissionIdsOf(role: {
+	permissions?: (string | Permission)[];
+}): string[] {
+	return (role.permissions ?? []).map((permission) =>
+		typeof permission === "string" ? permission : permission.id,
+	);
+}
 
 export function RolesTable() {
 	const { identity } = useLoggedInUser();
@@ -22,6 +33,9 @@ export function RolesTable() {
 		Map<string, RoleProcessPresenceItem[]>
 	>(new Map());
 	const [presenceLoading, setPresenceLoading] = useState(true);
+	const [permissionsById, setPermissionsById] = useState<
+		Map<string, Permission>
+	>(new Map());
 
 	useEffect(() => {
 		if (isLoading) return;
@@ -29,7 +43,10 @@ export function RolesTable() {
 		(async () => {
 			try {
 				setPresenceLoading(true);
-				const processes = await getLatestProcessesWithStages();
+				const [processes, permissions] = await Promise.all([
+					getLatestProcessesWithStages(),
+					getPermissions().catch(() => [] as Permission[]),
+				]);
 				if (cancelled) return;
 				setPresenceByRole(
 					buildRoleProcessPresence(
@@ -40,9 +57,15 @@ export function RolesTable() {
 						})),
 					),
 				);
+				setPermissionsById(
+					new Map(permissions.map((permission) => [permission.id, permission])),
+				);
 			} catch (err) {
 				console.error(err);
-				if (!cancelled) setPresenceByRole(new Map());
+				if (!cancelled) {
+					setPresenceByRole(new Map());
+					setPermissionsById(new Map());
+				}
 			} finally {
 				if (!cancelled) setPresenceLoading(false);
 			}
@@ -51,6 +74,22 @@ export function RolesTable() {
 			cancelled = true;
 		};
 	}, [isLoading, roles]);
+
+	const pagesByRole = useMemo(() => {
+		const map = new Map<string, string>();
+		for (const role of roles ?? []) {
+			const subjects = new Set<string>();
+			for (const permissionId of permissionIdsOf(role)) {
+				const permission = permissionsById.get(permissionId);
+				if (permission?.subject) subjects.add(permission.subject);
+			}
+			map.set(
+				role.name,
+				formatAccessibleNavPages(role.name, subjects),
+			);
+		}
+		return map;
+	}, [roles, permissionsById]);
 
 	const presenceHint = useMemo(
 		() => (presenceLoading ? "در حال تطبیق با فرایندها..." : null),
@@ -63,15 +102,16 @@ export function RolesTable() {
 				<Table.Head>
 					<Table.Row className="bg-gray-100 text-right">
 						<Table.Cell as="th" className="w-16"></Table.Cell>
-						<Table.Cell as="th" className="w-48">
+						<Table.Cell as="th" className="w-40">
 							شناسه
 						</Table.Cell>
-						<Table.Cell as="th" className="w-48">
+						<Table.Cell as="th" className="w-40">
 							عنوان
 						</Table.Cell>
-						<Table.Cell as="th" className="w-40">
+						<Table.Cell as="th" className="w-32">
 							سرپرست
 						</Table.Cell>
+						<Table.Cell as="th">صفحات قابل دسترسی</Table.Cell>
 						<Table.Cell as="th">حضور در فرایندها / گام‌ها</Table.Cell>
 						<Table.Cell as="th" className="w-8"></Table.Cell>
 					</Table.Row>
@@ -126,6 +166,9 @@ export function RolesTable() {
 									{(typeof role.parent === "string"
 										? roles.find((x) => x.id === role.parent)?.title
 										: role.parent?.title) ?? "-"}
+								</Table.Cell>
+								<Table.Cell className="max-w-md whitespace-normal text-sm leading-6">
+									{presenceHint ?? pagesByRole.get(role.name) ?? "-"}
 								</Table.Cell>
 								<Table.Cell className="max-w-xl whitespace-normal text-sm leading-6">
 									{presenceHint ??
