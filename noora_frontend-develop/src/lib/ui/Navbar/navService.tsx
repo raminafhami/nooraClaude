@@ -64,6 +64,7 @@ import HomeActive from "../../../../public/images/navIcons/home.svg";
 import Profile from "../../../../public/images/navIcons/profile.svg";
 import { Loading } from "../Loader";
 import { ModalSize } from "../Modal";
+import { NAV_PAGE_ACCESS_CATALOG } from "./navPageAccessCatalog";
 
 interface NavItemTemplate {
 	type: string;
@@ -397,11 +398,14 @@ export function getNavItems(identity: Identity, path: string): NavItemProps[] {
 		if (item.url === "/dashboard/charts" && identity.dashboardAccess?.viewPerformanceReport) {
 			return true;
 		}
+		const catalogGroups =
+			NAV_PAGE_ACCESS_CATALOG.find((page) => page.url === item.url)?.groups ??
+			item.groups ??
+			[];
 		return (
-			item.groups &&
-			(identity.groups.includes("system-admin") ||
-				item.groups.length === 0 ||
-				item.groups.filter((x) => identity.groups.includes(x)).length !== 0)
+			identity.groups.includes("system-admin") ||
+			catalogGroups.length === 0 ||
+			catalogGroups.some((group) => identity.groups.includes(group))
 		);
 	});
 }

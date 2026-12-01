@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { UserGroup } from "@/identity/groups/models/Group";
 
 import { GroupAddForm } from "./GroupAddForm";
+import { GroupsRolesOverviewTable } from "./GroupsRolesOverviewTable";
 import { GroupsTable } from "./GroupsTable";
 
 export function GroupsWidget(): React.ReactNode {
@@ -19,7 +20,8 @@ export function GroupsWidget(): React.ReactNode {
   }, []);
 
   return (
-    <>
+    <div className="space-y-8">
+      <GroupsRolesOverviewTable />
       <div className="grid grid-cols-8 gap-x-12">
         <div className="col-span-3">
           <GroupAddForm onGroupAdd={handleGroupAdd} />
@@ -28,6 +30,6 @@ export function GroupsWidget(): React.ReactNode {
           <GroupsTable groups={groups} onGroupsLoad={handleGroupsLoad} />
         </div>
       </div>
-    </>
+    </div>
   );
 }

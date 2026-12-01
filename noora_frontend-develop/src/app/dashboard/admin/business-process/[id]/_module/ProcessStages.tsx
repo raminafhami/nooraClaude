@@ -43,6 +43,12 @@ import {
 import { Process } from "@/felo/processes/models";
 import { ProcessStage } from "@/felo/processes/models/ProcessStage";
 import { updateProcessStage } from "@/felo/processes/services/updateProcessStage";
+import {
+	formatStageCandidates,
+	isAdminVisibleUserTask,
+} from "@/felo/processes/utils/formatStageCandidates";
+import { sortStagesByFlowOrder } from "@/felo/processes/utils/sortStagesByFlowOrder";
+import { useRoles } from "@/identity/groups/hooks/useRoles";
 
 import { DeadlineDialog } from "./DeadlineDialog";
 import { formatTime } from "./formatTime";
@@ -55,17 +61,21 @@ const ProcessStages = ({
 	fetchProcessData: () => void;
 }) => {
 	const dialogs = useDialogs();
+	const { groups: roles } = useRoles();
 
-	const stages = useMemo(
-		() =>
-			process.stages.filter(
-				(stage: ProcessStage) =>
-					stage.type === "activity" &&
-					stage.subType === "user-task" &&
-					!stage.name.includes("فیلد"),
-			),
-		[process],
-	);
+	const titleByName = useMemo(() => {
+		const map = new Map<string, string>();
+		for (const role of roles ?? []) {
+			map.set(role.name, role.title || role.name);
+		}
+		return map;
+	}, [roles]);
+
+	const stages = useMemo(() => {
+		// Walk full graph (incl. gateways) then keep visible user-tasks.
+		const inFlowOrder = sortStagesByFlowOrder(process.stages);
+		return inFlowOrder.filter(isAdminVisibleUserTask);
+	}, [process]);
 
 	// deadline dialog
 	async function handleDeadlineDialogOpen(stage: ProcessStage) {
@@ -106,6 +116,7 @@ const ProcessStages = ({
 							<TableRow className="whitespace-nowrap">
 								<TableHead className="w-24">ردیف</TableHead>
 								<TableHead>عنوان</TableHead>
+								<TableHead>نقش‌هایی که این گام را انجام می‌دهند</TableHead>
 								<TableHead className="w-64">مهلت انجام</TableHead>
 								<TableHead className="w-28">عملیات</TableHead>
 							</TableRow>
@@ -116,6 +127,9 @@ const ProcessStages = ({
 									<TableRow key={stage.id} className="whitespace-nowrap">
 										<TableCell>{index + 1}</TableCell>
 										<TableCell>{stage.name}</TableCell>
+										<TableCell className="max-w-xs whitespace-normal">
+											{formatStageCandidates(stage, titleByName, process)}
+										</TableCell>
 										<TableCell>{formatTime(stage.dueDate) || "-"}</TableCell>
 										<TableCell>
 											<TooltipProvider>
