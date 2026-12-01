@@ -22,7 +22,11 @@ export class FilesService {
 
   async create(data: IFileData) {
     const file = await this.fileModel.create(data);
-    return { id: file._id, name: file.filename, createdAt: file['createdAt'] };
+    return {
+      id: String(file._id),
+      name: file.filename,
+      createdAt: file['createdAt'],
+    };
   }
 
   async getFileAndCheckAccess(
