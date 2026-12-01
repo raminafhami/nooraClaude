@@ -47,6 +47,7 @@ import {
 	formatStageCandidates,
 	isAdminVisibleUserTask,
 } from "@/felo/processes/utils/formatStageCandidates";
+import { sortStagesByFlowOrder } from "@/felo/processes/utils/sortStagesByFlowOrder";
 import { useRoles } from "@/identity/groups/hooks/useRoles";
 
 import { DeadlineDialog } from "./DeadlineDialog";
@@ -70,10 +71,11 @@ const ProcessStages = ({
 		return map;
 	}, [roles]);
 
-	const stages = useMemo(
-		() => process.stages.filter(isAdminVisibleUserTask),
-		[process],
-	);
+	const stages = useMemo(() => {
+		// Walk full graph (incl. gateways) then keep visible user-tasks.
+		const inFlowOrder = sortStagesByFlowOrder(process.stages);
+		return inFlowOrder.filter(isAdminVisibleUserTask);
+	}, [process]);
 
 	// deadline dialog
 	async function handleDeadlineDialogOpen(stage: ProcessStage) {
