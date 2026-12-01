@@ -1,17 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { FaFolderOpen, FaLeftLong } from "react-icons/fa6";
+import { FaLeftLong } from "react-icons/fa6";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardHeader,
-	CardIcon,
-	CardTitle,
-} from "@/components/ui/card";
 import { DynamicLink } from "@/components/ui/dynamic-link";
 import { Spinner } from "@/components/ui/spinner";
 import { ContractNumber } from "@/contract-number/models/ContractNumber";
@@ -22,6 +15,7 @@ import { ContractServicesCard } from "./ContractServicesCard";
 import { ContractInfo } from "./ContractInfo";
 import { ContractInstanceList } from "./ContractInstanceList";
 import { ContractLettersCard } from "./ContractLettersCard";
+import { ContractFilesCard } from "./ContractFilesCard";
 
 function ContractPage({ id }: { id: string }) {
 	const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -89,21 +83,7 @@ function ContractPage({ id }: { id: string }) {
 						</div>
 
 						<ContractLettersCard contract={contract} />
-						<Card className="col-span-full lg:col-span-6">
-							<CardHeader className="p-5">
-								<CardTitle className="text-sm">
-									<CardIcon className="size-8">
-										<FaFolderOpen />
-									</CardIcon>
-									فایل‌های قرارداد
-								</CardTitle>
-							</CardHeader>
-							<CardContent className="px-5 pb-5">
-								<div className="rounded-xl border border-dashed p-5 text-center text-xs text-muted-foreground">
-									فایلی به این قرارداد پیوند داده نشده است.
-								</div>
-							</CardContent>
-						</Card>
+						<ContractFilesCard contract={contract} />
 
 						<div className="col-span-full">
 							<ContractServicesCard

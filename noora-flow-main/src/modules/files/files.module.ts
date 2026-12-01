@@ -8,17 +8,20 @@ import {
   InspectionFile,
   InspectionFileSchema,
 } from './schemas/inspection-files.schema';
+import { ContractNumberModule } from '../contract-number/contract-number.module';
+import { DocumentHostService } from './document-host.service';
 
 @Module({
   imports: [
     forwardRef(() => ProcessInstancesModule),
+    ContractNumberModule,
     MongooseModule.forFeature([
       { name: File.name, schema: FileSchema },
       { name: InspectionFile.name, schema: InspectionFileSchema },
     ]),
   ],
   controllers: [FilesController],
-  providers: [FilesService],
-  exports: [FilesService],
+  providers: [FilesService, DocumentHostService],
+  exports: [FilesService, DocumentHostService],
 })
 export class FilesModule {}

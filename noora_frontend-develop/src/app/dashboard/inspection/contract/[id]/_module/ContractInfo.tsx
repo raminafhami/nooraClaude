@@ -21,7 +21,6 @@ import {
 } from "@/contract-number/components/InspectionContractDialog";
 import { currencyOptions } from "@/enums/Currency";
 import { ContractNumber } from "@/contract-number/models/ContractNumber";
-import { inspectionRiskLevelOptions } from "@/inspection/shared/enums/InspectionRiskLevel";
 import { getUserFullname } from "@/identity/users/utils/getUserFullname";
 import { asNavigationProp } from "@/utils/asNavigationProp";
 
@@ -43,9 +42,6 @@ const ContractInfo = ({
 	const referenceType =
 		referenceTypes.find(({ value }) => value === inspection?.referenceType)
 			?.label ?? (inspection?.referenceType === "other" ? "سایر" : undefined);
-	const risk = inspectionRiskLevelOptions.find(
-		({ value }) => value === inspection?.riskLevel,
-	)?.label;
 	const currency = currencyOptions.find(
 		({ value }) => value === inspection?.proformaCurrency,
 	)?.label;
@@ -68,7 +64,6 @@ const ContractInfo = ({
 		["تاریخ پروفرما", inspection?.proformaDate],
 		["نام کالا", inspection?.goods?.join("، ")],
 		["کد تعرفه گمرکی", inspection?.tariffCodes?.join("، ")],
-		["سطح ریسک", risk],
 		["ایجاد شده توسط", getUserFullname(asNavigationProp(contract?.createdBy))],
 		[
 			"تاریخ ایجاد",

@@ -8,8 +8,8 @@ import { useInspectionContext } from "../context/InspectionContext";
 
 export const InspectionDocuments = memo(function InspectionDocuments() {
   const {
-    instance: { id },
+    instance: { id, contractId },
   } = useInspectionContext();
 
-  return <FilesWidget instanceId={id} />;
+  return <FilesWidget instanceId={id} contractId={contractId} />;
 });

@@ -13,16 +13,18 @@ import {
 import { DialogProps } from "@/components/ui/dialog/use-dialogs";
 import { Input } from "@/components/ui/input";
 import { customs } from "@/data/customs";
-import { inspectionRiskLevelOptions } from "@/inspection/shared/enums/InspectionRiskLevel";
 import { currencyOptions } from "@/enums/Currency";
 import { UserLookupApiSelect } from "@/identity/users/components/UserLookupApiSelect";
 import { UserLookupApi } from "@/identity/users/models/UserLookup";
 import { getUserFullname } from "@/identity/users/utils/getUserFullname";
+import { DynamicLink } from "@/components/ui/dynamic-link";
 import { asNavigationProp } from "@/utils/asNavigationProp";
+import { getDynamicUrl } from "@/utils/url/getDynamicUrl";
 
 import { ContractNumber } from "../models/ContractNumber";
 import { InspectionContract } from "../models/InspectionContract";
 import { createContractNumber } from "../services/createContractNumber";
+import { getContractNumbers } from "../services/getContractNumbers";
 import { updateContractNumber } from "../services/updateContractNumebr";
 import {
 	decimal,
@@ -193,6 +195,8 @@ export function InspectionContractDialog({
 	const [scope, setScope] = useState(contract?.inspection?.scope ?? []);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
+	const [duplicateContract, setDuplicateContract] =
+		useState<ContractNumber | null>(null);
 	const steps = serviceMode
 		? [
 				"خدمات و شرایط مالی",
@@ -205,6 +209,9 @@ export function InspectionContractDialog({
 		value: InspectionContract[K],
 	) {
 		setInspection((previous) => ({ ...previous, [key]: value }));
+		if (key === "referenceNo") {
+			setDuplicateContract(null);
+		}
 	}
 
 	const composedTitle = composeContractTitle(
@@ -213,10 +220,24 @@ export function InspectionContractDialog({
 		inspection.referenceNo,
 	);
 
+	async function findDuplicateByReference(
+		referenceNo: string,
+	): Promise<ContractNumber | null> {
+		const matches = await getContractNumbers({
+			filters: { "inspection.referenceNo": referenceNo },
+			populate: ["buyerId", "customerId"],
+		});
+		return (
+			matches.find((item) => item.id !== contract?.id && !item.isDeleted) ??
+			null
+		);
+	}
+
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (saving || (serviceId && !services.length)) return;
 		setError("");
+		setDuplicateContract(null);
 		if (
 			!serviceMode &&
 			step === 0 &&
@@ -224,6 +245,22 @@ export function InspectionContractDialog({
 		) {
 			setError("خریدار، مشتری و شماره مرجع را وارد کنید.");
 			return;
+		}
+		if (!serviceMode && step === 0) {
+			try {
+				const existing = await findDuplicateByReference(
+					inspection.referenceNo.trim(),
+				);
+				if (existing) {
+					setDuplicateContract(existing);
+					setError(
+						"شماره مرجع تکراری است. قرارداد موجود را انتخاب کنید و از همان ادامه دهید.",
+					);
+					return;
+				}
+			} catch (failure) {
+				console.error(failure);
+			}
 		}
 		if (step < steps.length - 1) {
 			setStep(1);
@@ -262,9 +299,21 @@ export function InspectionContractDialog({
 				const {
 					services: savedServices,
 					scope: savedScope,
+					riskLevel: _riskLevel,
 					...details
 				} = inspection;
 				const referenceNo = details.referenceNo.trim();
+				if (!contract) {
+					const existing = await findDuplicateByReference(referenceNo);
+					if (existing) {
+						setDuplicateContract(existing);
+						setStep(0);
+						setError(
+							"شماره مرجع تکراری است. قرارداد موجود را انتخاب کنید و از همان ادامه دهید.",
+						);
+						return;
+					}
+				}
 				const resolvedProforma =
 					proforma.trim() ||
 					(details.referenceType === "proforma" ? referenceNo : "");
@@ -373,12 +422,6 @@ export function InspectionContractDialog({
 					label="واردکننده"
 					value={inspection.importerName ?? ""}
 					onChange={(value) => setField("importerName", value)}
-				/>
-				<SelectField
-					label="سطح ریسک قرارداد"
-					value={inspection.riskLevel ?? ""}
-					options={inspectionRiskLevelOptions}
-					onChange={(value) => setField("riskLevel", value)}
 				/>
 			</div>
 		);
@@ -502,6 +545,38 @@ export function InspectionContractDialog({
 						<p role="alert" className="text-sm text-destructive">
 							{error}
 						</p>
+					)}
+					{duplicateContract && (
+						<div
+							role="status"
+							className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm"
+						>
+							<div className="font-medium">قرارداد موجود با این شماره مرجع</div>
+							<div className="text-muted-foreground">
+								{duplicateContract.title || "بدون عنوان"} ·{" "}
+								<span dir="ltr">{duplicateContract.cn}</span>
+							</div>
+							<div className="flex flex-wrap gap-2">
+								<DynamicLink
+									href={getDynamicUrl(
+										`/dashboard/inspection/contract/${duplicateContract.id}`,
+									)}
+									passHref
+								>
+									<Button type="button" size="sm" variant="outline">
+										مشاهده قرارداد
+									</Button>
+								</DynamicLink>
+								<Button
+									type="button"
+									size="sm"
+									variant="primary"
+									onClick={() => onClose(duplicateContract)}
+								>
+									انتخاب همین قرارداد
+								</Button>
+							</div>
+						</div>
 					)}
 					<div className="flex shrink-0 justify-end gap-2 border-t pt-3">
 						{step > 0 && (

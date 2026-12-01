@@ -8,14 +8,27 @@ import { File } from "@/felo/files/models/File";
 import { FileType } from "@/felo/files/models/FileType";
 import { Folder } from "@/felo/files/models/Folder";
 import { cn } from "@/lib/utils";
-import { Loading } from "@/ui/Loader";
 
 import { deleteInstanceFile } from "../../services/deleteFile";
 import { getDocuments } from "../../services/getDocuments";
+import { getInstanceFiles } from "../../services/getFiles";
 import { uploadInstanceFile } from "../../services/uploadFile";
 import { FolderView } from "./FolderView";
 
-function FilesWidget({ instanceId }: { instanceId: string }) {
+const SHARED_CONTRACT_TYPE = "contract";
+const SHARED_CONTRACT_FOLDER = "contract";
+
+function FilesWidget({
+	instanceId,
+	contractId,
+	folderFilter,
+}: {
+	instanceId: string;
+	/** When set, type `contract` is stored/read on the contract document host. */
+	contractId?: string | null;
+	/** Limit visible folders (e.g. `["contract"]` on the contract page). */
+	folderFilter?: string[];
+}) {
 	const { identity } = useLoggedInUser();
 
 	const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -23,45 +36,100 @@ function FilesWidget({ instanceId }: { instanceId: string }) {
 	const [files, setFiles] = useState<File[]>();
 	const [fileTypes, setFileTypes] = useState<FileType[]>();
 	const [folders, setFolders] = useState<Folder[]>();
-	const [selectedTab, setSelectedTab] = useState<string>("all");
+	const [selectedTab, setSelectedTab] = useState<string>("");
+
+	const sharedContractId = contractId || undefined;
 
 	useEffect(() => {
 		async function loadDocuments() {
 			setIsLoading(true);
 
-			const { files, folders, fileTypes } = await getDocuments({ instanceId });
+			const {
+				files: instanceFiles,
+				folders: allFolders,
+				fileTypes: types,
+			} = await getDocuments({ instanceId });
 
-			setFiles(files);
-			setFolders(folders);
-			setFileTypes(fileTypes);
+			let mergedFiles = instanceFiles;
+			if (sharedContractId && sharedContractId !== instanceId) {
+				try {
+					const shared = await getInstanceFiles(
+						{ instanceId: sharedContractId, types: [SHARED_CONTRACT_TYPE] },
+						types,
+					);
+					const withoutLocalContract = instanceFiles.filter(
+						(file) =>
+							!file.types.some((type) => type.name === SHARED_CONTRACT_TYPE),
+					);
+					mergedFiles = [
+						...withoutLocalContract,
+						...shared.map((file) => ({
+							...file,
+							folder: SHARED_CONTRACT_FOLDER,
+						})),
+					];
+				} catch (err) {
+					console.error(err);
+				}
+			}
+
+			const visibleFolders = folderFilter?.length
+				? allFolders.filter((folder) => folderFilter.includes(folder.name))
+				: allFolders;
+
+			setFiles(mergedFiles);
+			setFolders(visibleFolders);
+			setFileTypes(types);
+			setSelectedTab((current) =>
+				visibleFolders.some((folder) => folder.name === current)
+					? current
+					: (visibleFolders[0]?.name ?? ""),
+			);
 
 			setIsLoading(false);
 		}
 
 		loadDocuments();
-	}, [instanceId]);
+	}, [instanceId, sharedContractId, folderFilter?.join("|")]);
 
 	async function handleUpload(file: any, folder: string, types: string[]) {
 		try {
+			const usesSharedContract =
+				!!sharedContractId && types.includes(SHARED_CONTRACT_TYPE);
+			const targetId = usesSharedContract ? sharedContractId! : instanceId;
+			const targetFolder = usesSharedContract
+				? SHARED_CONTRACT_FOLDER
+				: folder;
+
 			const uploadedFile = await uploadInstanceFile({
-				instanceId: instanceId,
+				instanceId: targetId,
 				file,
-				folder,
+				folder: targetFolder,
 				fileTypes: types,
 			});
 
-			setFiles((prev) => [
-				...(prev ?? []),
-				{
+			setFiles((prev) => {
+				const next = [...(prev ?? [])];
+				if (!types.some((type) => typesIncludeMultiple(type, fileTypes))) {
+					// Replace non-multiple types (especially shared contract).
+					for (const typeName of types) {
+						const index = next.findIndex((item) =>
+							item.types.some((type) => type.name === typeName),
+						);
+						if (index >= 0) next.splice(index, 1);
+					}
+				}
+				next.push({
 					id: uploadedFile.id,
 					name: uploadedFile.name,
-					folder,
+					folder: targetFolder,
 					types: types.map((x) => fileTypes!.find((type) => type.name === x)!),
 					uploadById: identity.id,
 					uploadBy: identity!.fullname,
 					uploadAt: uploadedFile.createAt,
-				},
-			]);
+				});
+				return next;
+			});
 		} catch (err) {
 			console.log(err);
 		}
@@ -118,6 +186,13 @@ function FilesWidget({ instanceId }: { instanceId: string }) {
 			</div>
 		</Spinner>
 	);
+}
+
+function typesIncludeMultiple(
+	typeName: string,
+	fileTypes: FileType[] | undefined,
+) {
+	return !!fileTypes?.find((type) => type.name === typeName)?.multiple;
 }
 
 export { FilesWidget };
