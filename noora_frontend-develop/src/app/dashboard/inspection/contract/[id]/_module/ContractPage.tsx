@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { FaEnvelopeOpen, FaFolderOpen, FaLeftLong } from "react-icons/fa6";
+import { FaFolderOpen, FaLeftLong } from "react-icons/fa6";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { Layout } from "@/ui/Layout";
 import { ContractServicesCard } from "./ContractServicesCard";
 import { ContractInfo } from "./ContractInfo";
 import { ContractInstanceList } from "./ContractInstanceList";
+import { ContractLettersCard } from "./ContractLettersCard";
 
 function ContractPage({ id }: { id: string }) {
 	const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -87,19 +88,7 @@ function ContractPage({ id }: { id: string }) {
 							<ContractInfo contract={contract} onChange={contractQueryFn} />
 						</div>
 
-						<Card className="col-span-full lg:col-span-6">
-							<CardHeader className="p-5">
-								<CardTitle className="text-sm">
-									<CardIcon className="size-8">
-										<FaEnvelopeOpen />
-									</CardIcon>
-									نامه‌ها
-								</CardTitle>
-							</CardHeader>
-							<CardContent className="px-5 pb-5 text-xs text-muted-foreground">
-								نامه‌ای به این قرارداد پیوند داده نشده است.
-							</CardContent>
-						</Card>
+						<ContractLettersCard contract={contract} />
 						<Card className="col-span-full lg:col-span-6">
 							<CardHeader className="p-5">
 								<CardTitle className="text-sm">
