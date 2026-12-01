@@ -42,15 +42,16 @@ function InspectionWidget() {
 
 	return (
 		<>
-			<div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+			{/* Same footprint as legacy filter controls: equal-width row of app buttons */}
+			<div className="flex flex-col items-stretch justify-start gap-4 xs:flex-row xs:items-center">
 				{viewOptions.map((option) => {
 					const selected = activeView === option.value;
 					return (
 						<Button
 							key={option.value}
 							type="button"
-							className={cn("w-full sm:w-auto sm:min-w-40")}
-							variant={selected ? "primary" : "outline"}
+							className={cn("w-full xs:w-48")}
+							variant={selected ? "primary" : "default"}
 							onClick={() => selectView(option.value)}
 						>
 							{option.label}
