@@ -22,12 +22,15 @@ function FilesWidget({
 	instanceId,
 	contractId,
 	folderFilter,
+	compact = false,
 }: {
 	instanceId: string;
 	/** When set, type `contract` is stored/read on the contract document host. */
 	contractId?: string | null;
 	/** Limit visible folders (e.g. `["contract"]` on the contract page). */
 	folderFilter?: string[];
+	/** Smaller layout for side-by-side cards (e.g. next to letters). */
+	compact?: boolean;
 }) {
 	const { identity } = useLoggedInUser();
 
@@ -148,26 +151,50 @@ function FilesWidget({
 		return <>بخش مدارک برای این فرایند تعریف نشده است.</>;
 	}
 
+	const hideFolderRail = compact && (folders?.length ?? 0) <= 1;
+
 	return (
 		<Spinner loading={isLoading || !fileTypes || !folders || !files}>
-			<div className="flex max-w-4xl flex-col rounded-2xl border border-gray-100 md:flex-row">
-				<div className="shrink-0 overflow-hidden rounded-t-2xl bg-gray-100 md:min-h-[12rem] md:basis-[16rem] md:rounded-e-none md:rounded-s-2xl">
-					<div className="my-4 px-4 md:pe-0">
-						{folders?.map((folder) => (
-							<div
-								key={folder.name}
-								className={cn(
-									"cursor-pointer truncate rounded-xl px-4 py-1 text-xs leading-6 transition-colors md:rounded-e-none",
-									selectedTab === folder.name && "bg-white",
-								)}
-								onClick={() => setSelectedTab(folder.name)}
-							>
-								{folder.title}
-							</div>
-						))}
+			<div
+				className={cn(
+					"flex flex-col rounded-2xl border border-gray-100",
+					compact ? "max-w-none" : "max-w-4xl",
+					(!compact || !hideFolderRail) && "md:flex-row",
+				)}
+			>
+				{!hideFolderRail && (
+					<div
+						className={cn(
+							"shrink-0 overflow-hidden rounded-t-2xl bg-gray-100 md:rounded-e-none md:rounded-s-2xl",
+							compact
+								? "md:min-h-[7rem] md:basis-[9rem]"
+								: "md:min-h-[12rem] md:basis-[16rem]",
+						)}
+					>
+						<div className={cn("px-4 md:pe-0", compact ? "my-2" : "my-4")}>
+							{folders?.map((folder) => (
+								<div
+									key={folder.name}
+									className={cn(
+										"cursor-pointer truncate rounded-xl px-4 py-1 text-xs leading-6 transition-colors md:rounded-e-none",
+										selectedTab === folder.name && "bg-white",
+									)}
+									onClick={() => setSelectedTab(folder.name)}
+								>
+									{folder.title}
+								</div>
+							))}
+						</div>
 					</div>
-				</div>
-				<div className="h-96 grow overflow-auto px-4 py-8 md:px-8">
+				)}
+				<div
+					className={cn(
+						"grow overflow-auto",
+						compact
+							? "min-h-[7.5rem] max-h-44 px-3 py-3"
+							: "h-96 px-4 py-8 md:px-8",
+					)}
+				>
 					{folders?.map(
 						(folder) =>
 							selectedTab === folder.name && (

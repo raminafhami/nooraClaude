@@ -134,7 +134,7 @@ function ContractLettersCard({ contract }: { contract: ContractNumber }) {
 	}
 
 	return (
-		<Card className="col-span-full lg:col-span-6">
+		<Card className="col-span-full flex h-full flex-col lg:col-span-6">
 			<CardHeader className="p-5" orientation="horizontal">
 				<CardTitle className="text-sm">
 					<CardIcon className="size-8">

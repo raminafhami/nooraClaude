@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -16,17 +17,23 @@ import {
 import { DialogProps } from "@/components/ui/dialog/use-dialogs";
 import { createInstance } from "@/felo/instances/services/createInstance";
 import getProcessByKey from "@/felo/processes/services/getProcessByKey";
+import {
+	firstTaskRoute,
+	openFirstTaskAfterCreate,
+} from "@/felo/tasks/services/openFirstTaskAfterCreate";
 import { PettyCostStatus } from "@/financial/petty-cost/enums/PettyCostStatus";
 import { PettyCostType } from "@/financial/petty-cost/enums/PettyCostType";
 import { getPettyCost } from "@/financial/petty-cost/services/getPettyCosts";
 import { updatePettyCostStatus } from "@/financial/petty-cost/services/updatePettyCostStatus";
 import getUserById from "@/identity/users/services/getUserById";
 import { toCurrency } from "@/utils/String";
+import { getDynamicUrl } from "@/utils/url/getDynamicUrl";
 
 function PettyCostsCheckoutDialog({
 	open,
 	onClose,
 }: DialogProps<undefined, boolean | undefined>) {
+	const router = useRouter();
 	const [payIds, setPayIds] = useState<string[]>([]);
 	const [totalPay, setTotalPay] = useState<number>(0);
 
@@ -63,7 +70,7 @@ function PettyCostsCheckoutDialog({
 
 			const user = await getUserById(identity.id);
 
-			await createInstance({
+			const createdInstance = await createInstance({
 				processId: process.id,
 				parameters: {
 					ProcessType: "petty-cash",
@@ -84,7 +91,16 @@ function PettyCostsCheckoutDialog({
 
 			toast.success("درخواست پرداخت با موفقیت ثبت شد.");
 
+			const nextTask = await openFirstTaskAfterCreate(createdInstance.id);
+			const nextRoute = firstTaskRoute(nextTask);
 			onClose(true);
+			if (nextRoute) {
+				router.push(getDynamicUrl(nextRoute));
+			} else {
+				toast.warning(
+					"درخواست ایجاد شد ولی تسک اول آماده نبود؛ از کارهای من باز کنید.",
+				);
+			}
 		} catch (error) {
 			console.error("خطا در ایجاد فرآیند پرداخت:", error);
 			toast.error("خطایی در ایجاد درخواست پرداخت رخ داد.");

@@ -16,7 +16,7 @@ const CONTRACT_FOLDER_FILTER = ["contract"];
 
 function ContractFilesCard({ contract }: { contract: ContractNumber }) {
 	return (
-		<Card className="col-span-full lg:col-span-6">
+		<Card className="col-span-full flex h-full flex-col lg:col-span-6">
 			<CardHeader className="p-5">
 				<CardTitle className="text-sm">
 					<CardIcon className="size-8">
@@ -30,6 +30,7 @@ function ContractFilesCard({ contract }: { contract: ContractNumber }) {
 					instanceId={contract.id}
 					contractId={contract.id}
 					folderFilter={CONTRACT_FOLDER_FILTER}
+					compact
 				/>
 			</CardContent>
 		</Card>

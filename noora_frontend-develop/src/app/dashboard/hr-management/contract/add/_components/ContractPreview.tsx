@@ -8,6 +8,10 @@ import { toast } from "sonner";
 
 import logo from "@/assets/images/noorazmalogo.png";
 import { Button } from "@/components/ui/button";
+import {
+	firstTaskRoute,
+	openFirstTaskAfterCreate,
+} from "@/felo/tasks/services/openFirstTaskAfterCreate";
 import { ContractStatus } from "@/hrm/contract/enums/ContractStatus";
 import { initializePersonnelContract } from "@/hrm/contract/flows/personnel-contract/services/initializePersonnelContract";
 import { createContract } from "@/hrm/contract/services/createContract";
@@ -71,11 +75,25 @@ export function ContractPreview({
           status: ContractStatus.Pending,
         });
         if (contract.id) {
-          await initializePersonnelContract(contract);
+          const result = await initializePersonnelContract(contract);
+          if (!result.started) {
+            toast.info("این قرارداد فرایند فعال دارد.");
+            router.push(getDynamicUrl("/dashboard/hr-management?tab=contract"));
+            return;
+          }
+          const nextTask = await openFirstTaskAfterCreate(result.instanceId);
+          const nextRoute = firstTaskRoute(nextTask);
           toast.success("قرارداد ثبت و فرایند آن ایجاد شد.");
           router.push(
-            getDynamicUrl("/dashboard/hr-management?tab=contract"),
+            getDynamicUrl(
+              nextRoute ?? "/dashboard/hr-management?tab=contract",
+            ),
           );
+          if (!nextRoute) {
+            toast.warning(
+              "فرایند ایجاد شد ولی تسک اول آماده نبود؛ از کارهای من باز کنید.",
+            );
+          }
         } else {
           toast.error("ثبت قرارداد با خطا مواجه شد");
         }
@@ -126,9 +144,25 @@ export function ContractPreview({
         });
 
         if (contract) {
-          await initializePersonnelContract(contract);
+          const result = await initializePersonnelContract(contract);
+          if (!result.started) {
+            toast.info("این قرارداد فرایند فعال دارد.");
+            router.push(getDynamicUrl("/dashboard/hr-management?tab=contract"));
+            return;
+          }
+          const nextTask = await openFirstTaskAfterCreate(result.instanceId);
+          const nextRoute = firstTaskRoute(nextTask);
           toast.success("قرارداد ثبت و فرایند آن ایجاد شد.");
-          router.push(getDynamicUrl("/dashboard/hr-management?tab=contract"));
+          router.push(
+            getDynamicUrl(
+              nextRoute ?? "/dashboard/hr-management?tab=contract",
+            ),
+          );
+          if (!nextRoute) {
+            toast.warning(
+              "فرایند ایجاد شد ولی تسک اول آماده نبود؛ از کارهای من باز کنید.",
+            );
+          }
         } else {
           toast.error("ثبت قرارداد با خطا مواجه شد");
         }
