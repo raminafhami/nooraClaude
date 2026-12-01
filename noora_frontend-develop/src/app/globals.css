@@ -197,7 +197,7 @@
 	}
 }
 
-@import url("https://fonts.googleapis.com/css?family=Droid+Sans+Mono");
+@import url("/fonts/droid-sans-mono/font-face.css");
 
 * {
 	box-sizing: border-box;

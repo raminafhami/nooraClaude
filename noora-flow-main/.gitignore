@@ -41,6 +41,7 @@ asset-requirements
 tickets
 /assets/*
 !/assets/templates/
+!/assets/cdn/
 app-company-docs
 instance-documents
 

@@ -116,15 +116,17 @@ export const getFileNameWithoutExt = (filename: string) => {
 };
 
 /**
- * Templates load their fonts/scripts from `/backend/cdn/...`, which a browser
- * resolves on the site's own domain. The PDF renderer has no such origin, so it
- * reads the same files straight from this backend.
+ * Templates load fonts/scripts from `/backend/cdn/...` (git-tracked under
+ * `assets/cdn`, served at `/cdn`). Browsers resolve `/backend/cdn` via the
+ * gateway; Puppeteer has no gateway origin, so rewrite to this process.
+ * Also rewrites any leftover absolute `cdn.naitco.ir` URLs.
  */
-export const localizeTemplateAssets = (html: string): string =>
-  html.replace(
-    /(["'(])\/backend\/cdn\//g,
-    `$1http://localhost:${process.env.APP_PORT || 4000}/cdn/`,
-  );
+export const localizeTemplateAssets = (html: string): string => {
+  const localCdn = `http://localhost:${process.env.APP_PORT || 4000}/cdn/`;
+  return html
+    .replace(/(["'(])\/backend\/cdn\//g, `$1${localCdn}`)
+    .replace(/(["'(])https?:\/\/cdn\.naitco\.ir\//g, `$1${localCdn}`);
+};
 
 export const generatePdfStream = async (html: string) => {
   const browser = await puppeteer.launch({

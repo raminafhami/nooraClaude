@@ -174,11 +174,21 @@ import { PerformanceReportModule } from './modules/performance-report/performanc
           fallthrough: false, // Show error if file is not found.
         },
       },
-      // Fonts and scripts used by the output templates (assets/templates); the
-      // templates load them from /backend/cdn/... (see localizeTemplateAssets).
+      // Fonts/scripts for output templates (assets/cdn). Templates use
+      // /backend/cdn/... (gateway). Also mount /cdn for PDF rewrite and for
+      // direct :4000 HTML export without nginx.
       {
         rootPath: path.join(__dirname, '..', 'assets', 'cdn'),
         serveRoot: '/cdn',
+        serveStaticOptions: {
+          cacheControl: true,
+          maxAge: '7d',
+          fallthrough: false,
+        },
+      },
+      {
+        rootPath: path.join(__dirname, '..', 'assets', 'cdn'),
+        serveRoot: '/backend/cdn',
         serveStaticOptions: {
           cacheControl: true,
           maxAge: '7d',
