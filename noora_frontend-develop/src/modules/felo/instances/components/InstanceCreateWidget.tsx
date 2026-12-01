@@ -12,7 +12,10 @@ import { useDialogs } from "@/components/ui/dialog/use-dialogs";
 import { Spinner } from "@/components/ui/spinner";
 import { ContractNumberSelectDialog } from "@/contract-number/components/contract-number-select/ContractNumberSelectDialog";
 import { ContractNumber } from "@/contract-number/models/ContractNumber";
-import { isContractOptionalProcess } from "@/felo/processes/data/contractOptionalProcessKeys";
+import {
+	isContractOptionalProcess,
+	isSamplingProcess,
+} from "@/felo/processes/data/contractOptionalProcessKeys";
 import { Process } from "@/felo/processes/models";
 import getStartableProcesses from "@/felo/processes/services/getStartableProcesses";
 import sortProcessesByName from "@/felo/processes/utils/sortByName";
@@ -61,8 +64,10 @@ function InstanceCreateWidget({ contract }: { contract?: ContractNumber }) {
 				setErrorMessage(undefined);
 
 				const processes = await getStartableProcesses();
+				// Contract page: inspection/IC/LC/COI (no sampling).
+				// Workspace «درخواست دستی»: optional non-inspection + all sampling.
 				const visibleProcesses = contract
-					? processes
+					? processes.filter((process) => !isSamplingProcess(process.key))
 					: processes.filter((process) =>
 							isContractOptionalProcess(process.key),
 						);
@@ -108,9 +113,8 @@ function InstanceCreateWidget({ contract }: { contract?: ContractNumber }) {
 					<>
 						{!contract && (
 							<p className="mb-2 text-xs text-muted-foreground">
-								فرایندهای بازرسی، نمونه‌برداری و IC فقط از صفحه قرارداد قابل
-								شروع هستند. از کارت «قرارداد بازرسی» قرارداد بسازید یا قرارداد
-								موجود را باز کنید.
+								فرایندهای بازرسی و IC را از صفحه قرارداد شروع کنید. نمونه‌برداری
+								و موارد زیر از همین‌جا قابل ایجاد هستند.
 							</p>
 						)}
 						<InstanceCreateForm
@@ -387,25 +391,32 @@ function prepareProcessTemplates(
 	userGroups: string[],
 	groups: UserGroup[],
 ): ProcessTemplate[] {
+	// One row per process. Multiple starter groups used to clone the same
+	// process in the list; keep a single entry and pick the first matching
+	// starter group for ownerGroup when creating.
 	const templates: ProcessTemplate[] = [];
+	const seen = new Set<string>();
 
 	processes.forEach((process) => {
+		if (seen.has(process.id)) return;
+		seen.add(process.id);
+
 		const candidateGroups = process.starters.groups.filter((x) =>
 			userGroups.includes(x),
 		);
 
-		if (candidateGroups.length <= 1) {
+		if (candidateGroups.length === 0) {
 			templates.push({ process });
-		} else {
-			candidateGroups.forEach((candidateGroup) => {
-				const group = groups.find((x) => x.name === candidateGroup)!;
-
-				templates.push({
-					process,
-					group: { name: group.name, title: group.title },
-				});
-			});
+			return;
 		}
+
+		const primary = candidateGroups[0];
+		const group = groups.find((x) => x.name === primary);
+		templates.push(
+			group
+				? { process, group: { name: group.name, title: group.title } }
+				: { process },
+		);
 	});
 
 	return templates;
