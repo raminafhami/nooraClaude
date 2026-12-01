@@ -26,12 +26,15 @@ import { getLatestProcessesWithStages } from "@/felo/processes/services/getLates
 import { UserGroup } from "@/identity/groups/models/Group";
 import { UserGroupType } from "@/identity/groups/models/GroupType";
 import { getGroups } from "@/identity/groups/services/getGroups";
+import { Permission } from "@/identity/permissions/models/Permission";
+import { getPermissions } from "@/identity/permissions/services/getPermissions";
 import { formatAccessibleNavPages } from "@/lib/ui/Navbar/navPageAccessCatalog";
 import { getUsers } from "@/identity/users/services/getUsers";
 
 type RoleSummary = {
 	name: string;
 	title: string;
+	permissionIds?: string[];
 };
 
 type GroupOverviewRow = {
@@ -45,8 +48,14 @@ type GroupOverviewRow = {
 function roleWorkSummary(
 	role: RoleSummary,
 	presenceByRole: Map<string, RoleProcessPresenceItem[]>,
+	permissionsById: Map<string, Permission>,
 ): string {
-	const pages = formatAccessibleNavPages(role.name);
+	const subjects = new Set<string>();
+	for (const permissionId of role.permissionIds ?? []) {
+		const permission = permissionsById.get(permissionId);
+		if (permission?.subject) subjects.add(permission.subject);
+	}
+	const pages = formatAccessibleNavPages(role.name, subjects);
 	const processes = formatRoleProcessPresence(presenceByRole.get(role.name));
 	const parts = [
 		role.title || role.name,
@@ -54,6 +63,12 @@ function roleWorkSummary(
 		processes !== "-" ? `فرایندها: ${processes}` : null,
 	].filter(Boolean);
 	return parts.join(" — ");
+}
+
+function permissionIdsOf(role: UserGroup): string[] {
+	return (role.permissions ?? []).map((permission) =>
+		typeof permission === "string" ? permission : permission.id,
+	);
 }
 
 function resolveUserGroupRefs(
@@ -79,6 +94,9 @@ function GroupsRolesOverviewTable() {
 	const [presenceByRole, setPresenceByRole] = useState<
 		Map<string, RoleProcessPresenceItem[]>
 	>(new Map());
+	const [permissionsById, setPermissionsById] = useState<
+		Map<string, Permission>
+	>(new Map());
 	const [note, setNote] = useState<string | null>(null);
 
 	useEffect(() => {
@@ -88,7 +106,7 @@ function GroupsRolesOverviewTable() {
 				setLoading(true);
 				setError(null);
 
-				const [orgGroups, orgSections, roles, users, processes] =
+				const [orgGroups, orgSections, roles, users, processes, permissions] =
 					await Promise.all([
 						getGroups(UserGroupType.Group, { sort: { title: "asc" } }),
 						getGroups(UserGroupType.Section, { sort: { title: "asc" } }),
@@ -97,6 +115,7 @@ function GroupsRolesOverviewTable() {
 							getUsers({}).catch(() => []),
 						),
 						getLatestProcessesWithStages().catch(() => []),
+						getPermissions().catch(() => [] as Permission[]),
 					]);
 
 				if (cancelled) return;
@@ -104,6 +123,9 @@ function GroupsRolesOverviewTable() {
 				const allKnown = [...orgGroups, ...orgSections, ...roles];
 				const byId = new Map(allKnown.map((g) => [g.id, g]));
 
+				setPermissionsById(
+					new Map(permissions.map((permission) => [permission.id, permission])),
+				);
 				setPresenceByRole(
 					buildRoleProcessPresence(
 						processes,
@@ -137,6 +159,7 @@ function GroupsRolesOverviewTable() {
 							bucket.set(role.name, {
 								name: role.name,
 								title: role.title || role.name,
+								permissionIds: permissionIdsOf(role),
 							});
 						}
 						rolesByContainer.set(container.id, bucket);
@@ -160,7 +183,13 @@ function GroupsRolesOverviewTable() {
 					name: role.name,
 					title: role.title,
 					typeLabel: "گروه نقشی",
-					roles: [{ name: role.name, title: role.title }],
+					roles: [
+						{
+							name: role.name,
+							title: role.title,
+							permissionIds: permissionIdsOf(role),
+						},
+					],
 				}));
 
 				if (orgGroups.length === 0) {
@@ -239,7 +268,11 @@ function GroupsRolesOverviewTable() {
 												<ul className="list-disc space-y-1 pr-4">
 													{row.roles.map((role) => (
 														<li key={role.name}>
-															{roleWorkSummary(role, presenceByRole)}
+															{roleWorkSummary(
+																role,
+																presenceByRole,
+																permissionsById,
+															)}
 														</li>
 													))}
 												</ul>
