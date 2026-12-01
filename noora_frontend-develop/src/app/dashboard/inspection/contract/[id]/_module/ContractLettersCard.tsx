@@ -32,7 +32,6 @@ import { getInstances } from "@/felo/instances/services/getInstances";
 import { firstTaskRoute } from "@/felo/tasks/services/openFirstTaskAfterCreate";
 import { Loading } from "@/ui/Loader";
 import { getDynamicUrl } from "@/utils/url/getDynamicUrl";
-import { ObjectType } from "@/utils/object/ObjectType";
 
 function ContractLettersCard({ contract }: { contract: ContractNumber }) {
 	const router = useRouter();
@@ -47,20 +46,18 @@ function ContractLettersCard({ contract }: { contract: ContractNumber }) {
 		try {
 			setIsLoading(true);
 
-			const $andFilter: ObjectType[] = [
-				{
-					$or: [
-						{ contractId: contract.id },
-						{ contractNo: { $regex: contract.cn } },
-					],
-				},
-				{ processDefinitionKey: "Inspection_Case_IC" },
-				{ status: InstanceStatus.OnHold },
-				{ reason: LETTER_HOLD_REASON },
-			];
-
+			// Flat filters: process-instances API wraps the object in $and once;
+			// nested $and/$or top-level keys do not match reliably here.
 			const instances = await getInstances({
-				filters: [{ name: "$and", value: $andFilter }],
+				filters: [
+					{ name: "contractId", value: contract.id },
+					{
+						name: "processDefinitionKey",
+						value: "Inspection_Case_IC",
+					},
+					{ name: "status", value: InstanceStatus.OnHold },
+					{ name: "reason", value: LETTER_HOLD_REASON },
+				],
 				sort: { createdAt: "desc" },
 				populate: ["holdBy"],
 			});
