@@ -24,13 +24,22 @@ export function RolesTable() {
 	const [presenceLoading, setPresenceLoading] = useState(true);
 
 	useEffect(() => {
+		if (isLoading) return;
 		let cancelled = false;
 		(async () => {
 			try {
 				setPresenceLoading(true);
 				const processes = await getLatestProcessesWithStages();
 				if (cancelled) return;
-				setPresenceByRole(buildRoleProcessPresence(processes));
+				setPresenceByRole(
+					buildRoleProcessPresence(
+						processes,
+						(roles ?? []).map((role) => ({
+							name: role.name,
+							title: role.title,
+						})),
+					),
+				);
 			} catch (err) {
 				console.error(err);
 				if (!cancelled) setPresenceByRole(new Map());
@@ -41,7 +50,7 @@ export function RolesTable() {
 		return () => {
 			cancelled = true;
 		};
-	}, []);
+	}, [isLoading, roles]);
 
 	const presenceHint = useMemo(
 		() => (presenceLoading ? "در حال تطبیق با فرایندها..." : null),

@@ -126,7 +126,7 @@ const ProcessStages = ({
 										<TableCell>{index + 1}</TableCell>
 										<TableCell>{stage.name}</TableCell>
 										<TableCell className="max-w-xs whitespace-normal">
-											{formatStageCandidates(stage, titleByName)}
+											{formatStageCandidates(stage, titleByName, process)}
 										</TableCell>
 										<TableCell>{formatTime(stage.dueDate) || "-"}</TableCell>
 										<TableCell>

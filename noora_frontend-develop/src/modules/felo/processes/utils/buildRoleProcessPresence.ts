@@ -1,5 +1,9 @@
 import { Process } from "../models/Process";
-import { isAdminVisibleUserTask } from "./formatStageCandidates";
+import {
+	collectProcessActorIndex,
+	isAdminVisibleUserTask,
+	PROCESS_START_STEP,
+} from "./extractStageActors";
 
 export type RoleProcessPresenceItem = {
 	processKey: string;
@@ -7,36 +11,66 @@ export type RoleProcessPresenceItem = {
 	stageNames: string[];
 };
 
+export type RoleIdentity = {
+	name: string;
+	title?: string;
+};
+
 /**
- * For each role/group `name`, list processes and user-task steps where
- * that name appears in stage.candidate.groups.
+ * For each role `name`, list processes/steps where that role appears via
+ * candidate.groups, Assignees.* mapping, owner→starter, SamplerId, or
+ * stage title containing the role title.
  */
 function buildRoleProcessPresence(
 	processes: Process[],
+	roles?: RoleIdentity[],
 ): Map<string, RoleProcessPresenceItem[]> {
 	const byRole = new Map<string, RoleProcessPresenceItem[]>();
 
-	for (const process of processes) {
-		const stagesByRole = new Map<string, string[]>();
-
-		for (const stage of process.stages ?? []) {
-			if (!isAdminVisibleUserTask(stage)) continue;
-			const groups = stage.candidate?.groups?.filter(Boolean) ?? [];
-			for (const groupName of groups) {
-				const list = stagesByRole.get(groupName) ?? [];
-				if (!list.includes(stage.name)) list.push(stage.name);
-				stagesByRole.set(groupName, list);
+	const push = (
+		roleName: string,
+		process: Process,
+		stageNames: string[],
+	) => {
+		if (stageNames.length === 0) return;
+		const items = byRole.get(roleName) ?? [];
+		const existing = items.find((x) => x.processKey === process.key);
+		if (existing) {
+			for (const name of stageNames) {
+				if (!existing.stageNames.includes(name)) {
+					existing.stageNames.push(name);
+				}
 			}
-		}
-
-		for (const [roleName, stageNames] of stagesByRole) {
-			const items = byRole.get(roleName) ?? [];
+		} else {
 			items.push({
 				processKey: process.key,
 				processName: process.name,
-				stageNames,
+				stageNames: [...stageNames],
 			});
 			byRole.set(roleName, items);
+		}
+	};
+
+	for (const process of processes) {
+		const index = collectProcessActorIndex(process);
+
+		for (const [roleName, stageNames] of index) {
+			push(roleName, process, stageNames);
+		}
+
+		// Title-in-stage-name heuristic for catalog roles (e.g. «مدیرعامل» in step title)
+		if (roles?.length) {
+			for (const role of roles) {
+				if (!role.title || role.title.length < 2) continue;
+				const matched: string[] = [];
+				for (const stage of process.stages ?? []) {
+					if (!isAdminVisibleUserTask(stage)) continue;
+					if (stage.name.includes(role.title)) {
+						matched.push(stage.name);
+					}
+				}
+				if (matched.length) push(role.name, process, matched);
+			}
 		}
 	}
 
@@ -52,4 +86,8 @@ function formatRoleProcessPresence(
 		.join(" | ");
 }
 
-export { buildRoleProcessPresence, formatRoleProcessPresence };
+export {
+	PROCESS_START_STEP,
+	buildRoleProcessPresence,
+	formatRoleProcessPresence,
+};
