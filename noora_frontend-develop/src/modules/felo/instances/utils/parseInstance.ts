@@ -17,6 +17,7 @@ function parseInstance(
 	let result: Instance = {
 		id: from.id,
 		caseNo: from.caseNo,
+		contractId: from.contractId,
 		contractNo: from.contractNo,
 		version: from.version,
 		name: from.name,

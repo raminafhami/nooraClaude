@@ -657,8 +657,8 @@ function BuyerSelect({
 										onSelect={handleSelect.bind(null, undefined, buyer)}
 									>
 										<div className="space-y-1">
-											<div>{buyer.name.trim() || buyer.nameEn}</div>
-											{buyer.name.trim() && buyer.nameEn.trim() && (
+											<div>{buyer.name?.trim() || buyer.nameEn?.trim() || ""}</div>
+											{buyer.name?.trim() && buyer.nameEn?.trim() && (
 												<div className="text-xs text-muted-foreground">
 													{buyer.nameEn}
 												</div>

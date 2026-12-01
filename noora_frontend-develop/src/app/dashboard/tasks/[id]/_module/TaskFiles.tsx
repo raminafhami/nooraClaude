@@ -6,5 +6,10 @@ import { useTaskOuterContext } from "@/felo/tasks/hooks/useTaskOuterContext";
 export function TaskFiles() {
 	const { task } = useTaskOuterContext();
 
-	return <FilesWidget instanceId={task.instanceId} />;
+	return (
+		<FilesWidget
+			instanceId={task.instanceId}
+			contractId={task.instanceContractId}
+		/>
+	);
 }

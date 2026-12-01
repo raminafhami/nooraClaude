@@ -6,6 +6,7 @@ import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
 import { useTableStore } from "@/cache/store/tableStore";
 import { Card, CardContent } from "@/components/ui/card";
 import { usePagination } from "@/components/ui/pagination/usePagination";
+import { InstanceStatus } from "@/felo/instances/enums/InstanceStatus";
 import { InstanceQueryFilter } from "@/felo/instances/models/InstanceQuery";
 import { getInstances } from "@/felo/instances/services/getInstances";
 import { getTasks } from "@/felo/tasks/services/getTasks";
@@ -100,6 +101,13 @@ function InstanceList() {
 
 			if (filterArgs.status) {
 				filters.push({ name: "status", value: filterArgs.status });
+			} else {
+				// Default reports list: hide letter-hold instances unless
+				// status «صدور نامه» is selected explicitly.
+				filters.push({
+					name: "status",
+					value: { $ne: InstanceStatus.OnHold },
+				});
 			}
 
 			if (filterArgs.contractNo) {

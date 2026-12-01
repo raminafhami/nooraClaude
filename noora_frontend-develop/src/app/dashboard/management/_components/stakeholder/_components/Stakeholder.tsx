@@ -4,7 +4,6 @@ import moment from "moment-jalaali";
 import { useRouter } from "next/navigation";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import {
-	FaAnglesLeft,
 	FaCircleExclamation,
 	FaRegFileExcel,
 	FaRegSquareMinus,
@@ -30,7 +29,10 @@ import { InstanceStatusBadge } from "@/felo/instances/components/InstanceStatusB
 import { InstanceStatus } from "@/felo/instances/enums/InstanceStatus";
 import { createInstance } from "@/felo/instances/services/createInstance";
 import getProcessByKey from "@/felo/processes/services/getProcessByKey";
-import { getMyNextTask } from "@/felo/tasks/services/getMyNextTask";
+import {
+	firstTaskRoute,
+	openFirstTaskAfterCreate,
+} from "@/felo/tasks/services/openFirstTaskAfterCreate";
 import { costStatus, CostStatus } from "@/financial/costs/enums/CostStatus";
 import { Cost } from "@/financial/costs/models/Cost";
 import { updateCostsPayment } from "@/financial/costs/services/updateCostsPayment";
@@ -161,42 +163,23 @@ export function Stakeholder({
 					});
 
 					if (update) {
-						const nextTask = await getMyNextTask(res.id);
+						const nextTask = await openFirstTaskAfterCreate(res.id);
+						const nextRoute = firstTaskRoute(nextTask);
 
 						toast.success(
-							<div
-								className="flex w-full flex-col gap-1"
-								onClick={(e) => {
-									e.preventDefault();
-									e.stopPropagation();
-								}}
-							>
-								<span>
-									دستور پرداخت با شماره {res.caseNo} با موفقیت ایجاد شد!
-								</span>
-
-								{nextTask && (
-									<div className="flex">
-										<Button
-											className="ms-auto flex items-center gap-1 font-semibold text-green-700 underline underline-offset-[6px]"
-											size="sm"
-											variant="link"
-											onClick={() => {
-												router.push(
-													getDynamicUrl(`/dashboard/tasks/${nextTask.taskId}`),
-												);
-											}}
-										>
-											<FaAnglesLeft size={8} />
-											<span>انتقال به دستور پرداخت</span>
-										</Button>
-									</div>
-								)}
-							</div>,
+							`دستور پرداخت با شماره ${res.caseNo} با موفقیت ایجاد شد!`,
 						);
 
 						setSelectedItems([]);
 						getData();
+
+						if (nextRoute) {
+							router.push(getDynamicUrl(nextRoute));
+						} else {
+							toast.warning(
+								"درخواست ایجاد شد ولی تسک اول آماده نبود؛ از کارهای من باز کنید.",
+							);
+						}
 					}
 				}
 			}

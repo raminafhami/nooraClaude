@@ -38,6 +38,7 @@ import { TransferFileDto } from './dto/transfer-file.dto';
 import * as path from 'path';
 import { CheckPermissions } from '../iam/authentication/decorators/permissions.decorator';
 import { PermissionAction, Subjects } from '../iam/authentication/enums';
+import { DocumentHostService } from './document-host.service';
 
 export class HtmlResponse {
   html: string;
@@ -51,6 +52,7 @@ export class FilesController {
   constructor(
     private readonly filesService: FilesService,
     private readonly processInstanceService: ProcessInstanceService,
+    private readonly documentHostService: DocumentHostService,
   ) {}
 
   @CheckPermissions({
@@ -184,14 +186,11 @@ export class FilesController {
     // @ActiveUser() user: ActiveUserData,
     @Param('processInstanceId') processInstanceId: string,
   ) {
-    const instance = await this.processInstanceService.findOne(
-      processInstanceId,
-      [],
-    );
+    const host = await this.documentHostService.resolve(processInstanceId);
     return new CustomResponse(
       201,
       'file successfully retrieved.',
-      instance.documents,
+      host.documents,
     );
   }
 

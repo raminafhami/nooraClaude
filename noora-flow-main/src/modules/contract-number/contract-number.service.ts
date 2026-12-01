@@ -1,4 +1,8 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  OnModuleInit,
+} from '@nestjs/common';
 import { ContractNumberRepositoryImpl } from './repository/contract-number.repository';
 import { ContractNumberDocument } from './schemas/contract-number.schema';
 import { CrudService } from 'src/shared/crud/service/crud.service';
@@ -34,7 +38,51 @@ export class ContractNumberService
     }
   }
 
+  /**
+   * Blocks create/update when another non-deleted contract already uses the
+   * same inspection.referenceNo. Returns the conflicting contract when found.
+   */
+  async findDuplicateByReferenceNo(
+    referenceNo: string | undefined | null,
+    excludeId?: string,
+  ) {
+    const trimmed = referenceNo?.trim();
+    if (!trimmed) return null;
+
+    const where: Record<string, unknown> = {
+      'inspection.referenceNo': trimmed,
+      isDeleted: { $ne: true },
+    };
+    if (excludeId) {
+      where._id = { $ne: excludeId };
+    }
+
+    return this.contractNumberRepositoryImpl.findOne(where as any);
+  }
+
+  async assertUniqueReferenceNo(
+    referenceNo: string | undefined | null,
+    excludeId?: string,
+  ) {
+    const existing = await this.findDuplicateByReferenceNo(
+      referenceNo,
+      excludeId,
+    );
+    if (existing) {
+      throw new ConflictException({
+        message:
+          'شماره مرجع تکراری است. قرارداد موجود را انتخاب کنید و از همان ادامه دهید.',
+        existingContractId: String((existing as any).id || (existing as any)._id),
+        existingContractCn: (existing as any).cn,
+      });
+    }
+  }
+
   async createCN(createContractNumberDto: any) {
+    await this.assertUniqueReferenceNo(
+      createContractNumberDto?.inspection?.referenceNo,
+    );
+
     let buyerCode = await this.buyerCodeRepositoryImpl.findOneAndUpdate(
       { buyerId: createContractNumberDto.buyerId },
       {

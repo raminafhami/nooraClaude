@@ -111,6 +111,12 @@ export class ContractNumberController {
       if (!changes.customerId) {
         throw new BadRequestException('مشتری قرارداد را انتخاب کنید.');
       }
+      if (inspection.referenceNo != null) {
+        await this.contractNumberService.assertUniqueReferenceNo(
+          inspection.referenceNo,
+          id,
+        );
+      }
       for (const [field, value] of Object.entries(inspection)) {
         parameters[`inspection.${field}`] = value;
       }

@@ -6,6 +6,7 @@ import { InstanceStatus } from "../enums/InstanceStatus";
 type Instance = {
 	id: string;
 	caseNo: string;
+	contractId?: string | null;
 	contractNo?: string | null;
 	version: number;
 	name?: string;

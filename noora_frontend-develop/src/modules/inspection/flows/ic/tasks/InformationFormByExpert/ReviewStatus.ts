@@ -8,8 +8,8 @@ export enum ReviewStatus {
 export const reviewStatus: {
   [key in ReviewStatus]: string;
 } = {
-  [ReviewStatus.Forward]: "تایید",
-  [ReviewStatus.Cancel]: "لغو درخواست",
+  [ReviewStatus.Forward]: "ادامه صدور IC",
+  [ReviewStatus.Cancel]: "لغو",
 };
 
 export const reviewStatusOptions: {

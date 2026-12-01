@@ -1,20 +1,29 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Controller, useFormContext } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 
 import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
 import { getBranchById } from "@/branches/services/getBranchById";
+import { Button } from "@/components/ui/button";
+import { useDialogs } from "@/components/ui/dialog/use-dialogs";
+import { LetterRegisteredDialog } from "@/contract-number/components/LetterRegisteredDialog";
+import { LETTER_HOLD_REASON } from "@/contract-number/data/letterHoldReason";
 import { useContractDifference } from "@/contract-number/hooks/useContractDifference";
 import { banks } from "@/data/banks";
 import { customs } from "@/data/customs";
+import { instanceHoldReason } from "@/felo/instances/enums/InstanceHoldReason";
 import { addWatcherToInstance } from "@/felo/instances/services/addWatcherToInstance";
 import { getInstanceById } from "@/felo/instances/services/getInstanceById";
 import { setStageOfInstance } from "@/felo/instances/services/setStageOfInstance";
+import { TaskSubmitType } from "@/felo/tasks/enums/TaskSubmitType";
 import { useTaskCancel } from "@/felo/tasks/hooks/useTaskCancel";
 import { useTaskContext } from "@/felo/tasks/hooks/useTaskContext";
 import { Task } from "@/felo/tasks/models/Task";
+import { submitTask } from "@/felo/tasks/services/submitTask";
 import { isFieldInTaskForm } from "@/felo/tasks/utils/isFieldInTaskForm";
 import { createDebts } from "@/financial/debts/services/createDebts";
 import { FinancialCategoryType } from "@/financial/financial-category/enums/FinancialCategoryType";
@@ -35,10 +44,12 @@ import { cancelInspection } from "@/inspection/services/cancelInspection";
 import getRelations from "@/inspection/services/getRelations";
 import { convertToContractData } from "@/inspection/shared/utils/convertToContractData";
 import { messages } from "@/messages";
+import { Loading } from "@/ui/Loader";
 import { MobileNoInput } from "@/ui/MaskInput/MobileNoInput";
 import { PriceInput } from "@/ui/MaskInput/PriceInput";
 import Select from "@/ui/Select/Select";
 import { Seperator } from "@/ui/Seperator";
+import { getDynamicUrl } from "@/utils/url/getDynamicUrl";
 import { ObjectType } from "@/utils/object/ObjectType";
 
 import { GoodsCustomTariffNosWidget } from "../../components/GoodsCustomTariffNos/GoodsCustomTariffNosWidget";
@@ -53,14 +64,17 @@ import {
 } from "../../models/InspectionMethod";
 // import { validateInspectionFee } from "../../utils/validateInspectionFee";
 import { schema } from "./PhaseSchema";
-import { ReviewStatus, reviewStatusOptions } from "./ReviewStatus";
+import { ReviewStatus } from "./ReviewStatus";
 
 export type FormData = z.infer<typeof schema>;
 
 export function PhasePage() {
+	const router = useRouter();
+	const dialogs = useDialogs();
 	const { identity } = useLoggedInUser();
 
-	const { task, hooks, dispatch } = useTaskContext();
+	const { task, hooks, dispatch, save } = useTaskContext();
+	const [isCreatingLetter, setIsCreatingLetter] = useState(false);
 
 	const { verifyContractData } = useContractDifference(
 		task.instanceContractNo!,
@@ -84,11 +98,71 @@ export function PhasePage() {
 	const isPositiveStatus =
 		typeof reviewStatus === "undefined" ||
 		reviewStatus === ReviewStatus.Forward;
-	const isNegativeStatus = !isPositiveStatus;
+	const canCreateLetter = Boolean(task.instanceContractId);
 
 	useEffect(() => {
-		dispatch({ type: "update", options: { saveBtn: true } });
+		// Footer actions are the three explicit buttons below; hide default submit.
+		dispatch({ type: "update", options: { saveBtn: true, submitBtn: false } });
 	}, [dispatch]);
+
+	useEffect(() => {
+		if (typeof reviewStatus === "undefined") {
+			setValue(ids.informationFormByExpertStatus, ReviewStatus.Forward);
+		}
+	}, [reviewStatus, setValue]);
+
+	function submitFormWithStatus(status: ReviewStatus) {
+		setValue(ids.informationFormByExpertStatus, status, {
+			shouldDirty: true,
+			shouldTouch: true,
+			shouldValidate: true,
+		});
+		// Let Controller required rules re-render for cancel (relaxed) vs forward.
+		window.setTimeout(() => {
+			const form = document.querySelector<HTMLFormElement>(
+				"form.space-y-8",
+			);
+			form?.requestSubmit();
+		}, 0);
+	}
+
+	async function handleCreateLetter() {
+		if (!canCreateLetter || isCreatingLetter) return;
+
+		try {
+			setIsCreatingLetter(true);
+
+			try {
+				await save(fields);
+			} catch (err) {
+				console.error(err);
+			}
+
+			await submitTask({
+				instanceId: task.instanceId,
+				taskId: task.taskId,
+				taskKey: task.key,
+				status: TaskSubmitType.Hold,
+				data: {},
+				reason: LETTER_HOLD_REASON,
+				description: instanceHoldReason[LETTER_HOLD_REASON].title,
+			});
+
+			await dialogs.open(LetterRegisteredDialog);
+
+			const contractId = task.instanceContractId!;
+			router.push(
+				getDynamicUrl(`/dashboard/inspection/contract/${contractId}`),
+			);
+		} catch (err) {
+			console.error(err);
+			toast.error(
+				(err as { message?: string })?.message ||
+					"ثبت نامه با خطا مواجه شد.",
+			);
+			setIsCreatingLetter(false);
+		}
+	}
 
 	useEffect(() => {
 		register(ids.assignees);
@@ -659,21 +733,40 @@ export function PhasePage() {
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
-					<label htmlFor={ids.informationFormByExpertStatus}>وضعیت:</label>
-					<Controller
-						control={control}
-						name={ids.informationFormByExpertStatus}
-						render={({ field, fieldState }) => (
-							<>
-								<Select items={reviewStatusOptions} {...field} />
-								<FieldError error={fieldState.error} />
-							</>
-						)}
-						rules={{
-							required: messages.validation.required,
-						}}
-					/>
+				{/* Hidden status field — set by the three action buttons */}
+				<input
+					type="hidden"
+					{...register(ids.informationFormByExpertStatus, {
+						required: messages.validation.required,
+					})}
+				/>
+
+				<div className="col-span-full col-start-1 flex flex-wrap items-center gap-3">
+					<Button
+						type="button"
+						variant="primary"
+						onClick={() => submitFormWithStatus(ReviewStatus.Forward)}
+					>
+						ادامه صدور IC
+					</Button>
+					<Button
+						type="button"
+						variant="outline"
+						onClick={() => submitFormWithStatus(ReviewStatus.Cancel)}
+					>
+						لغو
+					</Button>
+					{canCreateLetter && (
+						<Button
+							disabled={isCreatingLetter}
+							type="button"
+							variant="secondary"
+							onClick={handleCreateLetter}
+						>
+							<span>ایجاد نامه</span>
+							{isCreatingLetter && <Loading size="xs" />}
+						</Button>
+					)}
 				</div>
 
 				{isPositiveStatus && (

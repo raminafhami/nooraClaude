@@ -11,7 +11,7 @@ enum InstanceStatus {
 
 const instanceStatus: ObjectType<InstanceStatus> = {
 	[InstanceStatus.Active]: "در حال اجرا",
-	[InstanceStatus.OnHold]: "متوقف شده",
+	[InstanceStatus.OnHold]: "صدور نامه",
 	[InstanceStatus.Completed]: "پایان یافته",
 	[InstanceStatus.Canceled]: "لغو شده",
 };

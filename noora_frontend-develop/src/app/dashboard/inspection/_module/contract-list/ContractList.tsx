@@ -26,12 +26,27 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+	contractTypes,
+	referenceTypes,
+} from "@/contract-number/components/InspectionContractDialog";
 import { ContractNumberQueryFilter } from "@/contract-number/models/ContractNumberQuery";
 import { getContractNumbers } from "@/contract-number/services/getContractNumbers";
 import { getUserFullname } from "@/identity/users/utils/getUserFullname";
 import { asNavigationProp } from "@/utils/asNavigationProp";
 
 import { ContractFilter } from "./ContractFilter";
+
+function inspectionTypeLabel(type?: string | null) {
+	if (!type) return "-";
+	return contractTypes.find((item) => item.value === type)?.label ?? type;
+}
+
+function referenceTypeLabel(type?: string | null) {
+	if (!type) return undefined;
+	if (type === "other") return "سایر";
+	return referenceTypes.find((item) => item.value === type)?.label ?? type;
+}
 
 const LIST_CACHE_KEY = "InspectionContractList";
 
@@ -135,16 +150,24 @@ const ContractList = () => {
 								<TableHead className="w-20">#</TableHead>
 								<TableHead>عنوان</TableHead>
 								<TableHead className="w-48">شماره قرارداد</TableHead>
+								<TableHead className="w-48">نوع بازرسی</TableHead>
 								<TableHead className="w-64">خریدار</TableHead>
 								<TableHead className="w-64">مشتری</TableHead>
-								<TableHead className="w-48">شماره پروفرما</TableHead>
-								<TableHead className="w-36">شعبه</TableHead>
+								<TableHead className="w-48">شماره مرجع</TableHead>
 								<TableHead className="w-28">عملیات</TableHead>
 							</TableRow>
 						</TableHeader>
 
 						<TableBody>
-							{items.map((contract, index) => (
+							{items.map((contract, index) => {
+								const referenceType = referenceTypeLabel(
+									contract.inspection?.referenceType,
+								);
+								const referenceNo =
+									contract.inspection?.referenceNo?.trim() ||
+									contract.proforma ||
+									"-";
+								return (
 								<TableRow key={contract.id} className="whitespace-nowrap">
 									<TableCell>
 										<Numeric value={offset + index + 1} />
@@ -173,6 +196,10 @@ const ContractList = () => {
 									</TableCell>
 
 									<TableCell>
+										{inspectionTypeLabel(contract.inspection?.type)}
+									</TableCell>
+
+									<TableCell>
 										{/* the buyer may have been deleted: populate gives null */}
 										{asNavigationProp(contract.buyerId)?.name ?? "-"}
 									</TableCell>
@@ -183,11 +210,16 @@ const ContractList = () => {
 									</TableCell>
 
 									<TableCell>
-										<Numeric value={contract.proforma ?? "-"} />
-									</TableCell>
-
-									<TableCell>
-										{asNavigationProp(contract.branchId)?.title}
+										<div className="flex flex-col gap-0.5 leading-tight">
+											{referenceType && (
+												<span className="text-xs text-muted-foreground">
+													{referenceType}
+												</span>
+											)}
+											<span dir="ltr" className="text-right">
+												<Numeric value={referenceNo} />
+											</span>
+										</div>
 									</TableCell>
 
 									<TableCell>
@@ -217,7 +249,8 @@ const ContractList = () => {
 										</TooltipProvider>
 									</TableCell>
 								</TableRow>
-							))}
+								);
+							})}
 						</TableBody>
 					</Table>
 				</CardContent>

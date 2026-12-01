@@ -5,13 +5,17 @@ import getProcessByKey from "@/felo/processes/services/getProcessByKey";
 import { Contract } from "@/hrm/contract/models/Contract";
 import getUserById from "@/identity/users/services/getUserById";
 
+type InitializePersonnelContractResult =
+	| { started: false }
+	| { started: true; instanceId: string };
+
 /**
  * Starts the personnel contract process for a contract. A contract that
- * already has an active process gets no second one (returns false).
+ * already has an active process gets no second one (`started: false`).
  */
 async function initializePersonnelContract(
 	contract: Contract,
-): Promise<boolean> {
+): Promise<InitializePersonnelContractResult> {
 	const running = await getInstances({
 		filters: [
 			{ name: "processDefinitionKey", value: "PersonnelContract" },
@@ -21,7 +25,7 @@ async function initializePersonnelContract(
 	});
 
 	if (running.length) {
-		return false;
+		return { started: false };
 	}
 
 	const user = await getUserById(contract.userId);
@@ -47,7 +51,8 @@ async function initializePersonnelContract(
 
 	await setStageOfInstance(createdInstance.id, "review-by-qa");
 
-	return true;
+	return { started: true, instanceId: createdInstance.id };
 }
 
 export { initializePersonnelContract };
+export type { InitializePersonnelContractResult };

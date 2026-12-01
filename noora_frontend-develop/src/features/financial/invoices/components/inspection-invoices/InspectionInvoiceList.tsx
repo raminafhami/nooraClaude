@@ -265,7 +265,7 @@ function InspectionInvoiceList({ instanceId }: { instanceId: string }) {
 
 					return {
 						refId: buyer?.id,
-						name: buyer.name.trim() || buyer.nameEn.trim(),
+						name: buyer.name?.trim() || buyer.nameEn?.trim() || "",
 						nationalCode: buyer.nationalCode,
 						economicCode: buyer.economicCode || buyer.nationalCode,
 						registrationNo: buyer.registrationNo || undefined,

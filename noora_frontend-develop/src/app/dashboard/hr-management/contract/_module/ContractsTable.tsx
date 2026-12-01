@@ -1,6 +1,7 @@
 "use client";
 
 import moment from "jalali-moment";
+import { useRouter } from "next/navigation";
 import { ReactNode, useState } from "react";
 import { FaEye, FaPaperPlane, FaPencil } from "react-icons/fa6";
 import { toast } from "sonner";
@@ -24,11 +25,16 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+	firstTaskRoute,
+	openFirstTaskAfterCreate,
+} from "@/felo/tasks/services/openFirstTaskAfterCreate";
 import { ContractStatusBadge } from "@/hrm/contract/components/ContractStatusBadge";
 import { ContractStatus } from "@/hrm/contract/enums/ContractStatus";
 import { initializePersonnelContract } from "@/hrm/contract/flows/personnel-contract/services/initializePersonnelContract";
 import { Contract } from "@/hrm/contract/models/Contract";
 import { UserType } from "@/identity/users/models/UserType";
+import { getDynamicUrl } from "@/utils/url/getDynamicUrl";
 
 function ContractsTable({
 	items: contracts,
@@ -88,6 +94,7 @@ function ContractItem({
 	contract: Contract;
 	index: number;
 }) {
+	const router = useRouter();
 	const { identity } = useLoggedInUser();
 
 	const canInitiateProcess = identity.type === UserType.System;
@@ -170,12 +177,24 @@ function ContractItem({
 											onClick={async () => {
 												try {
 													setIsStarting(true);
-													const started = await initializePersonnelContract(contract);
-													if (started) {
-														toast.success("فرایند قرارداد پرسنل ایجاد شد.");
-													} else {
+													const result =
+														await initializePersonnelContract(contract);
+													if (!result.started) {
 														toast.info("این قرارداد فرایند فعال دارد.");
+														return;
 													}
+													const nextTask = await openFirstTaskAfterCreate(
+														result.instanceId,
+													);
+													const nextRoute = firstTaskRoute(nextTask);
+													if (!nextRoute) {
+														toast.warning(
+															"فرایند ایجاد شد ولی تسک اول آماده نبود؛ از کارهای من باز کنید.",
+														);
+														return;
+													}
+													toast.success("فرایند قرارداد پرسنل ایجاد شد.");
+													router.push(getDynamicUrl(nextRoute));
 												} catch (err: any) {
 													console.error(err);
 													toast.error(

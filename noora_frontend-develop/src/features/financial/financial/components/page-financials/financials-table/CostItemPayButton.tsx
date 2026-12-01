@@ -2,13 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FaAnglesLeft } from "react-icons/fa6";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { createInstance } from "@/felo/instances/services/createInstance";
 import getProcessByKey from "@/felo/processes/services/getProcessByKey";
-import { getMyNextTask } from "@/felo/tasks/services/getMyNextTask";
+import {
+	firstTaskRoute,
+	openFirstTaskAfterCreate,
+} from "@/felo/tasks/services/openFirstTaskAfterCreate";
 import { CostType } from "@/financial/costs/enums/CostType";
 import { Cost } from "@/financial/costs/models/Cost";
 import { updateCostsPayment } from "@/financial/costs/services/updateCostsPayment";
@@ -93,47 +95,22 @@ function CostItemPayButton({
 
 			onChange();
 
-			const nextTask = await getMyNextTask(createdInstance.id);
+			const nextTask = await openFirstTaskAfterCreate(createdInstance.id);
+			const nextRoute = firstTaskRoute(nextTask);
 
 			toast.success(
-				<div
-					className="flex w-full flex-col gap-1"
-					onClick={(e) => {
-						e.preventDefault();
-						e.stopPropagation();
-					}}
-				>
-					<span>
-						دستور پرداخت شماره {createdInstance.caseNo} برای هزینه{" "}
-						<span className="text-xs font-semibold">
-							«
-							{cost.personName
-								? `${cost.title}: ${cost.personName}`
-								: cost.title}
-							»
-						</span>{" "}
-						با موفقیت ایجاد شد.
-					</span>
-
-					{nextTask && (
-						<div className="flex">
-							<Button
-								className="ms-auto flex items-center gap-1 font-semibold text-green-700 underline underline-offset-[6px]"
-								size="sm"
-								variant="link"
-								onClick={() => {
-									router.push(
-										getDynamicUrl(`/dashboard/tasks/${nextTask.taskId}`),
-									);
-								}}
-							>
-								<FaAnglesLeft size={8} />
-								<span>انتقال به دستور پرداخت</span>
-							</Button>
-						</div>
-					)}
-				</div>,
+				`دستور پرداخت شماره ${createdInstance.caseNo} برای هزینه «${
+					cost.personName ? `${cost.title}: ${cost.personName}` : cost.title
+				}» با موفقیت ایجاد شد.`,
 			);
+
+			if (nextRoute) {
+				router.push(getDynamicUrl(nextRoute));
+			} else {
+				toast.warning(
+					"درخواست ایجاد شد ولی تسک اول آماده نبود؛ از کارهای من باز کنید.",
+				);
+			}
 		} catch (err) {
 			console.error(err);
 		} finally {

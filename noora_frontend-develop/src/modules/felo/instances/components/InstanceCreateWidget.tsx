@@ -12,11 +12,14 @@ import { useDialogs } from "@/components/ui/dialog/use-dialogs";
 import { Spinner } from "@/components/ui/spinner";
 import { ContractNumberSelectDialog } from "@/contract-number/components/contract-number-select/ContractNumberSelectDialog";
 import { ContractNumber } from "@/contract-number/models/ContractNumber";
+import { isContractOptionalProcess } from "@/felo/processes/data/contractOptionalProcessKeys";
 import { Process } from "@/felo/processes/models";
 import getStartableProcesses from "@/felo/processes/services/getStartableProcesses";
 import sortProcessesByName from "@/felo/processes/utils/sortByName";
-import { claimTask } from "@/felo/tasks/services/claimTask";
-import { getMyNextTask } from "@/felo/tasks/services/getMyNextTask";
+import {
+	firstTaskRoute,
+	openFirstTaskAfterCreate,
+} from "@/felo/tasks/services/openFirstTaskAfterCreate";
 import { toast } from "sonner";
 import { UserGroup } from "@/identity/groups/models/Group";
 import { getGroups } from "@/identity/groups/services/getGroups";
@@ -26,6 +29,7 @@ import { pickBuyerInfo } from "@/inspection/flows/inspection-feasibility/utils/p
 import { pickContractNumberInfo } from "@/inspection/flows/inspection-feasibility/utils/pickContractNumberInfo";
 import { newGoodsItem } from "@/inspection/flows/coi/utils/newGoodsItem";
 import { QAZVIN_PROCESS_KEY } from "@/inspection/flows/qazvin-sampling/data/Ids";
+import { pickContractProforma } from "@/contract-number/utils/pickContractProforma";
 import { cn } from "@/lib/utils";
 import { Loading } from "@/ui/Loader";
 import { asNavigationProp } from "@/utils/asNavigationProp";
@@ -57,15 +61,20 @@ function InstanceCreateWidget({ contract }: { contract?: ContractNumber }) {
 				setErrorMessage(undefined);
 
 				const processes = await getStartableProcesses();
-				sortProcessesByName(processes);
+				const visibleProcesses = contract
+					? processes
+					: processes.filter((process) =>
+							isContractOptionalProcess(process.key),
+						);
+				sortProcessesByName(visibleProcesses);
 
 				const groups = await fetchProcessAndUserCandidateGroups(
-					processes,
+					visibleProcesses,
 					identity.groups,
 				);
 
 				const templates = prepareProcessTemplates(
-					processes,
+					visibleProcesses,
 					identity.groups,
 					groups,
 				);
@@ -81,7 +90,7 @@ function InstanceCreateWidget({ contract }: { contract?: ContractNumber }) {
 				setLoading(false);
 			}
 		})();
-	}, [identity.groups]);
+	}, [contract, identity.groups]);
 
 	return (
 		<div className="space-y-3">
@@ -96,10 +105,19 @@ function InstanceCreateWidget({ contract }: { contract?: ContractNumber }) {
 						<AlertDescription>{errorMessage}</AlertDescription>
 					</Alert>
 				) : (
-					<InstanceCreateForm
-						templates={processTemplates}
-						contract={contract}
-					/>
+					<>
+						{!contract && (
+							<p className="mb-2 text-xs text-muted-foreground">
+								فرایندهای بازرسی، نمونه‌برداری و IC فقط از صفحه قرارداد قابل
+								شروع هستند. از کارت «قرارداد بازرسی» قرارداد بسازید یا قرارداد
+								موجود را باز کنید.
+							</p>
+						)}
+						<InstanceCreateForm
+							templates={processTemplates}
+							contract={contract}
+						/>
+					</>
 				)}
 			</div>
 		</div>
@@ -131,6 +149,16 @@ function InstanceCreateForm({
 			setIsPending(true);
 
 			let contractNumber = contract;
+			if (
+				!contractNumber &&
+				!isContractOptionalProcess(selectedTemplate.process.key)
+			) {
+				toast.info(
+					"این فرایند را از صفحه قرارداد بازرسی شروع کنید.",
+				);
+				router.push(getDynamicUrl("/dashboard/inspection?view=contract"));
+				return;
+			}
 			if (!contractNumber && selectedTemplate.process.useCN) {
 				const result = await dialogs.open(ContractNumberSelectDialog);
 
@@ -146,6 +174,7 @@ function InstanceCreateForm({
 				const inspection = contractNumber.inspection;
 				const processKey = selectedTemplate.process.key;
 				const isFeasibility = processKey === "Inspection_Feasibility";
+				const proformaFields = pickContractProforma(contractNumber);
 
 				if (selectedTemplate.process.useCN && buyer) {
 					parameters.Buyer = parseBuyer(buyer);
@@ -154,10 +183,11 @@ function InstanceCreateForm({
 					parameters.Assignees = { customer: parseUserLookup(customer) };
 				}
 				if (
-					(selectedTemplate.process.useCN || isFeasibility) &&
-					contractNumber.proforma
+					selectedTemplate.process.useCN ||
+					isFeasibility ||
+					!!contract
 				) {
-					parameters.ProformaNo = contractNumber.proforma;
+					Object.assign(parameters, proformaFields);
 				}
 
 				if (contract) {
@@ -203,8 +233,6 @@ function InstanceCreateForm({
 						}
 						if (inspection.registrationOrderNo)
 							parameters.RegistrationOrderNo = inspection.registrationOrderNo;
-						if (inspection.proformaDate)
-							parameters.ProformaDate = inspection.proformaDate;
 						if (inspection.destinationCustoms)
 							parameters.CustomName = inspection.destinationCustoms;
 						if (
@@ -256,30 +284,14 @@ function InstanceCreateForm({
 				if (update.status === "rejected") console.error(update.reason);
 			}
 
-			let nextRoute = "/dashboard/tasks";
-
-			const nextTask = await getMyNextTask(createdInstance.id).catch(
-				(error) => {
-					console.error(error);
-					toast.warning("درخواست ایجاد شد. تسک را از بخش کارهای من باز کنید.");
-				},
-			);
-			if (nextTask) {
-				// Qazvin BPMN assigns the starter as owner; claim only when still candid.
-				// A failed claim must not block opening the form.
-				if (
-					selectedTemplate.process.key === QAZVIN_PROCESS_KEY &&
-					nextTask.kind === "candid"
-				) {
-					try {
-						await claimTask(nextTask.taskId);
-					} catch (claimErr) {
-						console.log(claimErr);
-					}
-				}
-				nextRoute = `/dashboard/tasks/${nextTask.taskId}`;
+			const nextTask = await openFirstTaskAfterCreate(createdInstance.id);
+			const nextRoute = firstTaskRoute(nextTask);
+			if (!nextRoute) {
+				toast.warning(
+					"درخواست ایجاد شد ولی تسک اول هنوز آماده نبود؛ از کارهای من باز کنید.",
+				);
+				return;
 			}
-
 			router.push(getDynamicUrl(nextRoute));
 		} catch (err) {
 			console.error(err);

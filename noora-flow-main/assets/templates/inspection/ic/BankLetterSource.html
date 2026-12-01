@@ -4,9 +4,9 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>نامه پذیرش بانک</title>
-    <!-- <link href="https://cdn.naitco.ir/fonts/b-nazanin/FontFace.css" rel="stylesheet" /> -->
-    <link href="https://cdn.naitco.ir/fonts/vazirmatn/non-latin/font-face.css" rel="stylesheet" />
-    <script src="https://cdn.naitco.ir/js/tailwindcss/tailwindcss-v3.4.5.min.js"></script>
+    <!-- <link href="/backend/cdn/fonts/b-nazanin/FontFace.css" rel="stylesheet" /> -->
+    <link href="/backend/cdn/fonts/vazirmatn/non-latin/font-face.css" rel="stylesheet" />
+    <script src="/backend/cdn/js/tailwindcss/tailwindcss-v3.4.5.min.js"></script>
     <style>
       * {
         border-width: 0;
@@ -82,7 +82,7 @@
           </p>
           <div class="text-justify">
             <p class="indent-12">
-              احترامـاٌ، بدينوسيله این شركت بازرسی و خدمات آزمایشگاهی نورا آزما بین الملل آمادگی خود را نسبت به انجام بازرسی قبل از حمل کالای وارداتی <%= GoodsDescriptions.split(',').join('، ') %> به شماره تعرفه گمرکی<%= GoodsCustomTariffNos.split(',').length > 1 ? ' های' : '' %> <%= GoodsCustomTariffNos.split(',').join('، ') %> در کشور مبدأ متعلق به شرکت <%= Buyer.name %> موضوع پروفرما اینویس (P/I) شماره <%= ProformaNo %> مورخ <%= ProformaDate %> و ثبت سفارش شماره <%= RegistrationOrderNo %> مورخ <%= RegistrationOrderDate %> با رعایت ضوابط قانونی و مجموعه مقررات ارزی اعلام می نماید.
+              احترامـاٌ، بدينوسيله این شركت بازرسی و خدمات آزمایشگاهی آتیه پژوهان کیفیت آمادگی خود را نسبت به انجام بازرسی قبل از حمل کالای وارداتی <%= GoodsDescriptions.split(',').join('، ') %> به شماره تعرفه گمرکی<%= GoodsCustomTariffNos.split(',').length > 1 ? ' های' : '' %> <%= GoodsCustomTariffNos.split(',').join('، ') %> در کشور مبدأ متعلق به شرکت <%= Buyer.name %> موضوع پروفرما اینویس (P/I) شماره <%= ProformaNo %> مورخ <%= ProformaDate %> و ثبت سفارش شماره <%= RegistrationOrderNo %> مورخ <%= RegistrationOrderDate %> با رعایت ضوابط قانونی و مجموعه مقررات ارزی اعلام می نماید.
             </p>
             <p class="mt-2">
               همچنین تایید می گردد قرارداد بازرسی طبق ضوابط ابلاغی از سوی سازمان ملی استاندارد ایران منعقد شده و بازرسی قبل از حمل و صدور گواهی بازرسی نیز بر اساس قرارداد بازرسی و ضوابط مربوطه انجام شود.

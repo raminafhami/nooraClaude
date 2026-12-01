@@ -1,23 +1,18 @@
 "use client";
 
-import { LucideCheck } from "lucide-react";
 import dynamic from "next/dynamic";
 import { parseAsString, useQueryState } from "nuqs";
 
 import { Button } from "@/components/ui/button";
-import { Command, CommandItem, CommandList } from "@/components/ui/command";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
-type Mode = "instance-list" | "instance-search";
+type View = "contract" | "instance" | "search";
 
-const viewModeOptions = [
-	{ label: " درخواست ها", value: "instance" },
-	{ label: " قراردادها", value: "contract" },
-] as const;
+const viewOptions: { label: string; value: View }[] = [
+	{ label: "قراردادها", value: "contract" },
+	{ label: "درخواست‌ها", value: "instance" },
+	{ label: "جستجوی پیشرفته", value: "search" },
+];
 
 const InstanceList = dynamic(() => import("./instance-list/InstanceList"));
 const ContractList = dynamic(() => import("./contract-list/ContractList"));
@@ -26,72 +21,48 @@ const ReportGenerator = dynamic(
 );
 
 function InspectionWidget() {
-	const [mode, setMode] = useQueryState<string>(
-		"mode",
-		parseAsString.withDefault("instance-list"),
-	);
-
-	const [viewMode, setViewMode] = useQueryState<string>(
+	const [view, setView] = useQueryState<string>(
 		"view",
-		parseAsString.withDefault(viewModeOptions[0]?.value),
+		parseAsString.withDefault("contract"),
 	);
+	// Legacy links used ?mode=instance-search
+	const [mode, setMode] = useQueryState<string>("mode", parseAsString);
 
-	const selectedViewMode = viewModeOptions.find((x) => x.value === viewMode)!;
+	const activeView: View = (() => {
+		if (mode === "instance-search" || view === "search") return "search";
+		if (view === "instance") return "instance";
+		if (view === "contract") return "contract";
+		return "contract";
+	})();
 
-	function handleModeChange() {
-		const nextMode: Mode =
-			mode === "instance-list" ? "instance-search" : "instance-list";
-
-		setMode(nextMode);
+	async function selectView(next: View) {
+		await setMode(null);
+		await setView(next);
 	}
 
 	return (
 		<>
-			<div className="flex flex-col items-center justify-start gap-4 xs:flex-row">
-				<Button className="w-full xs:w-48" onClick={handleModeChange}>
-					{mode === "instance-search"
-						? "نمایش درخواست های بازرسی"
-						: "نمایش جستجوی پیشرفته"}
-				</Button>
-
-				{mode === "instance-list" && (
-					<Popover>
-						<PopoverTrigger asChild>
-							<Button className="w-full xs:w-48">
-								نمایش بر اساس: {selectedViewMode.label}
-							</Button>
-						</PopoverTrigger>
-						<PopoverContent className="p-0">
-							<Command>
-								<CommandList>
-									{viewModeOptions.map((item) => (
-										<CommandItem
-											key={item.value}
-											className="flex items-center"
-											value={item.value}
-											onSelect={setViewMode}
-										>
-											<div className="size-4">
-												{viewMode === item.value && <LucideCheck size={16} />}
-											</div>
-											<span>{item.label}</span>
-										</CommandItem>
-									))}
-								</CommandList>
-							</Command>
-						</PopoverContent>
-					</Popover>
-				)}
+			{/* Same footprint as legacy filter controls: equal-width row of app buttons */}
+			<div className="flex flex-col items-stretch justify-start gap-4 xs:flex-row xs:items-center">
+				{viewOptions.map((option) => {
+					const selected = activeView === option.value;
+					return (
+						<Button
+							key={option.value}
+							type="button"
+							className={cn("w-full xs:w-48")}
+							variant={selected ? "primary" : "default"}
+							onClick={() => selectView(option.value)}
+						>
+							{option.label}
+						</Button>
+					);
+				})}
 			</div>
 
-			{mode === "instance-list" && (
-				<>
-					{viewMode === "instance" && <InstanceList />}
-					{viewMode === "contract" && <ContractList />}
-				</>
-			)}
-
-			{mode === "instance-search" && <ReportGenerator />}
+			{activeView === "contract" && <ContractList />}
+			{activeView === "instance" && <InstanceList />}
+			{activeView === "search" && <ReportGenerator />}
 		</>
 	);
 }

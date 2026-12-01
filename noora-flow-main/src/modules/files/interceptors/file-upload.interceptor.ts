@@ -20,9 +20,9 @@ import {
   addRandomStringToFileName,
   createFolderIfNotExists,
 } from '../file.utils';
-import { ProcessInstanceService } from 'src/modules/process-instances/process-instances.service';
 import CustomError from 'src/common/providers/custom-error';
 import { FilesService } from '../files.service';
+import { DocumentHostService } from '../document-host.service';
 
 @Injectable()
 export class FileUploadInterceptor implements NestInterceptor {
@@ -32,7 +32,7 @@ export class FileUploadInterceptor implements NestInterceptor {
     @Optional()
     @Inject(MULTER_MODULE_OPTIONS)
     options: MulterModuleOptions = {},
-    private readonly processInstanceService: ProcessInstanceService,
+    private readonly documentHostService: DocumentHostService,
     private readonly filesService: FilesService,
   ) {
     this.options = options;
@@ -47,10 +47,7 @@ export class FileUploadInterceptor implements NestInterceptor {
       ctx.getRequest<Request>().params.processInstanceId;
     const fieldNames = ctx.getRequest<Request>().params.fieldNames.split(',');
     const folder = ctx.getRequest<Request>().params.folder;
-    const instance = await this.processInstanceService.findOne(
-      processInstanceId,
-      [],
-    );
+    const instance = await this.documentHostService.resolve(processInstanceId);
     const dst = `./documents/${processInstanceId}/${folder}`;
     const fieldsData = fieldNames
       .map((name) => instance.documents.types[name])

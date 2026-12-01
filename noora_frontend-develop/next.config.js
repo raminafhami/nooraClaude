@@ -14,6 +14,18 @@ const nextConfig = {
 			},
 		];
 	},
+	// Template HTML (srcDoc / same-origin) loads fonts from `/backend/cdn/...`.
+	// In local/demo without nginx, proxy that path to the Nest API.
+	async rewrites() {
+		const api =
+			process.env.NEXT_PUBLIC_EXTERNAL_API_URL || "http://127.0.0.1:4000";
+		return [
+			{
+				source: "/backend/:path*",
+				destination: `${api.replace(/\/$/, "")}/:path*`,
+			},
+		];
+	},
 	reactStrictMode: false,
 	webpack: (config, {}) => {
 		config.plugins.push(
