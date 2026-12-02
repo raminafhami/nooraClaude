@@ -332,11 +332,18 @@ export const systemIndicators = [
  * candidateStarterGroups, isAuthorized lists, and prior seeders.
  *
  * Upserted by name only when missing — never overwrites customer
- * permissions, titles, or memberships on an existing UserGroup.
+ * permissions, titles, memberships, or a non-empty parentId.
+ *
+ * `parentName` is role→role hierarchy (UserGroup.parentId). It is NOT the
+ * PDF «گروه‌ها» column (those are type=group units). Derived from admin UI
+ * tree + domain families (IC/COI/financial/HR/branch) + PDF manager/subordinate
+ * pattern where names map cleanly. Roots omit parentName.
  */
 export type SystemRoleSeed = {
   name: string;
   title: string;
+  /** Catalog parent role `name` (resolved to parentId on create / empty repair). */
+  parentName?: string;
   /** When true, attach manage-all on create (super-admin prior seed). */
   manageAll?: boolean;
   /** When true, attach performance_report read on create (ceo / hr-manager). */
@@ -344,7 +351,7 @@ export type SystemRoleSeed = {
 };
 
 export const systemUserGroups: SystemRoleSeed[] = [
-  // Prior seeders / bootstrap
+  // Roots / prior seeders
   {
     name: 'super-admin',
     title: 'مدیر ارشد سیستم',
@@ -357,44 +364,106 @@ export const systemUserGroups: SystemRoleSeed[] = [
     performanceReportRead: true,
   },
   { name: 'inspection-coordinator', title: 'هماهنگ کننده بازرسی' },
-  { name: 'surveyors', title: 'نمونه بردار' },
   { name: 'sampling-officer', title: 'مسئول نمونه برداری' },
   { name: 'staff', title: 'کارمند' },
-
-  // Nav allowlists (system-admin ≠ super-admin)
   { name: 'system-admin', title: 'مدیر سیستم' },
   { name: 'admins', title: 'ادمین' },
-  { name: 'training-manager', title: 'مدیر آموزش' },
   { name: 'qa-manager', title: 'مدیر تضمین کیفیت' },
   { name: 'stakeholders-management', title: 'مدیریت ذینفعان' },
   { name: 'storeroom-management', title: 'مدیریت انبار' },
-  { name: 'property-manage', title: 'مدیریت اموال' },
-  { name: 'coi-expert', title: 'کارشناس COI' },
-  { name: 'coi-admin', title: 'ادمین COI' },
   { name: 'coi-manager', title: 'مدیر COI' },
-  { name: 'ic-expert', title: 'کارشناس IC' },
   { name: 'ic-manager', title: 'مدیر IC' },
-
-  // BPMN candidateGroups / financial / secretariat
   { name: 'financial-expert', title: 'کارشناس مالی' },
-  // Typo kept on purpose: InvoiceIssuance.bpmn uses this spelling.
-  { name: 'finacial-expert', title: 'کارشناس مالی (املای BPMN)' },
-  { name: 'financial-assistant', title: 'دستیار مالی' },
-  { name: 'secretary', title: 'دبیر' },
-  { name: 'coordinator', title: 'هماهنگ‌کننده' },
-  { name: 'marketer', title: 'بازاریاب' },
-  { name: 'coordinator-marketer', title: 'هماهنگ‌کننده/بازاریاب' },
-  { name: 'branch-admin', title: 'ادمین شعبه' },
   { name: 'branch-manager', title: 'مدیر شعبه' },
-
-  // Sampling candidateStarterGroups (location / branch keys)
-  { name: 'bandarabbas', title: 'بندرعباس' },
-  { name: 'bushehr', title: 'بوشهر' },
-  { name: 'ika', title: 'امام خمینی' },
-
-  // Hard-coded isAuthorized / page gates
   { name: 'buyers-manage', title: 'مدیریت خریداران' },
-  { name: 'buyers-view', title: 'مشاهده خریداران' },
   { name: 'customers-manager', title: 'مدیریت مشتریان' },
   { name: 'credit-manager', title: 'مدیر اعتبار' },
+
+  // Children (parentName → role.name of parent)
+  {
+    name: 'training-manager',
+    title: 'مدیر آموزش',
+    parentName: 'hr-manager',
+  },
+  {
+    name: 'property-manage',
+    title: 'مدیریت اموال',
+    parentName: 'storeroom-management',
+  },
+  {
+    name: 'coi-admin',
+    title: 'ادمین COI',
+    parentName: 'coi-manager',
+  },
+  {
+    name: 'coi-expert',
+    title: 'کارشناس COI',
+    parentName: 'coi-admin',
+  },
+  {
+    name: 'ic-expert',
+    title: 'کارشناس IC',
+    parentName: 'ic-manager',
+  },
+  // Typo kept on purpose: InvoiceIssuance.bpmn uses this spelling.
+  {
+    name: 'finacial-expert',
+    title: 'کارشناس مالی (املای BPMN)',
+    parentName: 'financial-expert',
+  },
+  {
+    name: 'financial-assistant',
+    title: 'دستیار مالی',
+    parentName: 'financial-expert',
+  },
+  {
+    name: 'secretary',
+    title: 'دبیر',
+    parentName: 'ceo',
+  },
+  {
+    name: 'coordinator',
+    title: 'هماهنگ‌کننده',
+    parentName: 'inspection-coordinator',
+  },
+  {
+    name: 'marketer',
+    title: 'بازاریاب',
+    parentName: 'coordinator',
+  },
+  {
+    name: 'coordinator-marketer',
+    title: 'هماهنگ‌کننده/بازاریاب',
+    parentName: 'coordinator',
+  },
+  {
+    name: 'surveyors',
+    title: 'نمونه بردار',
+    parentName: 'sampling-officer',
+  },
+  {
+    name: 'branch-admin',
+    title: 'ادمین شعبه',
+    parentName: 'branch-manager',
+  },
+  {
+    name: 'bandarabbas',
+    title: 'بندرعباس',
+    parentName: 'branch-manager',
+  },
+  {
+    name: 'bushehr',
+    title: 'بوشهر',
+    parentName: 'branch-manager',
+  },
+  {
+    name: 'ika',
+    title: 'امام خمینی',
+    parentName: 'branch-manager',
+  },
+  {
+    name: 'buyers-view',
+    title: 'مشاهده خریداران',
+    parentName: 'buyers-manage',
+  },
 ];

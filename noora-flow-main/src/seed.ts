@@ -33,11 +33,19 @@ async function seed() {
     const systemSeeder = app.get(SystemDataSeederService);
 
     if (rolesOnly) {
-      const { created, skipped } = await systemSeeder.seedMissingSystemRoles();
+      const { created, skipped, parentsLinked } =
+        await systemSeeder.seedMissingSystemRoles();
       logger.log(
-        created.length
-          ? `Roles upsert done. Created: ${created.join(', ')}. Skipped (already present): ${skipped.length}.`
-          : `Roles upsert done. Nothing created; ${skipped.length} catalog roles already present.`,
+        [
+          created.length
+            ? `Created: ${created.join(', ')}`
+            : `Nothing created; ${skipped.length} catalog roles already present`,
+          parentsLinked.length
+            ? `Empty parents linked: ${parentsLinked.join(', ')}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join('. ') + '.',
       );
       return;
     }
