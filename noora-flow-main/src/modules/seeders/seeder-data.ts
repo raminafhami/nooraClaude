@@ -327,11 +327,74 @@ export const systemIndicators = [
   },
 ];
 
-// Groups the inspection flows list users from.
-export const systemUserGroups = [
+/**
+ * System roles referenced by nav allowlists, BPMN candidateGroups /
+ * candidateStarterGroups, isAuthorized lists, and prior seeders.
+ *
+ * Upserted by name only when missing — never overwrites customer
+ * permissions, titles, or memberships on an existing UserGroup.
+ */
+export type SystemRoleSeed = {
+  name: string;
+  title: string;
+  /** When true, attach manage-all on create (super-admin prior seed). */
+  manageAll?: boolean;
+  /** When true, attach performance_report read on create (ceo / hr-manager). */
+  performanceReportRead?: boolean;
+};
+
+export const systemUserGroups: SystemRoleSeed[] = [
+  // Prior seeders / bootstrap
+  {
+    name: 'super-admin',
+    title: 'مدیر ارشد سیستم',
+    manageAll: true,
+  },
+  { name: 'ceo', title: 'مدیرعامل', performanceReportRead: true },
+  {
+    name: 'hr-manager',
+    title: 'مدیر منابع انسانی',
+    performanceReportRead: true,
+  },
   { name: 'inspection-coordinator', title: 'هماهنگ کننده بازرسی' },
-  // samplers listed by the sampling forms
   { name: 'surveyors', title: 'نمونه بردار' },
-  // starts sampling requests, like a branch manager
   { name: 'sampling-officer', title: 'مسئول نمونه برداری' },
+  { name: 'staff', title: 'کارمند' },
+
+  // Nav allowlists (system-admin ≠ super-admin)
+  { name: 'system-admin', title: 'مدیر سیستم' },
+  { name: 'admins', title: 'ادمین' },
+  { name: 'training-manager', title: 'مدیر آموزش' },
+  { name: 'qa-manager', title: 'مدیر تضمین کیفیت' },
+  { name: 'stakeholders-management', title: 'مدیریت ذینفعان' },
+  { name: 'storeroom-management', title: 'مدیریت انبار' },
+  { name: 'property-manage', title: 'مدیریت اموال' },
+  { name: 'coi-expert', title: 'کارشناس COI' },
+  { name: 'coi-admin', title: 'ادمین COI' },
+  { name: 'coi-manager', title: 'مدیر COI' },
+  { name: 'ic-expert', title: 'کارشناس IC' },
+  { name: 'ic-manager', title: 'مدیر IC' },
+
+  // BPMN candidateGroups / financial / secretariat
+  { name: 'financial-expert', title: 'کارشناس مالی' },
+  // Typo kept on purpose: InvoiceIssuance.bpmn uses this spelling.
+  { name: 'finacial-expert', title: 'کارشناس مالی (املای BPMN)' },
+  { name: 'financial-assistant', title: 'دستیار مالی' },
+  { name: 'secretary', title: 'دبیر' },
+  { name: 'coordinator', title: 'هماهنگ‌کننده' },
+  { name: 'marketer', title: 'بازاریاب' },
+  { name: 'coordinator-marketer', title: 'هماهنگ‌کننده/بازاریاب' },
+  { name: 'branch-admin', title: 'ادمین شعبه' },
+  { name: 'branch-manager', title: 'مدیر شعبه' },
+
+  // Sampling candidateStarterGroups (location / branch keys)
+  { name: 'bandarabbas', title: 'بندرعباس' },
+  { name: 'bushehr', title: 'بوشهر' },
+  { name: 'ika', title: 'امام خمینی' },
+
+  // Hard-coded isAuthorized / page gates
+  { name: 'buyers-manage', title: 'مدیریت خریداران' },
+  { name: 'buyers-view', title: 'مشاهده خریداران' },
+  { name: 'customers-manager', title: 'مدیریت مشتریان' },
+  { name: 'credit-manager', title: 'مدیر اعتبار' },
 ];

@@ -1,8 +1,14 @@
 /**
- * Standalone seeding entry point: `npm run seed`.
+ * Standalone seeding entry point: `npm run seed` / `npm run seed:roles`.
  *
  * Runs outside the HTTP server so that a deployment can seed once, explicitly,
  * instead of racing several application replicas against each other on boot.
+ *
+ * Modes:
+ * - default (`npm run seed`): system categories/indicators + missing roles + admin
+ * - roles only (`npm run seed:roles` or `SEED_MODE=roles`): upsert missing
+ *   system roles only — never deletes customer roles, never wipes permissions
+ *   on roles that already exist.
  */
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -11,14 +17,32 @@ import { AppModule } from './app.module';
 import { AdminSeederService } from './modules/seeders/admin-seeder.service';
 import { SystemDataSeederService } from './modules/seeders/system-data-seeder.service';
 
+function isRolesOnlyMode(): boolean {
+  if (process.env.SEED_MODE === 'roles') return true;
+  return process.argv.includes('--roles-only');
+}
+
 async function seed() {
   const logger = new Logger('Seed');
+  const rolesOnly = isRolesOnlyMode();
   const app = await NestFactory.createApplicationContext(AppModule, {
     logger: ['error', 'warn', 'log'],
   });
 
   try {
-    await app.get(SystemDataSeederService).seedSystemData();
+    const systemSeeder = app.get(SystemDataSeederService);
+
+    if (rolesOnly) {
+      const { created, skipped } = await systemSeeder.seedMissingSystemRoles();
+      logger.log(
+        created.length
+          ? `Roles upsert done. Created: ${created.join(', ')}. Skipped (already present): ${skipped.length}.`
+          : `Roles upsert done. Nothing created; ${skipped.length} catalog roles already present.`,
+      );
+      return;
+    }
+
+    await systemSeeder.seedSystemData();
 
     const adminSeeder = app.get(AdminSeederService);
     const { created, phoneNo } = await adminSeeder.seedAdmin();
