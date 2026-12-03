@@ -205,7 +205,7 @@ function ActivityReportTab() {
 						<Input value={fullName} readOnly />
 					</div>
 					<div>
-						<Label>واحد سازمانی</Label>
+						<Label>گروه سازمانی</Label>
 						<select
 							className="h-10 w-full rounded-xl border px-3"
 							value={form.organizationalUnitId || ""}

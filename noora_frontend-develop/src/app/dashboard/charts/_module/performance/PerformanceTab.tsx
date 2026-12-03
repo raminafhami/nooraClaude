@@ -111,7 +111,7 @@ function PerformanceTab() {
 					]}
 				/>
 				<Select
-					label="واحد سازمانی"
+					label="گروه سازمانی"
 					value={unitId}
 					onChange={setUnitId}
 					options={[{ id: "", title: "همه" }, ...(filters?.units || [])]}
