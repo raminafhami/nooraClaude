@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
@@ -21,6 +21,7 @@ import { messages } from "@/messages";
 import { Loading } from "@/ui/Loader";
 import { getDynamicUrl } from "@/utils/url/getDynamicUrl";
 
+import { RoleLabelsField } from "../../../_components/RoleLabelsField";
 import { RolePermissionsField } from "../../../_components/RolePermissionsField";
 
 interface Props {
@@ -40,9 +41,15 @@ export function RoleEditForm({ id }: Props) {
 	const { groups: roles } = useRoles();
 	const [role, setRole] = useState<UserGroup>();
 	const [permissions, setPermissions] = useState<string[]>([]);
+	const [labels, setLabels] = useState<string[]>([]);
 	const [permissionsReady, setPermissionsReady] = useState(false);
 	const [loadError, setLoadError] = useState(false);
 	const [loaded, setLoaded] = useState(false);
+
+	const labelSuggestions = useMemo(
+		() => (roles ?? []).flatMap((item) => item.labels ?? []),
+		[roles],
+	);
 
 	const {
 		formState,
@@ -76,6 +83,7 @@ export function RoleEditForm({ id }: Props) {
 					parent:
 						typeof next.parent === "string" ? next.parent : next.parent?.id,
 				});
+				setLabels(next.labels ?? []);
 				setPermissions(
 					(next.permissions ?? []).map((permission) =>
 						typeof permission === "string" ? permission : permission.id,
@@ -109,6 +117,7 @@ export function RoleEditForm({ id }: Props) {
 						await updateGroup(id, {
 							...data,
 							parent: data.parent ?? null,
+							labels,
 							permissions,
 						});
 
@@ -132,7 +141,7 @@ export function RoleEditForm({ id }: Props) {
 				)}
 				{isSystemLabeledRole(role) && !readOnly && (
 					<p role="status" className="mb-6 text-sm text-slate-600">
-						برچسب سیستمی: <code>system</code>
+						برچسب سیستمی فعال است؛ برداشتن آن فقط برای مدیر سیستم مجاز است.
 					</p>
 				)}
 
@@ -196,6 +205,18 @@ export function RoleEditForm({ id }: Props) {
 							/>
 						</div>
 						<FieldError error={errors["parent"]} />
+					</div>
+
+					<div className="col-span-full col-start-1">
+						<label>برچسب‌ها:</label>
+						<div className="mt-2">
+							<RoleLabelsField
+								value={labels}
+								onChange={setLabels}
+								suggestions={labelSuggestions}
+								disabled={readOnly}
+							/>
+						</div>
 					</div>
 
 					<div className="col-span-full col-start-1">

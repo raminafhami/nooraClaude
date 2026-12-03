@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { messages } from "@/messages";
 import { Loading } from "@/ui/Loader";
 import { getDynamicUrl } from "@/utils/url/getDynamicUrl";
 
+import { RoleLabelsField } from "../../_components/RoleLabelsField";
 import { RolePermissionsField } from "../../_components/RolePermissionsField";
 
 interface FormData {
@@ -29,6 +30,12 @@ export function RoleCreateForm() {
 	const { groups: roles } = useRoles();
 	const [permissions, setPermissions] = useState<string[]>([]);
 	const [permissionsReady, setPermissionsReady] = useState(false);
+	const [labels, setLabels] = useState<string[]>([]);
+
+	const labelSuggestions = useMemo(
+		() => (roles ?? []).flatMap((role) => role.labels ?? []),
+		[roles],
+	);
 
 	const {
 		formState,
@@ -59,13 +66,17 @@ export function RoleCreateForm() {
 							type: UserGroupType.Role,
 							metadata: {},
 							...data,
+							labels,
 							permissions,
 						});
 
 						router.push(getDynamicUrl(`/dashboard/admin/roles/${role.id}`));
 					} catch (error: any) {
 						setError("root.server", {
-							message: typeof error?.message === "string" ? error.message : "ثبت نقش انجام نشد.",
+							message:
+								typeof error?.message === "string"
+									? error.message
+									: "ثبت نقش انجام نشد.",
 						});
 					}
 				})}
@@ -127,6 +138,17 @@ export function RoleCreateForm() {
 					</div>
 
 					<div className="col-span-full col-start-1">
+						<label>برچسب‌ها:</label>
+						<div className="mt-2">
+							<RoleLabelsField
+								value={labels}
+								onChange={setLabels}
+								suggestions={labelSuggestions}
+							/>
+						</div>
+					</div>
+
+					<div className="col-span-full col-start-1">
 						<label>دسترسی‌ها:</label>
 						<div className="mt-2">
 							<RolePermissionsField
@@ -139,7 +161,11 @@ export function RoleCreateForm() {
 				</div>
 
 				<div className="mt-12">
-					{errors.root?.server && <p role="alert" className="mb-3 text-sm text-red-700">{errors.root.server.message}</p>}
+					{errors.root?.server && (
+						<p role="alert" className="mb-3 text-sm text-red-700">
+							{errors.root.server.message}
+						</p>
+					)}
 					<Button
 						disabled={!permissionsReady || isSubmitting || isSubmitSuccessful}
 						variant="primary"
