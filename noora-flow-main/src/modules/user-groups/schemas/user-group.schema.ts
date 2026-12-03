@@ -8,6 +8,10 @@ export enum USER_GROUP_TYPE {
   BRANCH = 'branch',
   GROUP = 'group',
 }
+
+/** Catalog / seeded roles carry this label; edit/delete locked except system-admin + UserType.System. */
+export const SYSTEM_ROLE_LABEL = 'system';
+
 @Schema({
   toJSON: {
     virtuals: true,
@@ -55,6 +59,17 @@ export class UserGroup extends Document {
 
   @Prop({ type: SchemaTypes.Types.Mixed, required: false })
   public metadata: any;
+
+  /**
+   * Free-form tags on the group. Catalog roles include `"system"`.
+   * Does not replace `type`; used for UI badges and edit locks.
+   */
+  @Prop({
+    type: [String],
+    required: false,
+    default: [],
+  })
+  public labels: string[];
 
   @Prop({
     type: [{ type: String, ref: Permission.name }],

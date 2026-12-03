@@ -4,13 +4,19 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
+import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/form/FieldError";
 import { Input } from "@/form/Input";
 import { Select } from "@/form/select";
 import { useRoles } from "@/identity/groups/hooks/useRoles";
+import { UserGroup } from "@/identity/groups/models/Group";
 import { getGroupById } from "@/identity/groups/services/getGroupById";
 import { updateGroup } from "@/identity/groups/services/updateGroup";
+import {
+	canEditRole,
+	isSystemLabeledRole,
+} from "@/identity/groups/utils/canManageSystemRoles";
 import { messages } from "@/messages";
 import { Loading } from "@/ui/Loader";
 import { getDynamicUrl } from "@/utils/url/getDynamicUrl";
@@ -29,8 +35,10 @@ interface FormData {
 
 export function RoleEditForm({ id }: Props) {
 	const router = useRouter();
+	const { identity } = useLoggedInUser();
 
 	const { groups: roles } = useRoles();
+	const [role, setRole] = useState<UserGroup>();
 	const [permissions, setPermissions] = useState<string[]>([]);
 	const [permissionsReady, setPermissionsReady] = useState(false);
 	const [loadError, setLoadError] = useState(false);
@@ -50,6 +58,7 @@ export function RoleEditForm({ id }: Props) {
 	});
 	const { errors, isSubmitting, isSubmitSuccessful } = formState;
 	const fields = watch();
+	const readOnly = loaded && role ? !canEditRole(identity, role) : false;
 
 	useEffect(() => {
 		let active = true;
@@ -58,22 +67,28 @@ export function RoleEditForm({ id }: Props) {
 		setPermissionsReady(false);
 		(async () => {
 			try {
-				const role = await getGroupById(id);
+				const next = await getGroupById(id);
 				if (!active) return;
+				setRole(next);
 				reset({
-					title: role.title,
-					name: role.name,
-					parent: typeof role.parent === "string" ? role.parent : role.parent?.id,
+					title: next.title,
+					name: next.name,
+					parent:
+						typeof next.parent === "string" ? next.parent : next.parent?.id,
 				});
-				setPermissions((role.permissions ?? []).map((permission) =>
-					typeof permission === "string" ? permission : permission.id,
-				));
+				setPermissions(
+					(next.permissions ?? []).map((permission) =>
+						typeof permission === "string" ? permission : permission.id,
+					),
+				);
 				setLoaded(true);
 			} catch {
 				if (active) setLoadError(true);
 			}
 		})();
-		return () => { active = false; };
+		return () => {
+			active = false;
+		};
 	}, [id, reset]);
 
 	useEffect(() => {
@@ -89,6 +104,7 @@ export function RoleEditForm({ id }: Props) {
 		<>
 			<form
 				onSubmit={handleSubmit(async (data) => {
+					if (readOnly) return;
 					try {
 						await updateGroup(id, {
 							...data,
@@ -99,17 +115,34 @@ export function RoleEditForm({ id }: Props) {
 						router.push(getDynamicUrl(`/dashboard/admin/roles/${id}`));
 					} catch (error: any) {
 						setError("root.server", {
-							message: typeof error?.message === "string" ? error.message : "ویرایش نقش انجام نشد.",
+							message:
+								typeof error?.message === "string"
+									? error.message
+									: "ویرایش نقش انجام نشد.",
 						});
 					}
 				})}
 			>
+				{readOnly && (
+					<p role="status" className="mb-6 text-sm text-amber-800">
+						این نقش سیستمی است و فقط مدیر سیستم (
+						<code className="mx-1">system-admin</code>
+						) یا کاربر نوع سیستم می‌تواند آن را ویرایش کند. ذخیره غیرفعال است.
+					</p>
+				)}
+				{isSystemLabeledRole(role) && !readOnly && (
+					<p role="status" className="mb-6 text-sm text-slate-600">
+						برچسب سیستمی: <code>system</code>
+					</p>
+				)}
+
 				<div className="grid grid-cols-12 gap-x-10 gap-y-6">
 					<div className="col-span-3 col-start-1">
 						<label htmlFor="title">عنوان:</label>
 						<Input
 							className="mt-2"
 							id="title"
+							disabled={readOnly}
 							{...register("title", {
 								required: {
 									message: messages.validation.required,
@@ -125,6 +158,7 @@ export function RoleEditForm({ id }: Props) {
 						<Input
 							className="mt-2"
 							id="name"
+							disabled={readOnly}
 							{...register("name", {
 								required: {
 									message: messages.validation.required,
@@ -146,11 +180,13 @@ export function RoleEditForm({ id }: Props) {
 										return { label: x.title, value: x.id };
 									})}
 								optional
+								disabled={readOnly}
 								value={fields["parent"]}
 								onLeave={() => {
 									trigger("parent");
 								}}
 								onMutate={(v) => {
+									if (readOnly) return;
 									setValue("parent", v, {
 										shouldDirty: true,
 										shouldTouch: true,
@@ -169,20 +205,27 @@ export function RoleEditForm({ id }: Props) {
 								value={permissions}
 								onChange={setPermissions}
 								onReady={setPermissionsReady}
+								disabled={readOnly}
 							/>
 						</div>
 					</div>
 				</div>
 
 				<div className="mt-12">
-					{errors.root?.server && <p role="alert" className="mb-3 text-sm text-red-700">{errors.root.server.message}</p>}
-					<Button
-						disabled={!permissionsReady || isSubmitting || isSubmitSuccessful}
-						variant="primary"
-					>
-						<span>ویرایش</span>
-						{isSubmitting && <Loading intent="white" size="xs" />}
-					</Button>
+					{errors.root?.server && (
+						<p role="alert" className="mb-3 text-sm text-red-700">
+							{errors.root.server.message}
+						</p>
+					)}
+					{!readOnly && (
+						<Button
+							disabled={!permissionsReady || isSubmitting || isSubmitSuccessful}
+							variant="primary"
+						>
+							<span>ویرایش</span>
+							{isSubmitting && <Loading intent="white" size="xs" />}
+						</Button>
+					)}
 				</div>
 			</form>
 		</>

@@ -33,8 +33,13 @@ async function seed() {
     const systemSeeder = app.get(SystemDataSeederService);
 
     if (rolesOnly) {
-      const { created, skipped, parentsLinked } =
-        await systemSeeder.seedMissingSystemRoles();
+      const {
+        created,
+        skipped,
+        parentsLinked,
+        labelsAdded,
+        manageAllEnsured,
+      } = await systemSeeder.seedMissingSystemRoles();
       logger.log(
         [
           created.length
@@ -42,6 +47,12 @@ async function seed() {
             : `Nothing created; ${skipped.length} catalog roles already present`,
           parentsLinked.length
             ? `Empty parents linked: ${parentsLinked.join(', ')}`
+            : null,
+          labelsAdded.length
+            ? `System label added: ${labelsAdded.join(', ')}`
+            : null,
+          manageAllEnsured.length
+            ? `Manage-all ensured: ${manageAllEnsured.join(', ')}`
             : null,
         ]
           .filter(Boolean)

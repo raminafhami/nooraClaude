@@ -12,6 +12,8 @@ import {
 } from "@/felo/processes/utils/buildRoleProcessPresence";
 import { getLatestProcessesWithStages } from "@/felo/processes/services/getLatestProcessesWithStages";
 import { useRoles } from "@/identity/groups/hooks/useRoles";
+import { SYSTEM_ROLE_LABEL } from "@/identity/groups/models/Group";
+import { canEditRole } from "@/identity/groups/utils/canManageSystemRoles";
 import { Permission } from "@/identity/permissions/models/Permission";
 import { getPermissions } from "@/identity/permissions/services/getPermissions";
 import { formatAccessibleNavPages } from "@/lib/ui/Navbar/navPageAccessCatalog";
@@ -144,7 +146,8 @@ export function RolesTable() {
 												<FaEye />
 											</DynamicLink>
 										</Table.Action>
-										{identity?.dashboardAccess?.editRoles && (
+										{identity?.dashboardAccess?.editRoles &&
+											canEditRole(identity, role) && (
 											<Table.Action className="hover:text-yellow-500">
 												<DynamicLink
 													className="flex h-full w-6 items-center justify-center"
@@ -156,7 +159,16 @@ export function RolesTable() {
 										)}
 									</Table.Actions>
 								</Table.Cell>
-								<Table.Cell>{role.name}</Table.Cell>
+								<Table.Cell>
+									<span className="inline-flex flex-wrap items-center gap-1">
+										{role.name}
+										{(role.labels ?? []).includes(SYSTEM_ROLE_LABEL) && (
+											<span className="rounded bg-slate-100 px-1.5 py-0.5 text-[0.65rem] text-slate-600">
+												سیستمی
+											</span>
+										)}
+									</span>
+								</Table.Cell>
 								<Table.Cell>
 									<DynamicLink href={`/dashboard/admin/roles/${role.id}`}>
 										{role.title}

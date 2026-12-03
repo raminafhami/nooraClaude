@@ -22,6 +22,8 @@ import {
 import { PermissionAction, Subjects } from '../iam/authentication/enums';
 import { CheckPermissions } from '../iam/authentication/decorators/permissions.decorator';
 import { PopulateQueryDto } from 'src/shared/crud/dto/populate-query.dto';
+import { ActiveUser } from '../iam/authentication/decorators/active-user.decorator';
+import { ActiveUserData } from '../iam/authentication/interfaces/active-user-data.interface';
 
 @ApiTags('user groups')
 @Controller('user-groups')
@@ -34,8 +36,11 @@ export class UserGroupsController {
     subject: Subjects.USER_GROUP,
   })
   @Post()
-  async create(@Body() createUserGroupDto: CreateUserGroupDto) {
-    return this.userGroupsService.createGroup(createUserGroupDto);
+  async create(
+    @Body() createUserGroupDto: CreateUserGroupDto,
+    @ActiveUser() user: ActiveUserData,
+  ) {
+    return this.userGroupsService.createGroup(createUserGroupDto, user);
   }
 
   @CheckPermissions(
@@ -43,8 +48,11 @@ export class UserGroupsController {
     { action: PermissionAction.UPDATE, subject: Subjects.USER_GROUP },
   )
   @Post('with-permissions')
-  async createWithPermissions(@Body() dto: CreateUserGroupWithPermissionsDto) {
-    return this.userGroupsService.createGroup(dto);
+  async createWithPermissions(
+    @Body() dto: CreateUserGroupWithPermissionsDto,
+    @ActiveUser() user: ActiveUserData,
+  ) {
+    return this.userGroupsService.createGroup(dto, user);
   }
 
   @CheckPermissions({
@@ -82,10 +90,12 @@ export class UserGroupsController {
   async update(
     @Param('id') id: string,
     @Body() updateUserGroupDto: UpdateUserGroupDto,
+    @ActiveUser() user: ActiveUserData,
   ) {
     const newUserGroup = await this.userGroupsService.updateGroup(
       id,
       updateUserGroupDto,
+      user,
     );
 
     if (!newUserGroup) {
@@ -99,8 +109,11 @@ export class UserGroupsController {
     subject: Subjects.USER_GROUP,
   })
   @Delete(':id')
-  async remove(@Param('id') id: string) {
-    const checkDeleted = await this.userGroupsService.deleteById(id);
+  async remove(
+    @Param('id') id: string,
+    @ActiveUser() user: ActiveUserData,
+  ) {
+    const checkDeleted = await this.userGroupsService.deleteGroup(id, user);
     if (!checkDeleted) {
       throw new NotFoundException(
         'userGroup not exist or problem in delete userGroup.',
@@ -116,10 +129,12 @@ export class UserGroupsController {
   async setPermissions(
     @Param('id') id: string,
     @Body() setPermissionsDto: SetPermissionsDto,
+    @ActiveUser() user: ActiveUserData,
   ) {
     const newUserGroup = await this.userGroupsService.updateGroup(
       id,
       setPermissionsDto,
+      user,
     );
 
     if (!newUserGroup) {

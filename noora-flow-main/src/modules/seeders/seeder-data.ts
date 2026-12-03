@@ -333,6 +333,7 @@ export const systemIndicators = [
  *
  * Upserted by name only when missing — never overwrites customer
  * permissions, titles, memberships, or a non-empty parentId.
+ * Every catalog role gets label `"system"` (addToSet on existing).
  *
  * `parentName` is role→role hierarchy (UserGroup.parentId). It is NOT the
  * PDF «گروه‌ها» column (those are type=group units). Derived from admin UI
@@ -344,7 +345,10 @@ export type SystemRoleSeed = {
   title: string;
   /** Catalog parent role `name` (resolved to parentId on create / empty repair). */
   parentName?: string;
-  /** When true, attach manage-all on create (super-admin prior seed). */
+  /**
+   * When true, ensure manage-all permission on create and via $addToSet on
+   * existing (super-admin / system-admin).
+   */
   manageAll?: boolean;
   /** When true, attach performance_report read on create (ceo / hr-manager). */
   performanceReportRead?: boolean;
@@ -357,6 +361,12 @@ export const systemUserGroups: SystemRoleSeed[] = [
     title: 'مدیر ارشد سیستم',
     manageAll: true,
   },
+  // Menu gates use `system-admin` (distinct from super-admin).
+  {
+    name: 'system-admin',
+    title: 'مدیر سیستم',
+    manageAll: true,
+  },
   { name: 'ceo', title: 'مدیرعامل', performanceReportRead: true },
   {
     name: 'hr-manager',
@@ -366,7 +376,6 @@ export const systemUserGroups: SystemRoleSeed[] = [
   { name: 'inspection-coordinator', title: 'هماهنگ کننده بازرسی' },
   { name: 'sampling-officer', title: 'مسئول نمونه برداری' },
   { name: 'staff', title: 'کارمند' },
-  { name: 'system-admin', title: 'مدیر سیستم' },
   { name: 'admins', title: 'ادمین' },
   { name: 'qa-manager', title: 'مدیر تضمین کیفیت' },
   { name: 'stakeholders-management', title: 'مدیریت ذینفعان' },

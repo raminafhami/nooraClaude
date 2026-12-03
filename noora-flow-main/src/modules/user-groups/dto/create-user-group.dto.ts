@@ -1,4 +1,6 @@
 import {
+  ArrayUnique,
+  IsArray,
   IsEnum,
   IsMongoId,
   IsNotEmpty,
@@ -27,4 +29,10 @@ export class CreateUserGroupDto {
 
   @IsOptional()
   metadata?: any;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  labels?: string[];
 }
