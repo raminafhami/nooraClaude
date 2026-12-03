@@ -29,10 +29,13 @@ export function useRoles(
 
 export function useRoles(
   options?: GroupQuery
-): UseGroupsReturn<UserGroup[] | PagedResult<UserGroup>> {
+): UseGroupsReturn<UserGroup[] | PagedResult<UserGroup>> & {
+  reload: () => void;
+} {
   const [isLoading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>();
   const [groups, setGroups] = useState<UserGroup[] | PagedResult<UserGroup>>();
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -52,7 +55,7 @@ export function useRoles(
         setLoading(false);
       }
     })();
-  }, [options]);
+  }, [options, tick]);
 
-  return { isLoading, error, groups };
+  return { isLoading, error, groups, reload: () => setTick((n) => n + 1) };
 }

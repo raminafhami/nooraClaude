@@ -8,6 +8,7 @@ interface GroupUpdateModel {
   title?: string;
   metadata?: any;
   parent?: string | null;
+  labels?: string[];
   permissions?: string[];
 }
 
@@ -18,6 +19,7 @@ interface GroupUpdateApiModel {
   title?: string;
   metadata?: any;
   parentId?: string | null;
+  labels?: string[];
   permissions?: string[];
 }
 
@@ -34,6 +36,7 @@ export async function updateGroup(
   keys.includes("title") && (data.title = details.title);
   keys.includes("parent") && (data.parentId = details.parent);
   keys.includes("metadata") && (data.metadata = details.metadata);
+  keys.includes("labels") && (data.labels = details.labels);
   keys.includes("permissions") && (data.permissions = details.permissions);
 
   const response = await apiClient.put<GroupUpdateApiReturn>({

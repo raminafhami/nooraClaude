@@ -15,6 +15,7 @@ interface RolePermissionsFieldProps {
 	value: string[];
 	onChange: (permissions: string[]) => void;
 	onReady: (ready: boolean) => void;
+	disabled?: boolean;
 }
 
 function subjectLabelOf(permission: Permission): string {
@@ -26,6 +27,7 @@ export function RolePermissionsField({
 	value,
 	onChange,
 	onReady,
+	disabled = false,
 }: RolePermissionsFieldProps) {
 	const [permissions, setPermissions] = useState<Permission[]>();
 	const [loading, setLoading] = useState<boolean>(true);
@@ -120,5 +122,12 @@ export function RolePermissionsField({
 		);
 	}
 
-	return <PermissionTree pageGroups={pageGroups} value={value} onChange={onChange} />;
+	return (
+		<PermissionTree
+			pageGroups={pageGroups}
+			value={value}
+			onChange={onChange}
+			disabled={disabled}
+		/>
+	);
 }

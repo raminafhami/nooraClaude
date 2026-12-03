@@ -44,6 +44,15 @@ export function RoleInformation({ id }: Props) {
       </div>
 
       <div className="col-span-3 col-start-1">
+        <label>برچسب‌ها:</label>
+        <Input
+          className="mt-2"
+          defaultValue={(role.labels ?? []).join("، ") || "-"}
+          disabled
+        />
+      </div>
+
+      <div className="col-span-3 col-start-1">
         <label>نقش پدر:</label>
         <div className="mt-2">
           <Input

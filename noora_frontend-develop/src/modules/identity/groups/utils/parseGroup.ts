@@ -17,6 +17,7 @@ export function parseGroup(
     title: from.title,
     type: from.type,
     metadata: from.metadata,
+    labels: from.labels ?? [],
     parent: (from.parent && parseGroup(from.parent)) || from.parentId,
     children: from.children && parseGroup(from.children),
     users: from.users && parseUser(from.users),

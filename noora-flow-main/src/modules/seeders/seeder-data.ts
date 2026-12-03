@@ -327,11 +327,152 @@ export const systemIndicators = [
   },
 ];
 
-// Groups the inspection flows list users from.
-export const systemUserGroups = [
+/**
+ * System roles referenced by nav allowlists, BPMN candidateGroups /
+ * candidateStarterGroups, isAuthorized lists, and prior seeders.
+ *
+ * Upserted by name only when missing — never overwrites customer
+ * permissions, titles, memberships, or a non-empty parentId.
+ * Every catalog role gets label `"system"` (addToSet on existing).
+ *
+ * `parentName` is role→role hierarchy (UserGroup.parentId). It is NOT the
+ * PDF «گروه‌ها» column (those are type=group units). Derived from admin UI
+ * tree + domain families (IC/COI/financial/HR/branch) + PDF manager/subordinate
+ * pattern where names map cleanly. Roots omit parentName.
+ */
+export type SystemRoleSeed = {
+  name: string;
+  title: string;
+  /** Catalog parent role `name` (resolved to parentId on create / empty repair). */
+  parentName?: string;
+  /**
+   * When true, ensure manage-all permission on create and via $addToSet on
+   * existing (super-admin / system-admin).
+   */
+  manageAll?: boolean;
+  /** When true, attach performance_report read on create (ceo / hr-manager). */
+  performanceReportRead?: boolean;
+};
+
+export const systemUserGroups: SystemRoleSeed[] = [
+  // Roots / prior seeders
+  {
+    name: 'super-admin',
+    title: 'مدیر ارشد سیستم',
+    manageAll: true,
+  },
+  // Menu gates use `system-admin` (distinct from super-admin).
+  {
+    name: 'system-admin',
+    title: 'مدیر سیستم',
+    manageAll: true,
+  },
+  { name: 'ceo', title: 'مدیرعامل', performanceReportRead: true },
+  {
+    name: 'hr-manager',
+    title: 'مدیر منابع انسانی',
+    performanceReportRead: true,
+  },
   { name: 'inspection-coordinator', title: 'هماهنگ کننده بازرسی' },
-  // samplers listed by the sampling forms
-  { name: 'surveyors', title: 'نمونه بردار' },
-  // starts sampling requests, like a branch manager
   { name: 'sampling-officer', title: 'مسئول نمونه برداری' },
+  { name: 'staff', title: 'کارمند' },
+  { name: 'admins', title: 'ادمین' },
+  { name: 'qa-manager', title: 'مدیر تضمین کیفیت' },
+  { name: 'stakeholders-management', title: 'مدیریت ذینفعان' },
+  { name: 'storeroom-management', title: 'مدیریت انبار' },
+  { name: 'coi-manager', title: 'مدیر COI' },
+  { name: 'ic-manager', title: 'مدیر IC' },
+  { name: 'financial-expert', title: 'کارشناس مالی' },
+  { name: 'branch-manager', title: 'مدیر شعبه' },
+  { name: 'buyers-manage', title: 'مدیریت خریداران' },
+  { name: 'customers-manager', title: 'مدیریت مشتریان' },
+  { name: 'credit-manager', title: 'مدیر اعتبار' },
+
+  // Children (parentName → role.name of parent)
+  {
+    name: 'training-manager',
+    title: 'مدیر آموزش',
+    parentName: 'hr-manager',
+  },
+  {
+    name: 'property-manage',
+    title: 'مدیریت اموال',
+    parentName: 'storeroom-management',
+  },
+  {
+    name: 'coi-admin',
+    title: 'ادمین COI',
+    parentName: 'coi-manager',
+  },
+  {
+    name: 'coi-expert',
+    title: 'کارشناس COI',
+    parentName: 'coi-admin',
+  },
+  {
+    name: 'ic-expert',
+    title: 'کارشناس IC',
+    parentName: 'ic-manager',
+  },
+  // Typo kept on purpose: InvoiceIssuance.bpmn uses this spelling.
+  {
+    name: 'finacial-expert',
+    title: 'کارشناس مالی (املای BPMN)',
+    parentName: 'financial-expert',
+  },
+  {
+    name: 'financial-assistant',
+    title: 'دستیار مالی',
+    parentName: 'financial-expert',
+  },
+  {
+    name: 'secretary',
+    title: 'دبیر',
+    parentName: 'ceo',
+  },
+  {
+    name: 'coordinator',
+    title: 'هماهنگ‌کننده',
+    parentName: 'inspection-coordinator',
+  },
+  {
+    name: 'marketer',
+    title: 'بازاریاب',
+    parentName: 'coordinator',
+  },
+  {
+    name: 'coordinator-marketer',
+    title: 'هماهنگ‌کننده/بازاریاب',
+    parentName: 'coordinator',
+  },
+  {
+    name: 'surveyors',
+    title: 'نمونه بردار',
+    parentName: 'sampling-officer',
+  },
+  {
+    name: 'branch-admin',
+    title: 'ادمین شعبه',
+    parentName: 'branch-manager',
+  },
+  {
+    name: 'bandarabbas',
+    title: 'بندرعباس',
+    parentName: 'branch-manager',
+  },
+  {
+    name: 'bushehr',
+    title: 'بوشهر',
+    parentName: 'branch-manager',
+  },
+  {
+    name: 'ika',
+    title: 'امام خمینی',
+    parentName: 'branch-manager',
+  },
+  {
+    name: 'buyers-view',
+    title: 'مشاهده خریداران',
+    parentName: 'buyers-manage',
+  },
 ];

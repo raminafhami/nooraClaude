@@ -10,6 +10,7 @@ interface GroupCreateModel {
   title: string;
   metadata?: any;
   parent?: string | null;
+  labels?: string[];
   permissions?: string[];
 }
 
@@ -21,6 +22,7 @@ interface GroupCreateApiModel {
   title: string;
   metadata: any;
   parentId: string | null;
+  labels?: string[];
   permissions?: string[];
 }
 
@@ -36,6 +38,7 @@ export async function createGroup(
     metadata: details.metadata || {},
     parentId: details.parent || null,
   };
+  if (details.labels) data.labels = details.labels;
   if (details.permissions?.length) data.permissions = details.permissions;
 
   const response = await apiClient.post<GroupCreateApiReturn>({

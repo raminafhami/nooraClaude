@@ -25,6 +25,7 @@ interface PermissionTreeProps {
 	pageGroups: PageGroup[];
 	value: string[];
 	onChange: (permissions: string[]) => void;
+	disabled?: boolean;
 }
 
 type TriState = boolean | "indeterminate";
@@ -41,7 +42,12 @@ function actionLabel(permission: Permission) {
 	return permission.actions.map((action) => ACTION_LABELS[action] ?? action).join("، ");
 }
 
-export function PermissionTree({ pageGroups, value, onChange }: PermissionTreeProps) {
+export function PermissionTree({
+	pageGroups,
+	value,
+	onChange,
+	disabled = false,
+}: PermissionTreeProps) {
 	const [searchTerm, setSearchTerm] = useState("");
 	const [expandedPages, setExpandedPages] = useState<Set<string>>(new Set());
 	const [expandedSubjects, setExpandedSubjects] = useState<Set<string>>(new Set());
@@ -99,6 +105,7 @@ export function PermissionTree({ pageGroups, value, onChange }: PermissionTreePr
 	}
 
 	function setMany(ids: string[], checked: boolean) {
+		if (disabled) return;
 		if (checked) {
 			onChange([...new Set([...value, ...ids])]);
 		} else {
@@ -138,6 +145,7 @@ export function PermissionTree({ pageGroups, value, onChange }: PermissionTreePr
 									<Checkbox
 										aria-label={`انتخاب مجوزهای ${page.label}`}
 										checked={pageState}
+										disabled={disabled}
 										onCheckedChange={(checked) => setMany(pageIds, checked === true)}
 									/>
 									<button
@@ -179,6 +187,7 @@ export function PermissionTree({ pageGroups, value, onChange }: PermissionTreePr
 														<Checkbox
 															aria-label={`انتخاب مجوزهای ${group.label}`}
 															checked={groupState}
+															disabled={disabled}
 															onCheckedChange={(checked) => setMany(groupIds, checked === true)}
 														/>
 																<button
@@ -208,11 +217,15 @@ export function PermissionTree({ pageGroups, value, onChange }: PermissionTreePr
 																<label
 																	key={permission.id}
 																					title={permission.description}
-																	className="relative flex cursor-pointer items-center gap-2 text-sm"
+																	className={cn(
+																		"relative flex items-center gap-2 text-sm",
+																		disabled ? "cursor-default" : "cursor-pointer",
+																	)}
 																>
 																	<span className="absolute -start-4 top-1/2 h-px w-4 -translate-y-1/2 bg-gray-200" />
 																	<Checkbox
 																		checked={value.includes(permission.id)}
+																		disabled={disabled}
 																		onCheckedChange={(checked) =>
 																			setMany([permission.id], checked === true)
 																		}
