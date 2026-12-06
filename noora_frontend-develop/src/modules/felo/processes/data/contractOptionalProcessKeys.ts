@@ -2,7 +2,8 @@
  * Process keys that may still be started from the general workspace
  * ("درخواست دستی") without an inspection contract page context.
  *
- * Sampling processes are workspace-only (not started from a contract).
+ * Sampling (CustomsSampling, ProductiveSampling, and every *Sampling key)
+ * is workspace-only — never started from the contract page.
  * Other inspection / IC / LC / COI starts stay on the contract page.
  */
 export const CONTRACT_OPTIONAL_PROCESS_KEYS = new Set([
@@ -27,8 +28,19 @@ export function isSamplingProcess(key: string | null | undefined) {
 	return !!key && key.endsWith("Sampling");
 }
 
+/** Workspace «درخواست دستی» list: non-inspection exceptions + all sampling. */
 export function isContractOptionalProcess(key: string | null | undefined) {
 	return (
 		(!!key && CONTRACT_OPTIONAL_PROCESS_KEYS.has(key)) || isSamplingProcess(key)
 	);
+}
+
+/**
+ * Processes offered on the inspection contract page create list.
+ * Sampling stays outside contractual start flows (workspace/manual only).
+ */
+export function isContractPageStartableProcess(
+	key: string | null | undefined,
+) {
+	return !!key && !isSamplingProcess(key);
 }

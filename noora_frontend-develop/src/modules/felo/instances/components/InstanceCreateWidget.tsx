@@ -14,6 +14,7 @@ import { ContractNumberSelectDialog } from "@/contract-number/components/contrac
 import { ContractNumber } from "@/contract-number/models/ContractNumber";
 import {
 	isContractOptionalProcess,
+	isContractPageStartableProcess,
 	isSamplingProcess,
 } from "@/felo/processes/data/contractOptionalProcessKeys";
 import { Process } from "@/felo/processes/models";
@@ -64,10 +65,12 @@ function InstanceCreateWidget({ contract }: { contract?: ContractNumber }) {
 				setErrorMessage(undefined);
 
 				const processes = await getStartableProcesses();
-				// Contract page: inspection/IC/LC/COI (no sampling).
+				// Contract page: inspection/IC/LC/COI — never sampling.
 				// Workspace «درخواست دستی»: optional non-inspection + all sampling.
 				const visibleProcesses = contract
-					? processes.filter((process) => !isSamplingProcess(process.key))
+					? processes.filter((process) =>
+							isContractPageStartableProcess(process.key),
+						)
 					: processes.filter((process) =>
 							isContractOptionalProcess(process.key),
 						);
@@ -111,7 +114,12 @@ function InstanceCreateWidget({ contract }: { contract?: ContractNumber }) {
 					</Alert>
 				) : (
 					<>
-						{!contract && (
+						{contract ? (
+							<p className="mb-2 text-xs text-muted-foreground">
+								نمونه‌برداری گمرکی و تولیدی از «درخواست دستی» در کارهای من شروع
+								می‌شود، نه از این صفحه.
+							</p>
+						) : (
 							<p className="mb-2 text-xs text-muted-foreground">
 								فرایندهای بازرسی و IC را از صفحه قرارداد شروع کنید. نمونه‌برداری
 								و موارد زیر از همین‌جا قابل ایجاد هستند.
@@ -153,9 +161,18 @@ function InstanceCreateForm({
 			setIsPending(true);
 
 			let contractNumber = contract;
+			const processKey = selectedTemplate.process.key;
+
+			// Sampling stays outside contractual start flows.
+			if (contract && isSamplingProcess(processKey)) {
+				toast.info(
+					"نمونه‌برداری را از درخواست دستی در کارهای من ایجاد کنید.",
+				);
+				return;
+			}
 			if (
 				!contractNumber &&
-				!isContractOptionalProcess(selectedTemplate.process.key)
+				!isContractOptionalProcess(processKey)
 			) {
 				toast.info(
 					"این فرایند را از صفحه قرارداد بازرسی شروع کنید.",
@@ -163,7 +180,12 @@ function InstanceCreateForm({
 				router.push(getDynamicUrl("/dashboard/inspection?view=contract"));
 				return;
 			}
-			if (!contractNumber && selectedTemplate.process.useCN) {
+			// Sampling must not attach a contract number even if useCN is set in DB.
+			if (
+				!contractNumber &&
+				selectedTemplate.process.useCN &&
+				!isSamplingProcess(processKey)
+			) {
 				const result = await dialogs.open(ContractNumberSelectDialog);
 
 				if (!result) return;
@@ -176,7 +198,6 @@ function InstanceCreateForm({
 				const buyer = asNavigationProp(contractNumber.buyerId);
 				const customer = asNavigationProp(contractNumber.customerId);
 				const inspection = contractNumber.inspection;
-				const processKey = selectedTemplate.process.key;
 				const isFeasibility = processKey === "Inspection_Feasibility";
 				const proformaFields = pickContractProforma(contractNumber);
 
