@@ -76,7 +76,7 @@ const PersonnelContactList = () => {
 	}, [findPersonnel, searchUser]);
 
 	return (
-		<Card className="col-span-full border-white/80 bg-white/70 pb-6 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md xl:col-span-4">
+		<Card className="col-span-full border-white/50 bg-white/55 pb-6 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-lg xl:col-span-4">
 			<CardHeader orientation="horizontal">
 				<CardTitle>فهرست تماس کارکنان</CardTitle>
 				<CardNav>
