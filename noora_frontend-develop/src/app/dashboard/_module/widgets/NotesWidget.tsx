@@ -6,6 +6,7 @@ import {
 	FaChevronDown,
 	FaEye,
 	FaEyeSlash,
+	FaPen,
 	FaTrash,
 	FaX,
 } from "react-icons/fa6";
@@ -22,6 +23,7 @@ import {
 	CardContent,
 	CardFooter,
 	CardHeader,
+	CardIcon,
 	CardNav,
 	CardTitle,
 } from "@/components/ui/card";
@@ -95,16 +97,21 @@ function NotesWidget() {
 	}, []);
 
 	return (
-		<Card className="relative col-span-full flex h-[32rem] flex-col border-white/80 bg-white/70 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md xl:col-span-4">
+		<Card className="relative col-span-full flex h-[32rem] flex-col border-white/80 bg-white/80 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md xl:col-span-4">
 			<CardHeader
-				className="h-[5.25rem] shrink-0 border-b"
+				className="h-[5.25rem] shrink-0 border-b border-gray-100"
 				orientation="horizontal"
 			>
-				<CardTitle>دست‌نویس</CardTitle>
+				<CardTitle className="text-darkblue">
+					<CardIcon className="bg-orange-50 text-saffron shadow-none">
+						<FaPen />
+					</CardIcon>
+					دست‌نویس
+				</CardTitle>
 				<CardNav>
 					<Button
 						variant="outline"
-						className="group cursor-pointer"
+						className="group cursor-pointer rounded-xl"
 						onClick={() => setIsShow(!isShow)}
 					>
 						{isShow ? <FaEyeSlash /> : <FaEye />}
@@ -325,7 +332,7 @@ function NoteCreateForm({
 					/>
 
 					<Button
-						className="w-32 rounded-xl border !shadow-none"
+						className="w-32 rounded-xl border-0 bg-orange-100 text-saffron !shadow-none hover:bg-orange-200"
 						variant="default"
 					>
 						افزودن

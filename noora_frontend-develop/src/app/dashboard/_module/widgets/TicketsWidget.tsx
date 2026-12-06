@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { FaFolderOpen } from "react-icons/fa6";
 import { Tooltip } from "react-tooltip";
 
 import GetAllTickets from "@/api/ticketsapi/getAllTickets";
@@ -11,6 +12,7 @@ import {
 	Card,
 	CardContent,
 	CardHeader,
+	CardIcon,
 	CardNav,
 	CardTitle,
 } from "@/components/ui/card";
@@ -57,12 +59,19 @@ function TicketsWidget() {
 	}, [loadTickets]);
 
 	return (
-		<Card className="col-span-full border-white/80 bg-white/70 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md xl:col-span-8 xl:h-[32rem]">
+		<Card className="col-span-full border-white/80 bg-white/80 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md xl:col-span-8 xl:h-[32rem]">
 			<CardHeader orientation="horizontal">
-				<CardTitle>تیکت ها</CardTitle>
+				<CardTitle className="text-darkblue">
+					<CardIcon className="bg-orange-50 text-saffron shadow-none">
+						<FaFolderOpen />
+					</CardIcon>
+					تیکت‌ها
+				</CardTitle>
 				<CardNav>
 					<DynamicLink href="/dashboard/tickets-list">
-						<Button variant="ghost">مشاهده همه</Button>
+						<Button variant="ghost" className="text-gray-600">
+							مشاهده همه
+						</Button>
 					</DynamicLink>
 				</CardNav>
 			</CardHeader>
@@ -75,7 +84,7 @@ function TicketsWidget() {
 						},
 					}}
 				>
-					<TableHeader className="bg-gray-50">
+					<TableHeader className="bg-[#F5F7FA]">
 						<TableRow>
 							<TableHead className="w-20">#</TableHead>
 							<TableHead>موضوع</TableHead>

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 const AnalogClock = () => {
 	const [time, setTime] = useState(new Date());
-	const hours = time.getHours();
+	const hours = time.getHours().toString().padStart(2, "0");
 	const minutes = time.getMinutes().toString().padStart(2, "0");
 	const todayDate = moment().locale("fa").format("jD");
 	const todayMonth = moment().locale("fa").format("jMMMM");
@@ -22,61 +22,47 @@ const AnalogClock = () => {
 	const hoursRatio = (minutesRatio + time.getHours()) / 12;
 
 	return (
-		<div className="flex flex-col items-center gap-6">
-			{/* Hour hand */}
-			<div className="relative flex size-16 flex-col items-center justify-center">
+		<div className="flex flex-col items-center gap-3">
+			<div className="relative flex size-16 flex-col items-center justify-center rounded-full border border-gray-200 bg-white shadow-sm">
+				{/* Hour hand */}
 				<div
-					className="absolute z-10 h-6 w-[1.5px] rounded-full bg-gray-800"
+					className="absolute z-10 h-5 w-[1.5px] rounded-full bg-gray-800"
 					style={{
 						transform: `rotate(${hoursRatio * 360}deg)`,
 						transformOrigin: "bottom center",
 						bottom: "50%",
-						marginRight: "0.3rem",
 					}}
 				/>
 				{/* Minute hand */}
 				<div
-					className="absolute z-20 h-8 w-[1.5px] rounded-full bg-gray-700"
+					className="absolute z-20 h-7 w-[1.5px] rounded-full bg-gray-700"
 					style={{
 						transform: `rotate(${minutesRatio * 360}deg)`,
 						transformOrigin: "bottom center",
-						marginRight: "0.3rem",
 						bottom: "50%",
 					}}
 				/>
-
 				{/* Second hand */}
 				<div
-					className="absolute z-30 h-8 w-[1.5px] rounded-full bg-red-500"
+					className="absolute z-30 h-7 w-[1px] rounded-full bg-saffron"
 					style={{
 						transform: `rotate(${secondsRatio * 360}deg)`,
 						transformOrigin: "bottom center",
 						bottom: "50%",
-						marginRight: "0.3rem",
 					}}
 				/>
-
 				{/* Center dot */}
-				<div className="z-40 ms-1 h-2 w-2 rounded-full bg-gray-800" />
+				<div className="z-40 size-1.5 rounded-full bg-darkblue" />
 			</div>
 
 			<div className="flex flex-col items-center justify-center">
-				<span className="text-2xl text-gray-900">
+				<span className="text-2xl font-semibold tracking-wide text-darkblue">
 					{hours}:{minutes}
 				</span>
-				<div className="mt-1 text-base font-normal text-gray-700">
-					<span>{today} , </span>
-					<span
-						className="px-2 text-white"
-						style={{
-							background: "orange",
-							clipPath:
-								"polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)",
-						}}
-					>
-						{todayDate}
+				<div className="mt-1 text-sm font-normal text-gray-600">
+					<span>
+						{today}، {todayDate} {todayMonth}
 					</span>
-					<span> {todayMonth}</span>
 				</div>
 			</div>
 		</div>

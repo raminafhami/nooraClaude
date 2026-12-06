@@ -1,32 +1,33 @@
 "use client";
 
 import { AiWidget } from "./widgets/AiWidget";
+import { HeroVisualCard } from "./widgets/HeroVisualCard";
 import { KpiInfo } from "./widgets/KpiInfo";
 import { NotesWidget } from "./widgets/NotesWidget";
 import { NotificationsWidget } from "./widgets/NotificationsWidget";
 import { PersonnelContactList } from "./widgets/PersonnelContactList";
 import { TicketsWidget } from "./widgets/TicketsWidget";
-import { TopThree } from "./widgets/TopThree";
 import { WelcomeBoard } from "./widgets/WelcomeBoard";
-import { WelcomeBoardFullWidth } from "./widgets/WelcomeBoardFullWidth";
 
 function DashboardClient() {
 	return (
-		<div className="h-full space-y-5 pb-5">
+		<div className="h-full space-y-5 rounded-3xl bg-[#E8EEF4]/px-1 pb-5 pt-1 sm:px-0">
+			{/* Row 1 RTL (right→left): illustration | welcome/clock | performance */}
 			<div className="grid grid-cols-12 gap-5">
-				{/* <WelcomeBoardFullWidth /> */}
+				<HeroVisualCard />
 				<WelcomeBoard />
-				<TopThree />
 				<KpiInfo />
 			</div>
+			{/* Row 2 RTL: tickets (right) | notes (left) */}
 			<div className="grid grid-cols-12 gap-5">
-				<NotesWidget />
 				<TicketsWidget />
+				<NotesWidget />
 			</div>
+			{/* Row 3 RTL: announcements | contacts | AI CTA */}
 			<div className="grid grid-cols-12 gap-5">
-				<AiWidget />
-				<PersonnelContactList />
 				<NotificationsWidget />
+				<PersonnelContactList />
+				<AiWidget />
 			</div>
 		</div>
 	);

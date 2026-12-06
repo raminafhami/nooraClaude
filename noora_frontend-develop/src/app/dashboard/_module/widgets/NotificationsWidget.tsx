@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useContext, useEffect, useState } from "react";
+import { FaBell } from "react-icons/fa6";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import {
 	Card,
 	CardContent,
 	CardHeader,
+	CardIcon,
 	CardNav,
 	CardTitle,
 } from "@/components/ui/card";
@@ -52,16 +54,23 @@ function NotificationsWidget() {
 		getData();
 	}, []);
 	return (
-		<Card className="col-span-full border-white/80 bg-white/70 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md xl:col-span-5">
+		<Card className="col-span-full border-white/80 bg-white/80 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md xl:col-span-5">
 			<CardHeader orientation="horizontal" className="pb-0">
-				<CardTitle>
-					<div>اعلان ها</div>
-					<div className="h-3 w-3 rounded-full bg-red-600"></div>
-					<div className="text-sm">{unreadCount} اعلان جدید</div>
+				<CardTitle className="text-darkblue">
+					<CardIcon className="relative bg-orange-50 text-saffron shadow-none">
+						<FaBell />
+						<span className="absolute -start-0.5 -top-0.5 size-2.5 rounded-full bg-red-500 ring-2 ring-white" />
+					</CardIcon>
+					<div>اعلان‌ها</div>
+					<div className="text-sm font-normal text-gray-500">
+						{unreadCount} اعلان جدید
+					</div>
 				</CardTitle>
 				<CardNav>
 					<DynamicLink href="/dashboard/notifications">
-						<Button variant="ghost">مشاهده همه</Button>
+						<Button variant="ghost" className="text-gray-600">
+							مشاهده همه
+						</Button>
 					</DynamicLink>
 				</CardNav>
 			</CardHeader>
