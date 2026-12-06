@@ -16,6 +16,7 @@ import { ActiveUserData } from '../iam/authentication/interfaces/active-user-dat
 import { UserTypes } from '../users/schemas/user.schema';
 
 export const SYSTEM_ADMIN_ROLE = 'system-admin';
+export const SUPER_ADMIN_ROLE = 'super-admin';
 
 @Injectable()
 export class UserGroupsService extends CrudService<UserGroupDocument> {
@@ -26,7 +27,12 @@ export class UserGroupsService extends CrudService<UserGroupDocument> {
     super(userGroupRepositoryImpl);
   }
 
-  static isSystemLabeled(group: { labels?: string[] | null }): boolean {
+  static isSystemLabeled(group: {
+    name?: string | null;
+    labels?: string[] | null;
+  }): boolean {
+    // Break-glass role is always treated as system-locked (PR#8 label pattern).
+    if (group?.name === SUPER_ADMIN_ROLE) return true;
     return (group.labels ?? []).includes(SYSTEM_ROLE_LABEL);
   }
 
@@ -81,12 +87,26 @@ export class UserGroupsService extends CrudService<UserGroupDocument> {
         UserGroupsService.isSystemLabeled(group),
       );
     }
+    // super-admin must stay system-locked even if a privileged editor clears labels.
+    if (group.name === SUPER_ADMIN_ROLE) {
+      const labels = patch.labels ?? group.labels ?? [];
+      patch.labels = [...new Set([...labels.map(String), SYSTEM_ROLE_LABEL])];
+      if (dto.name !== undefined && dto.name !== SUPER_ADMIN_ROLE) {
+        throw new BadRequestException(
+          'نام نقش مدیر ارشد سیستم قابل تغییر نیست.',
+        );
+      }
+      delete patch.name;
+    }
     return this.findByIdAndUpdate(id, patch);
   }
 
   async deleteGroup(id: string, user?: ActiveUserData) {
     const group = await this.findById(id);
     if (!group) return null;
+    if (group.name === SUPER_ADMIN_ROLE) {
+      throw new ForbiddenException('نقش مدیر ارشد سیستم قابل حذف نیست.');
+    }
     this.assertCanMutateSystemRole(group, user);
     return this.deleteById(id);
   }

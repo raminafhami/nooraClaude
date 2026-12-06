@@ -10,10 +10,11 @@ import { FieldError } from "@/form/FieldError";
 import { Input } from "@/form/Input";
 import { Select } from "@/form/select";
 import { useRoles } from "@/identity/groups/hooks/useRoles";
-import { UserGroup } from "@/identity/groups/models/Group";
+import { SYSTEM_ROLE_LABEL, UserGroup } from "@/identity/groups/models/Group";
 import { getGroupById } from "@/identity/groups/services/getGroupById";
 import { updateGroup } from "@/identity/groups/services/updateGroup";
 import {
+	SUPER_ADMIN_ROLE,
 	canEditRole,
 	isSystemLabeledRole,
 } from "@/identity/groups/utils/canManageSystemRoles";
@@ -66,6 +67,7 @@ export function RoleEditForm({ id }: Props) {
 	const { errors, isSubmitting, isSubmitSuccessful } = formState;
 	const fields = watch();
 	const readOnly = loaded && role ? !canEditRole(identity, role) : false;
+	const isSuperAdminRole = role?.name === SUPER_ADMIN_ROLE;
 
 	useEffect(() => {
 		let active = true;
@@ -114,10 +116,14 @@ export function RoleEditForm({ id }: Props) {
 				onSubmit={handleSubmit(async (data) => {
 					if (readOnly) return;
 					try {
+						const nextLabels = isSuperAdminRole
+							? [...new Set([...labels, SYSTEM_ROLE_LABEL])]
+							: labels;
 						await updateGroup(id, {
 							...data,
+							name: isSuperAdminRole ? SUPER_ADMIN_ROLE : data.name,
 							parent: data.parent ?? null,
-							labels,
+							labels: nextLabels,
 							permissions,
 						});
 
@@ -139,7 +145,16 @@ export function RoleEditForm({ id }: Props) {
 						) یا کاربر نوع سیستم می‌تواند آن را ویرایش کند. ذخیره غیرفعال است.
 					</p>
 				)}
-				{isSystemLabeledRole(role) && !readOnly && (
+				{isSuperAdminRole && !readOnly && (
+					<p role="status" className="mb-6 text-sm text-amber-800">
+						نقش{" "}
+						<code className="mx-1">{SUPER_ADMIN_ROLE}</code> حذف‌نشدنی است؛
+						برچسب سیستمی و نام آن قفل‌اند. مجوز کامل (
+						<code className="mx-1">manage</code> روی{" "}
+						<code className="mx-1">all</code>) با seed حفظ می‌شود.
+					</p>
+				)}
+				{isSystemLabeledRole(role) && !readOnly && !isSuperAdminRole && (
 					<p role="status" className="mb-6 text-sm text-slate-600">
 						برچسب سیستمی فعال است؛ برداشتن آن فقط برای مدیر سیستم مجاز است.
 					</p>
@@ -167,7 +182,7 @@ export function RoleEditForm({ id }: Props) {
 						<Input
 							className="mt-2"
 							id="name"
-							disabled={readOnly}
+							disabled={readOnly || isSuperAdminRole}
 							{...register("name", {
 								required: {
 									message: messages.validation.required,
@@ -215,6 +230,7 @@ export function RoleEditForm({ id }: Props) {
 								onChange={setLabels}
 								suggestions={labelSuggestions}
 								disabled={readOnly}
+								lockSystemLabel={isSuperAdminRole}
 							/>
 						</div>
 					</div>

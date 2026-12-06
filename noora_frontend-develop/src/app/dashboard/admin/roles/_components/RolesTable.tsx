@@ -17,7 +17,11 @@ import { getLatestProcessesWithStages } from "@/felo/processes/services/getLates
 import { useRoles } from "@/identity/groups/hooks/useRoles";
 import { SYSTEM_ROLE_LABEL, UserGroup } from "@/identity/groups/models/Group";
 import { deleteGroup } from "@/identity/groups/services/deleteGroup";
-import { canEditRole } from "@/identity/groups/utils/canManageSystemRoles";
+import {
+	SUPER_ADMIN_ROLE,
+	canDeleteRole,
+	canEditRole,
+} from "@/identity/groups/utils/canManageSystemRoles";
 import { Permission } from "@/identity/permissions/models/Permission";
 import { getPermissions } from "@/identity/permissions/services/getPermissions";
 import { formatAccessibleNavPages } from "@/lib/ui/Navbar/navPageAccessCatalog";
@@ -186,7 +190,7 @@ export function RolesTable() {
 											</Table.Action>
 										)}
 										{identity?.dashboardAccess?.editRoles &&
-											canEditRole(identity, role) && (
+											canDeleteRole(identity, role) && (
 											<Table.Action
 												className="hover:text-red-500"
 												title="حذف نقش"
@@ -202,7 +206,8 @@ export function RolesTable() {
 								<Table.Cell>
 									<span className="inline-flex flex-wrap items-center gap-1">
 										{role.name}
-										{(role.labels ?? []).includes(SYSTEM_ROLE_LABEL) && (
+										{((role.labels ?? []).includes(SYSTEM_ROLE_LABEL) ||
+											role.name === SUPER_ADMIN_ROLE) && (
 											<span className="rounded bg-slate-100 px-1.5 py-0.5 text-[0.65rem] text-slate-600">
 												سیستمی
 											</span>

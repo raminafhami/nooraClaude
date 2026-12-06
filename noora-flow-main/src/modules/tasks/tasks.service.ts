@@ -56,22 +56,55 @@ export class TasksService {
     private authService: AuthenticationService,
   ) {}
 
+  private static readonly SUPER_ADMIN_GROUP = 'super-admin';
+
+  private isSuperAdmin(user: ActiveUserData): boolean {
+    return !!user.groups?.includes(TasksService.SUPER_ADMIN_GROUP);
+  }
+
   /**
-   * Who an unassigned task is offered to. System Administrator (super-admin)
-   * is implicitly a member of every group, so every task offered to a group
-   * or a person is open to that account as well.
+   * Who an unassigned task is offered to.
+   * `super-admin` bypasses candidate membership (full claim pool) without
+   * changing isolation for other roles.
    */
   private candidateConditions(user: ActiveUserData): any[] {
-    if (user.groups?.includes('super-admin')) {
-      return [
-        { 'candidate.groups.0': { $exists: true } },
-        { 'candidate.users.0': { $exists: true } },
-      ];
+    if (this.isSuperAdmin(user)) {
+      // Match any task document — callers still combine with assignee/status.
+      return [{ _id: { $exists: true } }];
     }
     return [
       { 'candidate.users': user.id },
       { 'candidate.users': user.phoneNo },
       { 'candidate.groups': { $in: user.groups } },
+    ];
+  }
+
+  /**
+   * Assigned / watcher visibility. `super-admin` sees every process task
+   * (including hard-assigned Assignees.* / owner rows).
+   */
+  private assignedAccessOrConditions(user: ActiveUserData): any[] {
+    if (this.isSuperAdmin(user)) {
+      return [{ _id: { $exists: true } }];
+    }
+    return [{ assignee: user.id }, { watchers: user.id }];
+  }
+
+  /**
+   * Inbox visibility: own assigned/watched + claimable unassigned, or all
+   * for `super-admin`.
+   */
+  private inboxAccessOrConditions(user: ActiveUserData): any[] {
+    if (this.isSuperAdmin(user)) {
+      return [{ _id: { $exists: true } }];
+    }
+    return [
+      { assignee: user.id },
+      { watchers: user.id },
+      ...this.candidateConditions(user).map((c) => ({
+        ...c,
+        assignee: null,
+      })),
     ];
   }
 
@@ -87,11 +120,12 @@ export class TasksService {
     taskData: CompleteTaskBody,
   ): Promise<CustomResponse | CustomError> {
     try {
-      // Check if the user who has assigned the task is performing the activity
-      const userTask = await this.userTaskRepositoryImpl.findOne({
-        taskId: taskData.taskId,
-        assignee: user.id,
-      });
+      // Assignee must complete; super-admin may complete any task (full access).
+      const userTask = await this.userTaskRepositoryImpl.findOne(
+        this.isSuperAdmin(user)
+          ? { taskId: taskData.taskId }
+          : { taskId: taskData.taskId, assignee: user.id },
+      );
       if (!userTask) {
         throw new CustomError(
           HttpStatus.FORBIDDEN,
@@ -360,14 +394,18 @@ export class TasksService {
     taskId: string,
   ): Promise<CustomResponse | CustomError> {
     try {
-      const condition = {
-        $and: [
-          { taskId },
-          { assignee: null },
-          { status: 'todo' },
-          { $or: this.candidateConditions(user) },
-        ],
-      };
+      // Normal users: unassigned + candidate match.
+      // super-admin: any todo task (take over hard-assigned Assignees rows).
+      const condition = this.isSuperAdmin(user)
+        ? { $and: [{ taskId }, { status: 'todo' }] }
+        : {
+            $and: [
+              { taskId },
+              { assignee: null },
+              { status: 'todo' },
+              { $or: this.candidateConditions(user) },
+            ],
+          };
 
       const task = await this.userTaskRepositoryImpl.findOne(condition);
       if (!task) {
@@ -523,7 +561,7 @@ export class TasksService {
     condition.$and.push({ assignee: { $ne: null } });
     condition.$and.push({ status: 'todo' });
     condition.$and.push({
-      $or: [{ assignee: user.id }, { watchers: user.id }],
+      $or: this.assignedAccessOrConditions(user),
     });
     const count = await this.userTaskRepositoryImpl.count(condition);
     const data = await this.userTaskRepositoryImpl.find(
@@ -642,7 +680,7 @@ export class TasksService {
     condition.$and.push({ assignee: { $ne: null } });
     // condition.$and.push({ status: 'todo' });
     condition.$and.push({
-      $or: [{ assignee: user.id }, { watchers: user.id }],
+      $or: this.assignedAccessOrConditions(user),
     });
     const count = await this.userTaskRepositoryImpl.count(condition);
     const data = await this.userTaskRepositoryImpl.find(
@@ -763,14 +801,7 @@ export class TasksService {
     // condition.$and.push({ assignee: { $ne: null } });
     condition.$and.push({ status: 'todo' });
     condition.$and.push({
-      $or: [
-        { assignee: user.id },
-        { watchers: user.id },
-        ...this.candidateConditions(user).map((c) => ({
-          ...c,
-          assignee: null,
-        })),
-      ],
+      $or: this.inboxAccessOrConditions(user),
     });
     const count = await this.userTaskRepositoryImpl.count(condition);
     const data = await this.userTaskRepositoryImpl.find(
@@ -796,7 +827,7 @@ export class TasksService {
   async getTaskById(user: ActiveUserData, taskId: string, props: string[]) {
     const condition = { $and: [] };
     condition.$and.push({
-      $or: [{ assignee: user.id }, { watchers: user.id }],
+      $or: this.assignedAccessOrConditions(user),
     });
     condition.$and.push({ taskId });
     let data = await this.userTaskRepositoryImpl.findOne(condition, null, [
@@ -815,12 +846,16 @@ export class TasksService {
         select: '_id name lastname username branchId',
       },
     ]);
-    if (data?.assignee.toString() === user.id && data.readAt === null) {
+    if (
+      data?.assignee != null &&
+      data.assignee.toString() === user.id &&
+      data.readAt === null
+    ) {
       await this.userTaskRepositoryImpl.updateById(data.id, {
         readAt: new Date(),
       });
     }
-    if (data.status == 'done') {
+    if (data?.status == 'done') {
       const instance = await this.processInstanceRepositoryImpl.findById(
         data.processInstanceId['_id'],
       );
@@ -935,7 +970,7 @@ export class TasksService {
     condition.$and.push({ assignee: { $ne: null } });
     condition.$and.push({ status: 'done' });
     condition.$and.push({
-      $or: [{ assignee: user.id }, { watchers: user.id }],
+      $or: this.assignedAccessOrConditions(user),
     });
     const count = await this.userTaskRepositoryImpl.count(condition);
     const data = await this.userTaskRepositoryImpl.find(
@@ -1295,7 +1330,7 @@ export class TasksService {
     if (myStats) {
       condition.$and.push({ assignee: { $ne: null } });
       condition.$and.push({
-        $or: [{ assignee: user.id }, { watchers: user.id }],
+        $or: this.assignedAccessOrConditions(user),
       });
     }
     if (!condition.$and.length) {
@@ -1424,14 +1459,7 @@ export class TasksService {
         $and: [
           { status: 'todo' },
           {
-            $or: [
-              { assignee: user.id },
-              { watchers: user.id },
-              ...this.candidateConditions(user).map((c) => ({
-                ...c,
-                assignee: null,
-              })),
-            ],
+            $or: this.inboxAccessOrConditions(user),
           },
         ],
       });
