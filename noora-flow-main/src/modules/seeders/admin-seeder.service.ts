@@ -9,6 +9,7 @@ import {
   PermissionDocument,
 } from '../permissions/schemas/permission.schema';
 import {
+  SYSTEM_ROLE_LABEL,
   USER_GROUP_TYPE,
   UserGroup,
   UserGroupDocument,
@@ -128,20 +129,29 @@ export class AdminSeederService implements OnApplicationBootstrap {
     });
 
     if (existing) {
+      const addToSet: Record<string, unknown> = {};
       const permissions = (existing.permissions ?? []).map(String);
       if (!permissions.includes(String(permission._id))) {
+        addToSet.permissions = permission._id;
+      }
+      if (!(existing.labels ?? []).includes(SYSTEM_ROLE_LABEL)) {
+        addToSet.labels = SYSTEM_ROLE_LABEL;
+      }
+      if (Object.keys(addToSet).length) {
         await this.userGroupModel.updateOne(
           { _id: existing._id },
-          { $addToSet: { permissions: permission._id } },
+          { $addToSet: addToSet },
         );
       }
-      return existing;
+      return this.userGroupModel.findById(existing._id);
     }
 
     return this.userGroupModel.create({
       name: SUPER_ADMIN_GROUP,
       title: 'مدیر ارشد سیستم',
       type: USER_GROUP_TYPE.ROLE,
+      // Same lock as catalog system roles (PR#8): edit/delete gated by label.
+      labels: [SYSTEM_ROLE_LABEL],
       permissions: [permission._id],
     });
   }

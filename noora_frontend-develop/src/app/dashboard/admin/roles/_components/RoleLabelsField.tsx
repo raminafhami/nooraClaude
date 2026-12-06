@@ -27,6 +27,8 @@ interface RoleLabelsFieldProps {
 	/** Extra suggestions (e.g. labels already used on other roles). */
 	suggestions?: string[];
 	disabled?: boolean;
+	/** When true, the built-in `system` label cannot be cleared (e.g. super-admin). */
+	lockSystemLabel?: boolean;
 }
 
 export function RoleLabelsField({
@@ -34,12 +36,14 @@ export function RoleLabelsField({
 	onChange,
 	suggestions = [],
 	disabled = false,
+	lockSystemLabel = false,
 }: RoleLabelsFieldProps) {
 	const { identity } = useLoggedInUser();
-	const canToggleSystem = canManageSystemRoles(identity);
+	const canToggleSystem =
+		canManageSystemRoles(identity) && !lockSystemLabel;
 	const [draft, setDraft] = useState("");
 
-	const hasSystem = value.includes(SYSTEM_ROLE_LABEL);
+	const hasSystem = value.includes(SYSTEM_ROLE_LABEL) || lockSystemLabel;
 	const customLabels = value.filter((label) => label !== SYSTEM_ROLE_LABEL);
 
 	const suggestionItems = useMemo(() => {
@@ -61,7 +65,8 @@ export function RoleLabelsField({
 
 	function removeLabel(label: string) {
 		if (disabled) return;
-		if (label === SYSTEM_ROLE_LABEL && !canToggleSystem) return;
+		if (label === SYSTEM_ROLE_LABEL && (!canToggleSystem || lockSystemLabel))
+			return;
 		onChange(value.filter((item) => item !== label));
 	}
 
@@ -84,10 +89,14 @@ export function RoleLabelsField({
 				/>
 				<span>سیستمی</span>
 				<code className="text-xs text-muted-foreground">system</code>
-				{!canToggleSystem && (
-					<span className="text-xs text-muted-foreground">
-						(فقط مدیر سیستم)
-					</span>
+				{lockSystemLabel ? (
+					<span className="text-xs text-muted-foreground">(قفل)</span>
+				) : (
+					!canToggleSystem && (
+						<span className="text-xs text-muted-foreground">
+							(فقط مدیر سیستم)
+						</span>
+					)
 				)}
 			</label>
 
