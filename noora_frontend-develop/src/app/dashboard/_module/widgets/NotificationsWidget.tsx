@@ -1,5 +1,6 @@
 "use client";
 
+import { Bell } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useContext, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -52,16 +53,17 @@ function NotificationsWidget() {
 		getData();
 	}, []);
 	return (
-		<Card className="col-span-full border-white/80 bg-white/70 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md xl:col-span-5">
-			<CardHeader orientation="horizontal" className="pb-0">
-				<CardTitle>
-					<div>اعلان ها</div>
-					<div className="h-3 w-3 rounded-full bg-red-600"></div>
-					<div className="text-sm">{unreadCount} اعلان جدید</div>
+		<Card className="px-3">
+			<CardHeader orientation="horizontal" className="gap-2 p-3">
+				<CardTitle className="flex-wrap gap-2 font-bold">
+					<Bell aria-hidden="true" className="size-5 text-orange-500" />
+					اعلان‌ها
+					<span className="size-2 rounded-full bg-red-600" />
+					<span className="text-xs font-medium">{unreadCount} اعلان جدید</span>
 				</CardTitle>
 				<CardNav>
 					<DynamicLink href="/dashboard/notifications">
-						<Button variant="ghost">مشاهده همه</Button>
+						<Button variant="outline" className="h-8 bg-white/45 text-xs font-bold">مشاهده همه</Button>
 					</DynamicLink>
 				</CardNav>
 			</CardHeader>
@@ -72,7 +74,7 @@ function NotificationsWidget() {
 						<div className="w-full py-5 text-center">اعلانی یافت نشد</div>
 					) : (
 						<>
-							<div className="w-full rounded-2xl rounded-t-none bg-white">
+						<div className="w-full rounded-xl bg-white/20">
 								{notificationsMessages.map((notification, index) => {
 									return (
 										<Disclosure
@@ -83,7 +85,7 @@ function NotificationsWidget() {
 												<>
 													<Disclosure.Button
 														className={cn(
-															"relative flex w-full justify-between border-b border-t-0 bg-white px-4 py-4 text-right",
+														"relative flex w-full justify-between gap-2 border-b border-t-0 border-white/65 bg-white/20 px-3 py-2 text-right",
 
 															index === notificationsMessages.length - 1 &&
 																!open &&

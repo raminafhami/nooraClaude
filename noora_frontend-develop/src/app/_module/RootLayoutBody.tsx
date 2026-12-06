@@ -12,7 +12,7 @@ function RootLayoutBody(props: React.PropsWithChildren) {
 			className={cn(
 				"text-xsm",
 				pathname === "/dashboard"
-					? "bg-[linear-gradient(180deg,#f7f8fa_0%,#e8eef4_100%)]"
+					? "bg-[linear-gradient(160deg,#e1e4f0_0%,#e8ebf5_54%,#d7ddea_100%)]"
 					: "bg-white",
 			)}
 			{...props}

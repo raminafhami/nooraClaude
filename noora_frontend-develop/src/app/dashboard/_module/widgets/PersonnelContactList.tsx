@@ -1,5 +1,6 @@
 "use client";
 
+import { Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -76,9 +77,12 @@ const PersonnelContactList = () => {
 	}, [findPersonnel, searchUser]);
 
 	return (
-		<Card className="col-span-full border-white/80 bg-white/70 pb-6 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md xl:col-span-4">
-			<CardHeader orientation="horizontal">
-				<CardTitle>فهرست تماس کارکنان</CardTitle>
+		<Card className="px-3 pb-3">
+			<CardHeader orientation="horizontal" className="gap-2 px-1 py-3">
+				<CardTitle className="gap-2 whitespace-normal font-bold">
+					<Users aria-hidden="true" className="size-5 shrink-0 text-orange-500" />
+					فهرست تماس کارکنان
+				</CardTitle>
 				<CardNav>
 					<div
 						className="relative flex items-center"
@@ -111,7 +115,7 @@ const PersonnelContactList = () => {
 				</CardNav>
 			</CardHeader>
 			<CardContent className="p-0">
-				<div className="flex w-full flex-col gap-y-5 px-7">
+				<div className="flex w-full flex-col gap-y-3">
 					<UserLookupSelect
 						placeholder="جستجوی نام پرسنل"
 						type={UserType.Personnel}
@@ -121,7 +125,7 @@ const PersonnelContactList = () => {
 						}}
 					/>
 					{personnel ? (
-						<div className="flex justify-start gap-5 rounded-2xl border border-gray-200 p-2">
+						<div className="flex justify-start gap-4 rounded-2xl border border-white/80 bg-white/25 p-2">
 							{personnel && (
 								<div className="h-[75px] w-[75px]">
 									<SvgBorder
