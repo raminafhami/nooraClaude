@@ -11,6 +11,7 @@ import DashboardContext, {
 	NotificationProps,
 	UserSettingsProps,
 } from "./DashboardContext";
+import styles from "./DashboardClient.module.css";
 
 const defaultSettings: UserSettingsProps = {
 	dashboardCalendar: undefined,
@@ -118,7 +119,7 @@ function DashboardProvider({ children }: PropsWithChildren) {
 
 	return (
 		<DashboardContext.Provider value={ctxValue}>
-			<Header />
+			<Header className={styles.header} />
 			<div className="relative flex grow">
 				<SidebarPage
 					isMenuOpen={isMenuOpen}
@@ -126,7 +127,7 @@ function DashboardProvider({ children }: PropsWithChildren) {
 					loading={isLoading}
 				/>
 				<div
-					className={`${
+					className={`${styles.content} ${
 						// userSettings?.menuStyle === "second" ||
 						// userSettings?.menuStyle === "first"
 						// 	? "ms-14"

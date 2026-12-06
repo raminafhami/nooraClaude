@@ -1,7 +1,7 @@
 "use client";
 
 import moment from "jalali-moment";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Cell, Pie, PieChart } from "recharts";
 
 import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
@@ -22,51 +22,65 @@ import {
 import { getInstancesReport } from "@/felo/instances/services/getInstancesReport";
 import { KpiApi } from "@/kpi/models/Kpi";
 import { getKpi } from "@/kpi/services/getKpi";
-import { getColorForPercentage } from "@/utils/getColorByPercentage";
+
+import styles from "../DashboardClient.module.css";
 
 const KpiInfo = () => {
-	const user = useLoggedInUser();
-	const [userFilesNo, setUserFilesNo] = useState<number>();
+	const {
+		identity: { id: userId },
+	} = useLoggedInUser();
+	const [report, setReport] = useState<{
+		kpi: KpiApi;
+		userId: string;
+		total: number;
+	}>();
 	const [kpiList, setKpiList] = useState<KpiApi[]>();
 	const [selectedKpi, setSelectedKpi] = useState<KpiApi>();
 
 	useEffect(() => {
+		let active = true;
 		const checkUserHaveKpi = async () => {
-			const result = await getKpi({
-				filters: { userId: user.identity.id },
-			});
-			const fileCountKpi = result.find((x) =>
-				x.targets.some((e) => e.metric === "fileCount"),
-			);
-
-			if (fileCountKpi) {
-				setSelectedKpi(fileCountKpi);
+			try {
+				const result = await getKpi({ filters: { userId } });
+				const fileCountKpis = result.filter((kpi) =>
+					kpi.targets.some((target) => target.metric === "fileCount"),
+				);
+				if (active) {
+					setKpiList(fileCountKpis);
+					setSelectedKpi(fileCountKpis[0]);
+				}
+			} catch (error) {
+				if (active) console.error(error);
 			}
-
-			setKpiList(
-				result.filter((x) => x.targets.some((t) => t.metric === "fileCount")),
-			);
 		};
-		checkUserHaveKpi();
-	}, []);
+		setKpiList(undefined);
+		setSelectedKpi(undefined);
+		void checkUserHaveKpi();
+		return () => {
+			active = false;
+		};
+	}, [userId]);
 
-	const fetchKpiReport = useCallback(async () => {
-		if (selectedKpi) {
+	useEffect(() => {
+		if (!selectedKpi) return;
+		const kpi = selectedKpi;
+		let active = true;
+		const fetchKpiReport = async () => {
 			try {
 				const filters: string[] = [
-					`processDefinitionKey::match::${selectedKpi.processKeys.join(",")}`,
+					`processDefinitionKey::match::${kpi.processKeys.join(",")}`,
 					"status::match::completed,active",
-					`parameters.assignees.coordinator.id::term::${user.identity.id}`,
+					`parameters.assignees.coordinator.id::term::${userId}`,
 				];
 
 				const rangeStart = new Date(
-					moment(selectedKpi.startDate).format("YYYY-MM-DD"),
+					moment(kpi.startDate).format("YYYY-MM-DD"),
 				)
 					.toISOString()
 					.split("T")[0];
 
 				const rangeEnd = new Date(
-					moment(selectedKpi.endDate).format("YYYY-MM-DD"),
+					moment(kpi.endDate).format("YYYY-MM-DD"),
 				)
 					.toISOString()
 					.split("T")[0];
@@ -78,31 +92,36 @@ const KpiInfo = () => {
 					size: 100,
 					filters,
 				});
-				setUserFilesNo(res.total);
+				if (active) setReport({ kpi, userId, total: res.total });
 			} catch (err) {
-				console.error(err);
+				if (active) console.error(err);
 			}
-		}
-	}, [selectedKpi, user.identity.id]);
+		};
+		void fetchKpiReport();
+		return () => {
+			active = false;
+		};
+	}, [selectedKpi, userId]);
 
-	useEffect(() => {
-		fetchKpiReport();
-	}, [fetchKpiReport, selectedKpi]);
+	const totalFiles =
+		report && report.kpi === selectedKpi && report.userId === userId
+			? report.total
+			: undefined;
 
 	return (
-		<Card className="relative col-span-full rounded-2xl border-white/80 bg-white/70 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md lg:col-span-6 2xl:col-span-3">
-			<CardHeader orientation="horizontal" className="pb-0">
-				<CardTitle className="text-base font-light">
+		<Card className={`${styles.kpi} flex min-h-[13.125rem] flex-col`}>
+			<CardHeader orientation="horizontal" className="gap-2 px-4 pb-0 pt-3">
+				<CardTitle className="whitespace-normal font-bold">
 					نمودار شاخص عملکرد
 				</CardTitle>
-				<CardNav className="min-w-36">
+				<CardNav className="min-w-0">
 					<Select
 						onValueChange={(value: string) => {
 							setSelectedKpi(kpiList?.find((kpi) => kpi.id === value));
 						}}
-						value={selectedKpi?.id}
+						value={selectedKpi?.id ?? ""}
 					>
-						<SelectTrigger>
+						<SelectTrigger className="h-9 min-w-24 bg-white/50 text-xs">
 							<SelectValue placeholder="انتخاب شاخص" />
 						</SelectTrigger>
 						<SelectContent>
@@ -115,8 +134,8 @@ const KpiInfo = () => {
 					</Select>
 				</CardNav>
 			</CardHeader>
-			<CardContent className="p-0">
-				<KpiChart totalFiles={userFilesNo} kpi={selectedKpi} />
+			<CardContent className="flex flex-1 items-center justify-center p-0">
+				<KpiChart totalFiles={totalFiles} kpi={selectedKpi} />
 			</CardContent>
 		</Card>
 	);
@@ -131,47 +150,51 @@ const KpiChart = ({
 	totalFiles?: number;
 	kpi?: KpiApi;
 }) => {
-	const safeMetric = kpi?.targets[0].value ?? 0;
-	const safeTotal = totalFiles ?? 0;
+	const gradientId = useId();
+	const target = kpi?.targets.find((item) => item.metric === "fileCount")?.value;
+	const hasResult =
+		typeof totalFiles === "number" &&
+		Number.isFinite(totalFiles) &&
+		typeof target === "number" &&
+		Number.isFinite(target) &&
+		target > 0;
 
-	const percentage =
-		safeTotal > 0 ? Math.min((safeTotal / safeMetric) * 100, 100) : 0;
+	const percentage = hasResult
+		? Math.max(0, Math.min((totalFiles / target) * 100, 100))
+		: 0;
+	const formattedPercentage = new Intl.NumberFormat("fa-IR", {
+		style: "percent",
+		maximumFractionDigits: 0,
+	}).format(percentage / 100);
 
 	const data = [
 		{
 			name: "Metric",
 			value: percentage,
-			color: getColorForPercentage(percentage / 100, 0.8),
+			color: `url(#${gradientId})`,
 		},
-		{ name: "Remaining", value: 100 - percentage, color: "#dedede" },
+		{ name: "Remaining", value: 100 - percentage, color: "#d7dbe7" },
 	];
 
-	const iR = 55;
-	const oR = 100;
-
 	return (
-		<div className="flex flex-col items-center justify-center px-6">
-			<div className="mt-2 flex w-full justify-end">
-				<span>
-					{kpi && (
-						<>
-							{moment(kpi?.startDate).format("jYYYY/jMM/jDD")} تا{" "}
-							{moment(kpi?.endDate).format("jYYYY/jMM/jDD")}
-						</>
-					)}
-				</span>
-			</div>
-			<PieChart width={400} height={180}>
+		<div className="relative flex w-full max-w-[220px] justify-center">
+			<PieChart width={220} height={146} aria-hidden="true">
+				<defs>
+					<linearGradient id={gradientId} x1="0%" y1="0%" x2="95%" y2="68%">
+						<stop offset="0%" stopColor="#ffe9d0" />
+						<stop offset="100%" stopColor="#ffa73d" />
+					</linearGradient>
+				</defs>
 				<Pie
 					dataKey="value"
-					startAngle={210}
-					endAngle={-30}
+					startAngle={202}
+					endAngle={-22}
 					data={data}
 					cx="50%"
-					cy="60%"
-					innerRadius={iR}
-					outerRadius={oR}
-					// stroke="gray"
+					cy={107}
+					innerRadius={60}
+					outerRadius={97}
+					stroke="#f9faff"
 				>
 					{data.map((entry, index) => (
 						<Cell key={`cell-${index}`} fill={entry.color} />
@@ -179,14 +202,8 @@ const KpiChart = ({
 				</Pie>
 			</PieChart>
 
-			<div className="absolute bottom-16 mr-36 text-[#0A263B]">
-				{totalFiles}
-			</div>
-			<div className="absolute bottom-16 left-[48%] text-[#0A263B]">
-				{percentage.toFixed(0)}%
-			</div>
-			<div className="absolute bottom-16 ml-36 text-[#0A263B]">
-				{kpi?.targets[0].value}
+			<div className="pointer-events-none absolute inset-x-0 top-[49%] text-center text-3xl font-bold text-slate-950">
+				{hasResult ? formattedPercentage : "—"}
 			</div>
 		</div>
 	);

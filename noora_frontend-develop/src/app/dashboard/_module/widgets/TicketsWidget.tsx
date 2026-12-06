@@ -1,5 +1,6 @@
 "use client";
 
+import { Ticket } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Tooltip } from "react-tooltip";
@@ -57,25 +58,29 @@ function TicketsWidget() {
 	}, [loadTickets]);
 
 	return (
-		<Card className="col-span-full border-white/80 bg-white/70 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md xl:col-span-8 xl:h-[32rem]">
-			<CardHeader orientation="horizontal">
-				<CardTitle>تیکت ها</CardTitle>
+		<Card className="min-h-[21.25rem] overflow-hidden px-3">
+			<CardHeader orientation="horizontal" className="p-3">
+				<CardTitle className="gap-2 font-bold">
+					<Ticket aria-hidden="true" className="size-5 text-orange-500" />
+					تیکت‌ها
+				</CardTitle>
 				<CardNav>
 					<DynamicLink href="/dashboard/tickets-list">
-						<Button variant="ghost">مشاهده همه</Button>
+						<Button variant="outline" className="h-8 bg-white/45 text-xs font-bold">مشاهده همه</Button>
 					</DynamicLink>
 				</CardNav>
 			</CardHeader>
 			<CardContent className="p-0">
 				<Table
+					className="min-w-[34rem] bg-transparent [&_td]:px-3 [&_td]:py-1 [&_td>div]:space-y-0 [&_th]:h-9 [&_th]:px-3 [&_th]:font-bold"
 					slotProps={{
-						wrapper: { className: "pb-4" },
+						wrapper: { className: "pb-3" },
 						root: {
-							className: "rounded-none border-x-0 ",
+							className: "rounded-xl border-white/60 bg-white/25",
 						},
 					}}
 				>
-					<TableHeader className="bg-gray-50">
+					<TableHeader className="bg-slate-200/45">
 						<TableRow>
 							<TableHead className="w-20">#</TableHead>
 							<TableHead>موضوع</TableHead>
@@ -85,7 +90,7 @@ function TicketsWidget() {
 							<TableHead className="w-36">زمان ایجاد</TableHead>
 						</TableRow>
 					</TableHeader>
-					<TableBody className="cursor-pointer text-gray-700">
+					<TableBody className="cursor-pointer text-slate-900 [&_tr]:border-white/75 [&_tr:nth-child(even)]:bg-white/25">
 						{isLoading ? (
 							<TableRow>
 								<TableCell>

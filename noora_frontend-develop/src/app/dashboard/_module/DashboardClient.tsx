@@ -1,29 +1,39 @@
 "use client";
 
+import cargoInspection from "/public/images/dashboard-cargo-inspection.png";
+import Image from "next/image";
+
+import styles from "./DashboardClient.module.css";
 import { AiWidget } from "./widgets/AiWidget";
 import { KpiInfo } from "./widgets/KpiInfo";
 import { NotesWidget } from "./widgets/NotesWidget";
 import { NotificationsWidget } from "./widgets/NotificationsWidget";
 import { PersonnelContactList } from "./widgets/PersonnelContactList";
 import { TicketsWidget } from "./widgets/TicketsWidget";
-import { TopThree } from "./widgets/TopThree";
 import { WelcomeBoard } from "./widgets/WelcomeBoard";
-import { WelcomeBoardFullWidth } from "./widgets/WelcomeBoardFullWidth";
 
 function DashboardClient() {
 	return (
-		<div className="h-full space-y-5 pb-5">
-			<div className="grid grid-cols-12 gap-5">
-				{/* <WelcomeBoardFullWidth /> */}
+		<div className={styles.board}>
+			<div className={`${styles.cards} ${styles.top}`}>
+				<div className={styles.heroBackdrop} aria-hidden="true">
+					<Image
+						src={cargoInspection}
+						alt=""
+						fill
+						priority
+						sizes="(min-width: 1200px) 49vw, 100vw"
+						className={styles.artwork}
+					/>
+				</div>
 				<WelcomeBoard />
-				<TopThree />
 				<KpiInfo />
 			</div>
-			<div className="grid grid-cols-12 gap-5">
+			<div className={`${styles.cards} ${styles.middle}`}>
 				<NotesWidget />
 				<TicketsWidget />
 			</div>
-			<div className="grid grid-cols-12 gap-5">
+			<div className={`${styles.cards} ${styles.bottom}`}>
 				<AiWidget />
 				<PersonnelContactList />
 				<NotificationsWidget />

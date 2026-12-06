@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import {
@@ -95,16 +96,20 @@ function NotesWidget() {
 	}, []);
 
 	return (
-		<Card className="relative col-span-full flex h-[32rem] flex-col border-white/80 bg-white/70 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md xl:col-span-4">
+		<Card className="relative flex h-[21.25rem] flex-col px-3">
 			<CardHeader
-				className="h-[5.25rem] shrink-0 border-b"
+				className="shrink-0 p-3"
 				orientation="horizontal"
 			>
-				<CardTitle>دست‌نویس</CardTitle>
+				<CardTitle className="gap-2 font-bold">
+					<Pencil aria-hidden="true" className="size-5 text-orange-500" />
+					دست‌نویس
+				</CardTitle>
 				<CardNav>
 					<Button
 						variant="outline"
-						className="group cursor-pointer"
+						className="group h-9 cursor-pointer bg-white/45"
+						aria-label={isShow ? "مخفی کردن دست‌نویس‌ها" : "نمایش دست‌نویس‌ها"}
 						onClick={() => setIsShow(!isShow)}
 					>
 						{isShow ? <FaEyeSlash /> : <FaEye />}
@@ -116,7 +121,7 @@ function NotesWidget() {
 			</CardHeader>
 			<CardContent
 				className={cn(
-					"grow overflow-y-scroll p-6",
+					"min-h-0 grow overflow-y-auto rounded-xl border border-white/80 bg-white/20 p-3",
 					!isShow &&
 						"pointer-events-none cursor-not-allowed select-none blur-sm",
 				)}
@@ -129,7 +134,7 @@ function NotesWidget() {
 			</CardContent>
 			<CardFooter
 				className={cn(
-					"min-h-32 w-full shrink-0 border-t p-6",
+					"w-full shrink-0 px-0 py-3",
 					!isShow &&
 						"pointer-events-none cursor-not-allowed select-none blur-sm",
 				)}
@@ -275,7 +280,7 @@ function NoteCreateForm({
 					render={({ field }) => (
 						<FormItem>
 							<FormControl>
-								<Input placeholder="عنوان" {...field} />
+								<Input placeholder="عنوان" className="h-8 border-white/80 bg-white/40" {...field} />
 							</FormControl>
 						</FormItem>
 					)}
@@ -287,7 +292,7 @@ function NoteCreateForm({
 					render={({ field }) => (
 						<FormItem>
 							<FormControl>
-								<Textarea placeholder="توضیحات" {...field} />
+								<Textarea placeholder="توضیحات" className="min-h-12 border-white/80 bg-white/40" {...field} />
 							</FormControl>
 						</FormItem>
 					)}
@@ -325,8 +330,8 @@ function NoteCreateForm({
 					/>
 
 					<Button
-						className="w-32 rounded-xl border !shadow-none"
-						variant="default"
+						className="h-8 w-24 rounded-xl border border-orange-200 bg-orange-50 !shadow-none hover:bg-orange-100"
+						variant="outline"
 					>
 						افزودن
 					</Button>
