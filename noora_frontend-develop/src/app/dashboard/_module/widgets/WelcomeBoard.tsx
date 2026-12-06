@@ -11,7 +11,7 @@ const WelcomeBoard = () => {
 
 	return (
 		<div
-			className="col-span-full flex min-h-72 flex-col items-center justify-between gap-y-16 rounded-3xl border border-white/50 border-e-[6px] border-e-saffron bg-white/55 px-32 py-12 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-lg md:flex-row xl:col-span-6 xl:min-h-52"
+			className="col-span-full flex min-h-72 flex-col items-center justify-between gap-y-16 rounded-3xl border border-white/50 border-e-[6px] border-e-saffron bg-white/55 px-8 py-12 sm:px-12 xl:px-16 2xl:px-32 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-lg md:flex-row xl:col-span-6 xl:min-h-52"
 			style={{
 				backgroundImage: `url(${bg.src})`,
 				backgroundPosition: "top right",
