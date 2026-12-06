@@ -11,23 +11,21 @@ import { WelcomeBoard } from "./widgets/WelcomeBoard";
 
 function DashboardClient() {
 	return (
-		<div className="h-full space-y-5 rounded-3xl bg-[#E8EEF4]/px-1 pb-5 pt-1 sm:px-0">
+		<div className="h-full space-y-5 pb-5">
 			{/* Row 1 RTL (right→left): illustration | welcome/clock | performance */}
 			<div className="grid grid-cols-12 gap-5">
 				<HeroVisualCard />
 				<WelcomeBoard />
 				<KpiInfo />
 			</div>
-			{/* Row 2 RTL: tickets (right) | notes (left) */}
 			<div className="grid grid-cols-12 gap-5">
-				<TicketsWidget />
 				<NotesWidget />
+				<TicketsWidget />
 			</div>
-			{/* Row 3 RTL: announcements | contacts | AI CTA */}
 			<div className="grid grid-cols-12 gap-5">
-				<NotificationsWidget />
-				<PersonnelContactList />
 				<AiWidget />
+				<PersonnelContactList />
+				<NotificationsWidget />
 			</div>
 		</div>
 	);

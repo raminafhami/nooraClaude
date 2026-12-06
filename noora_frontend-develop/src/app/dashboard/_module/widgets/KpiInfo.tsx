@@ -22,6 +22,7 @@ import {
 import { getInstancesReport } from "@/felo/instances/services/getInstancesReport";
 import { KpiApi } from "@/kpi/models/Kpi";
 import { getKpi } from "@/kpi/services/getKpi";
+import { getColorForPercentage } from "@/utils/getColorByPercentage";
 
 const KpiInfo = () => {
 	const user = useLoggedInUser();
@@ -89,9 +90,9 @@ const KpiInfo = () => {
 	}, [fetchKpiReport, selectedKpi]);
 
 	return (
-		<Card className="relative col-span-full rounded-2xl border-white/80 bg-white/80 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md lg:col-span-6 2xl:col-span-3">
+		<Card className="relative col-span-full rounded-2xl border-white/80 bg-white/70 shadow-[0_12px_28px_-16px_rgba(10,38,59,0.45)] backdrop-blur-md lg:col-span-6 2xl:col-span-3">
 			<CardHeader orientation="horizontal" className="pb-0">
-				<CardTitle className="text-base font-medium text-darkblue">
+				<CardTitle className="text-base font-light">
 					نمودار شاخص عملکرد
 				</CardTitle>
 				<CardNav className="min-w-36">
@@ -101,7 +102,7 @@ const KpiInfo = () => {
 						}}
 						value={selectedKpi?.id}
 					>
-						<SelectTrigger className="rounded-xl border-gray-200 bg-white">
+						<SelectTrigger>
 							<SelectValue placeholder="انتخاب شاخص" />
 						</SelectTrigger>
 						<SelectContent>
@@ -140,17 +141,17 @@ const KpiChart = ({
 		{
 			name: "Metric",
 			value: percentage,
-			color: "#EF9B20",
+			color: getColorForPercentage(percentage / 100, 0.8),
 		},
-		{ name: "Remaining", value: 100 - percentage, color: "#E8EDF2" },
+		{ name: "Remaining", value: 100 - percentage, color: "#dedede" },
 	];
 
 	const iR = 55;
 	const oR = 100;
 
 	return (
-		<div className="relative flex flex-col items-center justify-center px-6 pb-4">
-			<div className="mt-2 flex w-full justify-end text-xs text-gray-500">
+		<div className="flex flex-col items-center justify-center px-6">
+			<div className="mt-2 flex w-full justify-end">
 				<span>
 					{kpi && (
 						<>
@@ -170,7 +171,7 @@ const KpiChart = ({
 					cy="60%"
 					innerRadius={iR}
 					outerRadius={oR}
-					stroke="none"
+					// stroke="gray"
 				>
 					{data.map((entry, index) => (
 						<Cell key={`cell-${index}`} fill={entry.color} />
@@ -178,12 +179,14 @@ const KpiChart = ({
 				</Pie>
 			</PieChart>
 
-			<div className="pointer-events-none absolute bottom-[4.5rem] flex w-full items-end justify-center gap-16 text-sm text-darkblue">
-				<span>{totalFiles ?? 0}</span>
-				<span className="text-2xl font-bold text-saffron">
-					{percentage.toFixed(0)}%
-				</span>
-				<span>{kpi?.targets[0].value ?? 0}</span>
+			<div className="absolute bottom-16 mr-36 text-[#0A263B]">
+				{totalFiles}
+			</div>
+			<div className="absolute bottom-16 left-[48%] text-[#0A263B]">
+				{percentage.toFixed(0)}%
+			</div>
+			<div className="absolute bottom-16 ml-36 text-[#0A263B]">
+				{kpi?.targets[0].value}
 			</div>
 		</div>
 	);
