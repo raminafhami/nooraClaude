@@ -5,6 +5,11 @@ export interface IStock {
   quantity: number;
   startIndex: number;
   endIndex: number;
+  counter?: number;
+  /** false = quantity-only lot (no serial/counter). Missing/true = serialized. */
+  hasCounter?: boolean;
+  unit?: string;
+  initialQuantity?: number;
 }
 
 @Schema({
@@ -50,6 +55,25 @@ class Stock {
     default: 1,
   })
   counter: number;
+
+  @Prop({
+    type: Boolean,
+    required: false,
+    default: true,
+  })
+  hasCounter?: boolean;
+
+  @Prop({
+    type: String,
+    required: false,
+  })
+  unit?: string;
+
+  @Prop({
+    type: Number,
+    required: false,
+  })
+  initialQuantity?: number;
 }
 @Schema({
   versionKey: false,

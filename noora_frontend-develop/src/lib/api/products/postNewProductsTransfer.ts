@@ -6,6 +6,9 @@ interface PostNewProductsTransferProps {
 	userId?: string;
 	qty: number;
 	description?: string;
+	/** false = deduct from quantity-only lots. Default true. */
+	useCounter?: boolean;
+	unit?: string;
 }
 
 export default async function PostNewProductsTransfer({
@@ -14,19 +17,20 @@ export default async function PostNewProductsTransfer({
 	userId,
 	qty,
 	description,
+	useCounter,
+	unit,
 }: PostNewProductsTransferProps) {
-	let response;
-	let link = `products/${id}/transfer/batch`;
+	const link = `products/${id}/transfer/batch`;
 
-	response = await apiClient.post({
+	return apiClient.post({
 		url: link,
 		body: {
 			branchId,
 			userId,
 			qty,
 			description: description?.trim() || undefined,
+			useCounter,
+			unit: unit?.trim() || undefined,
 		},
 	});
-
-	return response;
 }

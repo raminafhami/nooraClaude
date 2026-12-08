@@ -38,27 +38,84 @@ export class ProductController {
     private readonly queueService: QueueService,
   ) {}
 
+  private stockUsesCounter(stock: {
+    hasCounter?: boolean;
+  }): boolean {
+    return stock?.hasCounter !== false;
+  }
+
+  private buildQuantityStockLot(quantity: number, unit?: string) {
+    return {
+      quantity,
+      startIndex: 0,
+      endIndex: 0,
+      counter: 0,
+      hasCounter: false,
+      initialQuantity: quantity,
+      unit: unit?.trim() || undefined,
+    };
+  }
+
+  private buildCounterStockLot(startIndex: number, endIndex: number) {
+    const quantity = endIndex - startIndex + 1;
+    return {
+      startIndex,
+      endIndex,
+      quantity,
+      counter: startIndex,
+      hasCounter: true,
+      initialQuantity: quantity,
+    };
+  }
+
   @CheckPermissions({
     action: PermissionAction.CREATE,
     subject: Subjects.PRODUCT,
   })
   @Post()
   async create(@Body() createProductDto: CreateProductDto) {
-    if (createProductDto.startIndex > createProductDto.endIndex) {
+    const useCounter = createProductDto.useCounter !== false;
+
+    if (!useCounter) {
+      const qty = createProductDto.quantity;
+      if (qty == null || qty < 1) {
+        throw new BadRequestException('quantity is required');
+      }
+      return this.productService.create({
+        name: createProductDto.name,
+        categoryId: createProductDto.categoryId,
+        alertThreshold: createProductDto.alertThreshold,
+        stock: [
+          this.buildQuantityStockLot(qty, createProductDto.unit),
+        ],
+      });
+    }
+
+    let startIndex = createProductDto.startIndex;
+    let endIndex = createProductDto.endIndex;
+    if (
+      startIndex != null &&
+      endIndex == null &&
+      createProductDto.quantity != null
+    ) {
+      endIndex = startIndex + createProductDto.quantity - 1;
+    }
+
+    if (startIndex == null || endIndex == null) {
+      throw new BadRequestException(
+        'startIndex and endIndex (or quantity) are required',
+      );
+    }
+    if (startIndex > endIndex) {
       throw new BadRequestException('startIndex must lower than endIndex');
     }
-    const product = await this.productService.create({
-      ...createProductDto,
-      stock: [
-        {
-          startIndex: createProductDto.startIndex,
-          endIndex: createProductDto.endIndex,
-          quantity: createProductDto.endIndex - createProductDto.startIndex + 1,
-          counter: createProductDto.startIndex,
-        },
-      ],
+
+    return this.productService.create({
+      name: createProductDto.name,
+      categoryId: createProductDto.categoryId,
+      alertThreshold: createProductDto.alertThreshold,
+      stock: [this.buildCounterStockLot(startIndex, endIndex)],
     });
-    return product;
   }
 
   @CheckPermissions({
@@ -158,25 +215,53 @@ export class ProductController {
     if (!product) {
       throw new NotFoundException('product not exist');
     }
+
+    const useCounter = addStockItemDto.useCounter !== false;
+
+    if (!useCounter) {
+      const qty = addStockItemDto.quantity;
+      if (qty == null || qty < 1) {
+        throw new BadRequestException('quantity is required');
+      }
+      return this.productService.findByIdAndUpdate(id, {
+        $push: {
+          stock: this.buildQuantityStockLot(qty, addStockItemDto.unit),
+        },
+      });
+    }
+
+    let startIndex = addStockItemDto.startIndex;
+    let endIndex = addStockItemDto.endIndex;
+
+    if (
+      startIndex != null &&
+      endIndex == null &&
+      addStockItemDto.quantity != null
+    ) {
+      endIndex = startIndex + addStockItemDto.quantity - 1;
+    }
+
+    if (startIndex == null || endIndex == null) {
+      throw new BadRequestException(
+        'startIndex and endIndex (or quantity) are required',
+      );
+    }
+
     const checkArr = product.stock.filter(
       (item) =>
-        addStockItemDto.startIndex > item.endIndex ||
-        addStockItemDto.endIndex < item.startIndex,
+        !this.stockUsesCounter(item) ||
+        startIndex > item.endIndex ||
+        endIndex < item.startIndex,
     );
     if (
       checkArr.length != product.stock.length ||
-      addStockItemDto.startIndex > addStockItemDto.endIndex
+      startIndex > endIndex
     ) {
       throw new BadRequestException('you cant add this item.');
     }
     const newProduct = await this.productService.findByIdAndUpdate(id, {
       $push: {
-        stock: {
-          startIndex: addStockItemDto.startIndex,
-          endIndex: addStockItemDto.endIndex,
-          quantity: addStockItemDto.endIndex - addStockItemDto.startIndex + 1,
-          counter: addStockItemDto.startIndex,
-        },
+        stock: this.buildCounterStockLot(startIndex, endIndex),
       },
     });
 
@@ -221,17 +306,25 @@ export class ProductController {
     if (!stockItem) {
       throw new NotFoundException('product stock item not exist');
     }
-    const history = await this.productHistoryService.findOne(
-      {
-        productId: id,
-        from: { $gte: stockItem.startIndex },
-        to: { $lte: stockItem.endIndex },
-      },
-      { _id: 1 },
-    );
 
-    if (history) {
-      throw new BadRequestException('can not delete this product stock item');
+    if (!this.stockUsesCounter(stockItem)) {
+      const initialQty = stockItem.initialQuantity ?? stockItem.quantity ?? 0;
+      if (stockItem.quantity !== initialQty) {
+        throw new BadRequestException('can not delete this product stock item');
+      }
+    } else {
+      const history = await this.productHistoryService.findOne(
+        {
+          productId: id,
+          from: { $gte: stockItem.startIndex },
+          to: { $lte: stockItem.endIndex },
+        },
+        { _id: 1 },
+      );
+
+      if (history) {
+        throw new BadRequestException('can not delete this product stock item');
+      }
     }
     await this.productService.updateById(id, {
       $pull: { stock: { _id: stockId } },
@@ -251,6 +344,27 @@ export class ProductController {
     if (!createProductTransferDto.branchId && !createProductTransferDto.userId) {
       throw new BadRequestException('branchId or userId is required');
     }
+
+    const existing = await this.productService.findById(id);
+    if (!existing) {
+      throw new NotFoundException('product not exist');
+    }
+    const stockItemBefore = existing.stock.find(
+      (item) => item['id'] == createProductTransferDto.stockId,
+    );
+    if (!stockItemBefore) {
+      throw new NotFoundException('product not exist or out of quantity');
+    }
+
+    const useCounter = createProductTransferDto.useCounter !== false;
+    if (this.stockUsesCounter(stockItemBefore) !== useCounter) {
+      throw new BadRequestException(
+        useCounter
+          ? 'selected stock lot does not use counter'
+          : 'selected stock lot requires counter',
+      );
+    }
+
     const product = await this.productService.findOneAndUpdate(
       {
         _id: id,
@@ -258,10 +372,14 @@ export class ProductController {
         'stock.quantity': { $gte: createProductTransferDto.qty },
       },
       {
-        $inc: {
-          'stock.$.quantity': -createProductTransferDto.qty,
-          'stock.$.counter': createProductTransferDto.qty,
-        },
+        $inc: useCounter
+          ? {
+              'stock.$.quantity': -createProductTransferDto.qty,
+              'stock.$.counter': createProductTransferDto.qty,
+            }
+          : {
+              'stock.$.quantity': -createProductTransferDto.qty,
+            },
       },
     );
 
@@ -271,12 +389,30 @@ export class ProductController {
     const stockItem = product.stock.find(
       (item) => item['id'] == createProductTransferDto.stockId,
     );
-    const from = stockItem.counter - createProductTransferDto.qty;
-    const to = stockItem.counter - 1;
-    const unUsedCodes = Array.from(
-      { length: createProductTransferDto.qty },
-      (_, i) => i + from,
-    );
+
+    let from: number;
+    let to: number;
+    let unUsedCodes: number[];
+    if (useCounter) {
+      from = stockItem.counter - createProductTransferDto.qty;
+      to = stockItem.counter - 1;
+      unUsedCodes = Array.from(
+        { length: createProductTransferDto.qty },
+        (_, i) => i + from,
+      );
+    } else {
+      from = 0;
+      to = 0;
+      unUsedCodes = [];
+    }
+
+    const unitLabel =
+      createProductTransferDto.unit?.trim() || stockItem.unit?.trim();
+    const description = [createProductTransferDto.description, unitLabel]
+      .map((part) => part?.trim())
+      .filter(Boolean)
+      .join(' · ');
+
     const history = await this.productHistoryService.create({
       productId: id,
       branchId: createProductTransferDto.branchId ?? null,
@@ -286,7 +422,7 @@ export class ProductController {
       unUsedCodes,
       createdBy: user.id,
       quantity: createProductTransferDto.qty,
-      description: createProductTransferDto.description,
+      description: description || undefined,
     });
 
     let targetStock: number =
@@ -317,10 +453,15 @@ export class ProductController {
       throw new BadRequestException('branchId or userId is required');
     }
     const product = await this.productService.findById(id);
+    const useCounter = createProductTransferDto.useCounter !== false;
     let remainingQuantity = createProductTransferDto.qty;
     const updateStock = [];
     product?.stock.forEach((s) => {
-      if (remainingQuantity != 0 && s.quantity != 0) {
+      if (
+        remainingQuantity != 0 &&
+        s.quantity != 0 &&
+        this.stockUsesCounter(s) === useCounter
+      ) {
         if (s.quantity >= remainingQuantity) {
           updateStock.push({
             stockId: s['id'],
@@ -340,6 +481,9 @@ export class ProductController {
       throw new NotFoundException('product not exist or out of quantity');
     }
 
+    const unitLabel = createProductTransferDto.unit?.trim();
+    const baseDescription = createProductTransferDto.description?.trim();
+
     const histories = await Promise.all(
       updateStock.map(async (sItem) => {
         const product = await this.productService.findOneAndUpdate(
@@ -348,21 +492,38 @@ export class ProductController {
             'stock._id': sItem.stockId,
           },
           {
-            $inc: {
-              'stock.$.quantity': -sItem.transferQuantity,
-              'stock.$.counter': sItem.transferQuantity,
-            },
+            $inc: useCounter
+              ? {
+                  'stock.$.quantity': -sItem.transferQuantity,
+                  'stock.$.counter': sItem.transferQuantity,
+                }
+              : {
+                  'stock.$.quantity': -sItem.transferQuantity,
+                },
           },
         );
         const stockItem = product.stock.find(
           (item) => item['id'] == sItem.stockId,
         );
-        const from = stockItem.counter - sItem.transferQuantity;
-        const to = stockItem.counter - 1;
-        const unUsedCodes = Array.from(
-          { length: sItem.transferQuantity },
-          (_, i) => i + from,
-        );
+        let from: number;
+        let to: number;
+        let unUsedCodes: number[];
+        if (useCounter) {
+          from = stockItem.counter - sItem.transferQuantity;
+          to = stockItem.counter - 1;
+          unUsedCodes = Array.from(
+            { length: sItem.transferQuantity },
+            (_, i) => i + from,
+          );
+        } else {
+          from = 0;
+          to = 0;
+          unUsedCodes = [];
+        }
+        const lotUnit = unitLabel || stockItem.unit?.trim();
+        const description = [baseDescription, lotUnit]
+          .filter(Boolean)
+          .join(' · ');
         const history = await this.productHistoryService.create({
           productId: id,
           branchId: createProductTransferDto.branchId ?? null,
@@ -371,7 +532,7 @@ export class ProductController {
           to,
           unUsedCodes,
           quantity: sItem.transferQuantity,
-          description: createProductTransferDto.description,
+          description: description || undefined,
           createdBy: user.id,
         });
         return history;

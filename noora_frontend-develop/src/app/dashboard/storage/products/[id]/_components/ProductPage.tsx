@@ -170,45 +170,58 @@ export function ProductPage({ product, loading, getData }: ProductPageProps) {
 									<Table.Cell as="th">تا شماره</Table.Cell>
 									<Table.Cell as="th">مقدار باقی‌مانده</Table.Cell>
 									<Table.Cell as="th">قابل استفاده از</Table.Cell>
+									<Table.Cell as="th">واحد</Table.Cell>
 								</Table.Row>
 							</Table.Head>
 							<Table.Body>
 								{product?.stock?.length ? (
-									product?.stock.map((pr: any, index: number) => (
-										<Table.Row key={pr.id}>
-											<Table.Cell>{index + 1}</Table.Cell>
-											<Table.Cell>
-												<span className={numberBadgeClass}>
-													{pr?.startIndex?.toLocaleString() ?? "-"}
-												</span>
-											</Table.Cell>
-											<Table.Cell>
-												<span className={numberBadgeClass}>
-													{pr?.endIndex?.toLocaleString() ?? "-"}
-												</span>
-											</Table.Cell>
-											<Table.Cell>
-												<span>
-													{pr?.quantity ? pr?.quantity?.toLocaleString() : "-"}
-												</span>
-											</Table.Cell>
-											<Table.Cell>
-												<span>
-													{pr?.endIndex && pr?.quantity
-														? (
-																pr?.endIndex -
-																pr?.quantity +
-																1
-															)?.toLocaleString()
-														: "-"}
-												</span>
-											</Table.Cell>
-										</Table.Row>
-									))
+									product?.stock.map((pr: any, index: number) => {
+										const withCounter = pr?.hasCounter !== false;
+										return (
+											<Table.Row key={pr.id}>
+												<Table.Cell>{index + 1}</Table.Cell>
+												<Table.Cell>
+													<span className={numberBadgeClass}>
+														{withCounter
+															? (pr?.startIndex?.toLocaleString() ?? "-")
+															: "—"}
+													</span>
+												</Table.Cell>
+												<Table.Cell>
+													<span className={numberBadgeClass}>
+														{withCounter
+															? (pr?.endIndex?.toLocaleString() ?? "-")
+															: "—"}
+													</span>
+												</Table.Cell>
+												<Table.Cell>
+													<span>
+														{pr?.quantity
+															? pr?.quantity?.toLocaleString()
+															: "-"}
+													</span>
+												</Table.Cell>
+												<Table.Cell>
+													<span>
+														{withCounter && pr?.endIndex && pr?.quantity
+															? (
+																	pr?.endIndex -
+																	pr?.quantity +
+																	1
+																)?.toLocaleString()
+															: "—"}
+													</span>
+												</Table.Cell>
+												<Table.Cell>
+													<span>{pr?.unit || (withCounter ? "شمارنده" : "—")}</span>
+												</Table.Cell>
+											</Table.Row>
+										);
+									})
 								) : (
 									<Table.Row>
 										<Table.Cell
-											colSpan={5}
+											colSpan={6}
 											className="py-7 text-center text-slate-600"
 										>
 											{loading

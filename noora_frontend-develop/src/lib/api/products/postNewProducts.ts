@@ -3,31 +3,45 @@ import apiClient from "../client";
 interface PostNewProductsProps {
 	name: string;
 	categoryId: string;
-	endIndex: number;
-	startIndex: number;
 	alertThreshold?: number;
+	/** false = quantity-only initial stock. Default true. */
+	useCounter?: boolean;
+	startIndex?: number;
+	endIndex?: number;
+	quantity?: number;
+	unit?: string;
 }
 
 export default async function PostNewProducts({
 	name,
 	categoryId,
+	alertThreshold,
+	useCounter,
 	endIndex,
 	startIndex,
-	alertThreshold,
+	quantity,
+	unit,
 }: PostNewProductsProps) {
-	let response;
-	let link = `products/`;
+	const link = `products/`;
+	const body: Record<string, unknown> = {
+		name,
+		categoryId,
+		alertThreshold: alertThreshold || 0,
+	};
 
-	response = await apiClient.post({
+	if (useCounter === false) {
+		body.useCounter = false;
+		body.quantity = quantity;
+		if (unit?.trim()) body.unit = unit.trim();
+	} else {
+		if (useCounter === true) body.useCounter = true;
+		if (startIndex != null) body.startIndex = startIndex;
+		if (endIndex != null) body.endIndex = endIndex;
+		if (quantity != null) body.quantity = quantity;
+	}
+
+	return apiClient.post({
 		url: link,
-		body: {
-			name,
-			categoryId,
-			endIndex,
-			startIndex,
-			alertThreshold: alertThreshold || 0,
-		},
+		body,
 	});
-
-	return response;
 }

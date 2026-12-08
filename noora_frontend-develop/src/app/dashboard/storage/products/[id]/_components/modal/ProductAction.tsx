@@ -36,6 +36,8 @@ type Manager = {
 	jobs: any[];
 };
 
+type CounterChoice = "with" | "without" | undefined;
+
 type FormAttribuiteProps = {
 	branchId: {
 		id: string;
@@ -45,11 +47,12 @@ type FormAttribuiteProps = {
 		manager: Manager;
 	};
 	startIndex: number;
-	endIndex: number;
 	mode: string;
 	productId: string;
 	quantity: number;
 	description: string;
+	unit: string;
+	counterChoice: CounterChoice;
 };
 
 export default function ProductAction({
@@ -62,23 +65,39 @@ export default function ProductAction({
 	const [loading, setLoading] = useState<boolean>(false);
 	const [formAttribute, setFormAttribute] = useState<FormAttribuiteProps>();
 
+	const useCounter = formAttribute?.counterChoice === "with";
+	const withoutCounter = formAttribute?.counterChoice === "without";
+
 	async function productAction() {
 		setLoading(true);
 		try {
-			if (!formAttribute?.mode) {
+			if (!formAttribute?.mode || formAttribute.mode === "undefined") {
 				toast.warning("لطفا حالت تغییر را مشخص کنید!");
+			} else if (!formAttribute?.counterChoice) {
+				toast.warning("لطفا با شمارنده یا بدون شمارنده را انتخاب کنید!");
 			} else if (!formAttribute?.productId) {
 				toast.warning("لطفا نام محصول را وارد کنید!");
-			} else if (formAttribute?.mode === "-" && !formAttribute?.branchId) {
-				toast.warning("لطفا نام شعبه را وارد کنید!");
 			} else if (
-				formAttribute?.mode === "-" &&
-				(!formAttribute?.quantity || formAttribute?.quantity == 0)
+				!formAttribute?.quantity ||
+				formAttribute.quantity <= 0
 			) {
 				toast.warning("لطفا مقدار را وارد کنید!");
+			} else if (
+				useCounter &&
+				formAttribute.mode === "+" &&
+				(!formAttribute?.startIndex || formAttribute.startIndex <= 0)
+			) {
+				toast.warning("لطفا شماره شروع را وارد کنید!");
+			} else if (
+				withoutCounter &&
+				!formAttribute?.unit?.trim()
+			) {
+				toast.warning("لطفا واحد را وارد کنید!");
+			} else if (formAttribute?.mode === "-" && !formAttribute?.branchId) {
+				toast.warning("لطفا نام شعبه را وارد کنید!");
 			} else {
 				if (formAttribute?.mode === "-") {
-					let response = await PostNewProductsTransfer({
+					const response = await PostNewProductsTransfer({
 						branchId:
 							formAttribute?.branchId.type === "personnel"
 								? undefined
@@ -90,6 +109,8 @@ export default function ProductAction({
 						id: formAttribute?.productId,
 						qty: +formAttribute?.quantity,
 						description: formAttribute.description,
+						useCounter: useCounter,
+						unit: withoutCounter ? formAttribute.unit : undefined,
 					});
 					if (response) {
 						setTimeout(() => {
@@ -100,14 +121,24 @@ export default function ProductAction({
 						}, 300);
 					}
 				} else if (formAttribute?.mode === "+") {
-					let response = await PutProductsQuantity({
-						id: formAttribute?.productId,
-						endIndex: formAttribute?.endIndex,
-						startIndex: formAttribute?.startIndex,
-					});
+					const response = await PutProductsQuantity(
+						useCounter
+							? {
+									id: formAttribute.productId,
+									startIndex: formAttribute.startIndex,
+									quantity: +formAttribute.quantity,
+									useCounter: true,
+								}
+							: {
+									id: formAttribute.productId,
+									quantity: +formAttribute.quantity,
+									useCounter: false,
+									unit: formAttribute.unit,
+								},
+					);
 					if (response) {
 						setTimeout(() => {
-							toast.success("با موفقیت انتقال یافت!");
+							toast.success("با موفقیت ثبت شد!");
 							getCardData();
 							setLoading(false);
 							setShow(false);
@@ -116,7 +147,7 @@ export default function ProductAction({
 				}
 			}
 		} catch (error: any) {
-			error.response.data.message === "product not exist or out of quantity"
+			error?.response?.data?.message === "product not exist or out of quantity"
 				? toast.error("موجودی کافی نیست!")
 				: toast.error("خطایی رخ داد!");
 			setLoading(false);
@@ -137,7 +168,12 @@ export default function ProductAction({
 				mode: mode,
 			}));
 		}
-	}, [data]);
+	}, [data, mode]);
+
+	const inputClass =
+		"group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0";
+	const selectClass =
+		"group relative mx-[1rem] mb-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[2rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0";
 
 	return (
 		<>
@@ -155,11 +191,12 @@ export default function ProductAction({
 												setFormAttribute((prev: any) => ({
 													...prev,
 													mode: event.target.value,
+													counterChoice: undefined,
 												}))
 											}
 											defaultValue={"undefined"}
 											value={formAttribute?.mode}
-											className={`group relative mx-[1rem] mb-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[2rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0`}
+											className={selectClass}
 										>
 											<option value={"undefined"} selected disabled>
 												انتخاب
@@ -171,10 +208,38 @@ export default function ProductAction({
 										</select>
 									</div>
 
-									{formAttribute?.mode === "-" && (
+									{(formAttribute?.mode === "+" ||
+										formAttribute?.mode === "-") && (
+										<>
+											<label className="mx-[1.5rem] mt-[.5rem] select-none">
+												با شمارنده یا بدون شمارنده؟
+											</label>
+											<select
+												onChange={(event) =>
+													setFormAttribute((prev: any) => ({
+														...prev,
+														counterChoice: event.target.value as CounterChoice,
+													}))
+												}
+												value={formAttribute?.counterChoice || ""}
+												className={selectClass}
+											>
+												<option value="" disabled>
+													انتخاب کنید
+												</option>
+												<option value="with">با شمارنده</option>
+												<option value="without">بدون شمارنده</option>
+											</select>
+										</>
+									)}
+
+									{formAttribute?.counterChoice && (
 										<>
 											<label className="mx-[1.5rem] mt-[.5rem] select-none">
 												تعداد
+												{withoutCounter && formAttribute?.unit
+													? ` (${formAttribute.unit})`
+													: ""}
 											</label>
 											<input
 												onChange={(event) =>
@@ -187,75 +252,88 @@ export default function ProductAction({
 													}))
 												}
 												value={
-													formAttribute?.quantity &&
-													addCommas(+formAttribute?.quantity?.toLocaleString())
+													formAttribute?.quantity
+														? addCommas(
+																+formAttribute.quantity.toLocaleString(),
+															)
+														: ""
 												}
-												className={`group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0`}
+												className={inputClass}
 												placeholder={"تعداد"}
 											/>
 
-											<label className="mx-[1.5rem] mt-[.5rem] select-none">
-												استفاده کننده
-											</label>
-											<FindBranch
-												key={"branchName"}
-												setBranch={(value) =>
-													setFormAttribute((prev: any) => ({
-														...prev,
-														branchId: value,
-													}))
-												}
-												branch={formAttribute?.branchId}
-											/>
+											{useCounter && formAttribute?.mode === "+" && (
+												<>
+													<label className="mx-[1.5rem] mt-[.5rem] select-none">
+														شروع از شماره
+													</label>
+													<input
+														onChange={(event) =>
+															setFormAttribute((prev: any) => ({
+																...prev,
+																startIndex:
+																	+event.target.value > 0
+																		? +event.target.value
+																		: 1,
+															}))
+														}
+														value={formAttribute?.startIndex || ""}
+														className={inputClass}
+														placeholder={"عدد"}
+													/>
+												</>
+											)}
 
-											<label className="mx-[1.5rem] mt-[.5rem] select-none">
-												توضیحات
-											</label>
-											<textarea
-												className={`group relative mx-[1rem] mb-[1rem] mt-[1rem] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0`}
-												value={formAttribute?.description || ""}
-												onChange={(event) =>
-													setFormAttribute((prev: any) => ({
-														...prev,
-														description: event.target.value,
-													}))
-												}
-											/>
-										</>
-									)}
+											{withoutCounter && (
+												<>
+													<label className="mx-[1.5rem] mt-[.5rem] select-none">
+														واحد
+													</label>
+													<input
+														onChange={(event) =>
+															setFormAttribute((prev: any) => ({
+																...prev,
+																unit: event.target.value,
+															}))
+														}
+														value={formAttribute?.unit || ""}
+														className={inputClass}
+														placeholder={"مثلاً عدد، کیلو، متر"}
+													/>
+												</>
+											)}
 
-									{formAttribute?.mode === "+" && (
-										<>
-											<label className="mx-[1.5rem] mt-[.5rem] select-none">
-												شروع از
-											</label>
-											<input
-												onChange={(event) =>
-													setFormAttribute((prev: any) => ({
-														...prev,
-														startIndex:
-															+event.target.value > 0 ? +event.target.value : 1,
-													}))
-												}
-												value={formAttribute?.startIndex}
-												className={`group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0`}
-												placeholder={"عدد"}
-											/>
-											<label className="mx-[1.5rem] mt-[.5rem] select-none">
-												تا
-											</label>
-											<input
-												onChange={(event) =>
-													setFormAttribute((prev: any) => ({
-														...prev,
-														endIndex:
-															+event.target.value > 0 ? +event.target.value : 1,
-													}))
-												}
-												value={formAttribute?.endIndex}
-												className={`group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0`}
-												placeholder={"عدد"}
-											/>
+											{formAttribute?.mode === "-" && (
+												<>
+													<label className="mx-[1.5rem] mt-[.5rem] select-none">
+														استفاده کننده
+													</label>
+													<FindBranch
+														key={"branchName"}
+														setBranch={(value) =>
+															setFormAttribute((prev: any) => ({
+																...prev,
+																branchId: value,
+															}))
+														}
+														branch={formAttribute?.branchId}
+													/>
+
+													<label className="mx-[1.5rem] mt-[.5rem] select-none">
+														توضیحات
+													</label>
+													<textarea
+														className="group relative mx-[1rem] mb-[1rem] mt-[1rem] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0"
+														value={formAttribute?.description || ""}
+														onChange={(event) =>
+															setFormAttribute((prev: any) => ({
+																...prev,
+																description: event.target.value,
+															}))
+														}
+													/>
+												</>
+											)}
 										</>
 									)}
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import GetAllProductById from "@/api/products/getAllProductById";
@@ -17,16 +17,23 @@ interface AddNewProductProps {
 	isEdit?: any;
 }
 
+type CounterChoice = "with" | "without" | undefined;
+
 interface FormAttribuiteProps {
 	name?: string;
 	categoryId?: string;
 	endIndex?: number;
 	startIndex?: number;
-	firstCount?: string;
-	SecondCount?: string;
 	alertThreshold?: number;
-	quCount?: number | undefined;
+	counterChoice?: CounterChoice;
+	quantity?: number;
+	unit?: string;
 }
+
+const fieldClass =
+	"group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0";
+const selectClass =
+	"group relative mx-[1rem] mb-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[2rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0";
 
 export default function AddNewProduct({
 	isShow,
@@ -34,62 +41,105 @@ export default function AddNewProduct({
 	getData,
 	isEdit,
 }: AddNewProductProps) {
-	const { setTableData, getTableData } = useTableStore();
+	const { setTableData } = useTableStore();
 
 	const [loading, setLoading] = useState<boolean>(false);
 	const [category, setCategories] = useState<any>();
 	const [product, setProduct] = useState<any>();
 	const [formAttribuite, setFormAttribuite] = useState<FormAttribuiteProps>();
 
+	const useCounter = formAttribuite?.counterChoice === "with";
+	const withoutCounter = formAttribuite?.counterChoice === "without";
+
 	async function sendProducts() {
 		setLoading(true);
 		try {
 			if (!formAttribuite?.name) {
 				return handleInvalidForm("نام را وارد کنید!");
-			} else if (!formAttribuite?.categoryId) {
+			}
+			if (!formAttribuite?.categoryId || formAttribuite.categoryId === "undefined") {
 				return handleInvalidForm("دسته بندی را وارد کنید!");
+			}
+
+			if (isEdit) {
+				const res = await PutNewProducts({
+					name: formAttribuite?.name,
+					categoryId: formAttribuite?.categoryId,
+					id: isEdit,
+					alertThreshold: formAttribuite?.alertThreshold,
+				});
+				if (res) {
+					toast.success("با موفقیت ویرایش شد!");
+					setTimeout(() => {
+						setTableData({
+							tableName: "StorageTable",
+							page: 0,
+							size: 20,
+						});
+						getData();
+						setLoading(false);
+						setShow(false);
+					}, 300);
+				}
 			} else {
-				if (isEdit) {
-					const res = await PutNewProducts({
-						name: formAttribuite?.name,
-						categoryId: formAttribuite?.categoryId,
-						id: isEdit,
-						alertThreshold: formAttribuite?.alertThreshold,
-					});
-					if (res) {
-						toast.success("با موفقیت ویرایش شد!");
-						setTimeout(() => {
-							setTableData({
-								tableName: "StorageTable",
-								page: 0,
-								size: 20,
-							});
-							getData();
-							setLoading(false);
-							setShow(false);
-						}, 300);
+				if (!formAttribuite?.counterChoice) {
+					return handleInvalidForm(
+						"با شمارنده یا بدون شمارنده را انتخاب کنید!",
+					);
+				}
+				if (useCounter) {
+					if (
+						formAttribuite?.startIndex == null ||
+						formAttribuite.startIndex < 0
+					) {
+						return handleInvalidForm("شماره شروع را وارد کنید!");
+					}
+					if (
+						formAttribuite?.endIndex == null ||
+						formAttribuite.endIndex < formAttribuite.startIndex
+					) {
+						return handleInvalidForm("شماره پایان را درست وارد کنید!");
 					}
 				} else {
-					const res = await PostNewProducts({
-						name: formAttribuite?.name,
-						categoryId: formAttribuite?.categoryId,
-						endIndex: formAttribuite?.endIndex as number,
-						startIndex: formAttribuite?.startIndex as number,
-						alertThreshold: formAttribuite?.alertThreshold,
-					});
-					if (res) {
-						toast.success("با موفقیت ثبت شد!");
-						setTimeout(() => {
-							setTableData({
-								tableName: "StorageTable",
-								page: 0,
-								size: 20,
-							});
-							getData();
-							setLoading(false);
-							setShow(false);
-						}, 300);
+					if (!formAttribuite?.quantity || formAttribuite.quantity <= 0) {
+						return handleInvalidForm("تعداد را وارد کنید!");
 					}
+					if (!formAttribuite?.unit?.trim()) {
+						return handleInvalidForm("واحد را وارد کنید!");
+					}
+				}
+
+				const res = await PostNewProducts(
+					useCounter
+						? {
+								name: formAttribuite.name,
+								categoryId: formAttribuite.categoryId,
+								alertThreshold: formAttribuite.alertThreshold,
+								useCounter: true,
+								startIndex: formAttribuite.startIndex,
+								endIndex: formAttribuite.endIndex,
+							}
+						: {
+								name: formAttribuite.name,
+								categoryId: formAttribuite.categoryId,
+								alertThreshold: formAttribuite.alertThreshold,
+								useCounter: false,
+								quantity: formAttribuite.quantity,
+								unit: formAttribuite.unit,
+							},
+				);
+				if (res) {
+					toast.success("با موفقیت ثبت شد!");
+					setTimeout(() => {
+						setTableData({
+							tableName: "StorageTable",
+							page: 0,
+							size: 20,
+						});
+						getData();
+						setLoading(false);
+						setShow(false);
+					}, 300);
 				}
 			}
 		} catch (e) {
@@ -150,7 +200,6 @@ export default function AddNewProduct({
 				categoryId: product.category?.id,
 				startIndex: product.startIndex,
 				endIndex: product.endIndex,
-				quantity: product.quantity,
 				alertThreshold: product.alertThreshold || undefined,
 			}));
 		}
@@ -184,7 +233,7 @@ export default function AddNewProduct({
 													}))
 												}
 												onKeyDown={() => null}
-												className={`group relative mx-[1rem] mb-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[2rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0`}
+												className={selectClass}
 												defaultValue={
 													formAttribuite?.categoryId
 														? formAttribuite?.categoryId
@@ -225,52 +274,107 @@ export default function AddNewProduct({
 												}))
 											}
 											value={formAttribuite?.name}
-											className={`group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0`}
+											className={fieldClass}
 											placeholder={"نام"}
 										/>
 
 										{!isEdit && (
 											<>
 												<label className="mx-[1.5rem] mt-[.5rem] select-none">
-													شروع از
+													با شمارنده یا بدون شمارنده؟
 												</label>
-												<input
-													disabled={isEdit}
+												<select
 													onChange={(event) =>
 														setFormAttribuite((prev) => ({
 															...prev,
-															startIndex: +event.target.value?.replace(
-																/[^\d.-]+/g,
-																"",
-															),
+															counterChoice: event.target
+																.value as CounterChoice,
 														}))
 													}
-													value={formAttribuite?.startIndex}
-													className={`${
-														isEdit && "text-gray-400"
-													} group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0`}
-													placeholder={"شمارنده"}
-												/>
-												<label className="mx-[1.5rem] mt-[.5rem] select-none">
-													تا
-												</label>
-												<input
-													disabled={isEdit}
-													onChange={(event) =>
-														setFormAttribuite((prev) => ({
-															...prev,
-															endIndex: +event.target.value?.replace(
-																/[^\d.-]+/g,
-																"",
-															),
-														}))
-													}
-													value={formAttribuite?.endIndex}
-													className={`${
-														isEdit && "text-gray-400"
-													} group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0`}
-													placeholder={"شمارنده"}
-												/>
+													value={formAttribuite?.counterChoice || ""}
+													className={selectClass}
+												>
+													<option value="" disabled>
+														انتخاب کنید
+													</option>
+													<option value="with">با شمارنده</option>
+													<option value="without">بدون شمارنده</option>
+												</select>
+
+												{useCounter && (
+													<>
+														<label className="mx-[1.5rem] mt-[.5rem] select-none">
+															شروع از
+														</label>
+														<input
+															onChange={(event) =>
+																setFormAttribuite((prev) => ({
+																	...prev,
+																	startIndex: +event.target.value?.replace(
+																		/[^\d.-]+/g,
+																		"",
+																	),
+																}))
+															}
+															value={formAttribuite?.startIndex}
+															className={fieldClass}
+															placeholder={"شمارنده"}
+														/>
+														<label className="mx-[1.5rem] mt-[.5rem] select-none">
+															تا
+														</label>
+														<input
+															onChange={(event) =>
+																setFormAttribuite((prev) => ({
+																	...prev,
+																	endIndex: +event.target.value?.replace(
+																		/[^\d.-]+/g,
+																		"",
+																	),
+																}))
+															}
+															value={formAttribuite?.endIndex}
+															className={fieldClass}
+															placeholder={"شمارنده"}
+														/>
+													</>
+												)}
+
+												{withoutCounter && (
+													<>
+														<label className="mx-[1.5rem] mt-[.5rem] select-none">
+															تعداد
+														</label>
+														<input
+															onChange={(event) =>
+																setFormAttribuite((prev) => ({
+																	...prev,
+																	quantity: +event.target.value?.replace(
+																		/[^\d.-]+/g,
+																		"",
+																	),
+																}))
+															}
+															value={formAttribuite?.quantity || ""}
+															className={fieldClass}
+															placeholder={"تعداد"}
+														/>
+														<label className="mx-[1.5rem] mt-[.5rem] select-none">
+															واحد
+														</label>
+														<input
+															onChange={(event) =>
+																setFormAttribuite((prev) => ({
+																	...prev,
+																	unit: event.target.value,
+																}))
+															}
+															value={formAttribuite?.unit || ""}
+															className={fieldClass}
+															placeholder={"مثلاً عدد، کیلو، متر"}
+														/>
+													</>
+												)}
 											</>
 										)}
 										<label className="mx-[1.5rem] mt-[.5rem] select-none">
@@ -294,89 +398,6 @@ export default function AddNewProduct({
 											)}
 										</Button>
 									</div>
-
-									{/* {!isEdit && (
-                    <div className="flex flex-col p-1 mb-[1rem] bg-gray-100 border-x-4 border-gray-200 rounded-xl col-span-9 col-start-1 mr-[1rem]">
-                      <label className=" mt-[.5rem] mx-[1.5rem] select-none">
-                        از شماره
-                      </label>
-                      <input
-                        onChange={(event) =>
-                          setFormAttribuite((prev) => ({
-                            ...prev,
-                            firstCount: event.target.value,
-                          }))
-                        }
-                        value={
-                          formAttribuite?.firstCount &&
-                          formAttribuite?.firstCount
-                        }
-                        className={` mx-[1rem] w-[300px] text-[.9rem] mb-[1rem] mt-[1rem] pl-[2.8rem] pr-[.5rem] border-white border-2 bg-white rounded-2xl group relative text-ellipsis focus:border-blue-500 placeholder-gray-400 focus:text-black py-2 px-2 rounded focus:outline-0`}
-                        placeholder={"مقدار"}
-                      />
-                      <label className=" mt-[.5rem] mx-[1.5rem] select-none">
-                        تا شماره
-                      </label>
-                      <input
-                        onChange={(event) =>
-                          setFormAttribuite((prev) => ({
-                            ...prev,
-                            SecondCount: event.target.value,
-                          }))
-                        }
-                        value={
-                          formAttribuite?.SecondCount &&
-                          formAttribuite?.SecondCount
-                        }
-                        className={`${
-                          isEdit && "text-gray-400"
-                        } mx-[1rem] w-[300px] text-[.9rem] mb-[1rem] mt-[1rem] pl-[2.8rem] pr-[.5rem] border-white border-2 bg-white rounded-2xl group relative text-ellipsis focus:border-blue-500 placeholder-gray-400 focus:text-black py-2 px-2 rounded focus:outline-0`}
-                        placeholder={"مقدار"}
-                      />
-                      <label className=" mt-[.5rem] mx-[1.5rem] select-none">
-                        موجودی بدست آمده
-                      </label>
-                      <input
-                        onClick={() =>
-                          setFormAttribuite((prev) => ({
-                            ...prev,
-                            quantity: formAttribuite?.quCount
-                              ? +formAttribuite?.quCount
-                              : 0,
-                          }))
-                        }
-                        readOnly
-                        value={
-                          formAttribuite?.quCount &&
-                          addCommas(formAttribuite?.quCount)
-                        }
-                        className={` mx-[1rem] w-[300px] text-[.9rem] mb-[1rem] !mt-[1rem] !mr-[1rem] pl-[2.8rem] pr-[.5rem] border-white border-2 bg-white rounded-2xl group relative text-ellipsis focus:border-blue-500 placeholder-gray-400 focus:text-black py-2 px-2 rounded focus:outline-0`}
-                        placeholder={"موجودی اولیه"}
-                      />
-                      <button
-                        onClick={() => {
-                          setFormAttribuite((prev) => ({
-                            ...prev,
-                            quCount:
-                              formAttribuite?.firstCount &&
-                              formAttribuite?.SecondCount
-                                ? parseFloat(formAttribuite?.SecondCount) -
-                                  parseFloat(formAttribuite?.firstCount)
-                                : undefined,
-                          }));
-                        }}
-                        className={`mx-[1rem] w-[300px] text-[.9rem] mb-[1rem] mt-[1rem] border-2 bg-blue-500 text-white rounded-2xl group relative text-ellipsis hover:bg-blue-700 focus:border-blue-500 focus:text-black py-2 rounded focus:outline-0`}>
-                        {loading ? (
-                          <Loading
-                            className="flex justify-center"
-                            size={"sm"}
-                          />
-                        ) : (
-                          "محاسبه"
-                        )}
-                      </button>
-                    </div>
-                  )} */}
 								</div>
 							)}
 						</>
