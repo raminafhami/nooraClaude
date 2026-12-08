@@ -27,6 +27,7 @@ function parseInstance(
 		processPhases: from.stateList,
 		maxPossibleDuration: from.maxPossibleDuration,
 		timeActivated: from.timeActivated,
+		timeResumed: from.timeResumed,
 		processDocuments: from.documents,
 		phase:
 			(from.currentState &&

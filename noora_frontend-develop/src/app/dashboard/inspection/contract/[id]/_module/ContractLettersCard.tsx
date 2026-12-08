@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FaEnvelope, FaEnvelopeOpen, FaPlay, FaPlus } from "react-icons/fa6";
+import {
+	FaArrowsRotate,
+	FaEnvelope,
+	FaEnvelopeOpen,
+	FaPlus,
+} from "react-icons/fa6";
 import { toast } from "sonner";
 
 import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
@@ -39,6 +44,17 @@ function bankLetterUrl(instance: Instance) {
 	return `${getInspectionCaseUrl(instance)}?section=bankLetter`;
 }
 
+function isPendingContractLetter(letter: Instance) {
+	return letter.status === InstanceStatus.OnHold;
+}
+
+function contractLetterConvertedAt(letter: Instance) {
+	if (letter.timeResumed) {
+		return new Date(letter.timeResumed);
+	}
+	return letter.updateAt;
+}
+
 function ContractLettersCard({ contract }: { contract: ContractNumber }) {
 	const router = useRouter();
 	const { identity } = useLoggedInUser();
@@ -61,7 +77,6 @@ function ContractLettersCard({ contract }: { contract: ContractNumber }) {
 						name: "processDefinitionKey",
 						value: "Inspection_Case_IC",
 					},
-					{ name: "status", value: InstanceStatus.OnHold },
 					{ name: "reason", value: LETTER_HOLD_REASON },
 				],
 				sort: { createdAt: "desc" },
@@ -164,6 +179,8 @@ function ContractLettersCard({ contract }: { contract: ContractNumber }) {
 					</p>
 				) : (
 					letters.map((letter) => {
+						const pending = isPendingContractLetter(letter);
+						const convertedAt = contractLetterConvertedAt(letter);
 						const reasonTitle =
 							instanceHoldReason[
 								letter.reason as InstanceHoldReason
@@ -197,23 +214,34 @@ function ContractLettersCard({ contract }: { contract: ContractNumber }) {
 									>
 										<Button size="sm" variant="ghost">
 											<FaEnvelope />
-											<span>نامه پذیرش بانک</span>
+											<span>مشاهده نامه</span>
 										</Button>
 									</DynamicLink>
-									<Button
-										disabled={!!resumingId}
-										size="sm"
-										variant="outline"
-										onClick={() => handleResume(letter)}
-									>
-										<Spinner
-											loading={resumingId === letter.id}
-											size="xs"
+									{pending ? (
+										<Button
+											disabled={!!resumingId}
+											size="sm"
+											variant="outline"
+											onClick={() => handleResume(letter)}
 										>
-											<FaPlay />
-										</Spinner>
-										<span>شروع فرایند</span>
-									</Button>
+											<Spinner
+												loading={resumingId === letter.id}
+												size="xs"
+											>
+												<FaArrowsRotate />
+											</Spinner>
+											<span>ادامه فرایند</span>
+										</Button>
+									) : (
+										<div className="flex max-w-[11rem] flex-col gap-0.5 rounded-md border border-dashed bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+											<span className="font-medium text-foreground">
+												تبدیل به فرایند
+											</span>
+											{convertedAt && (
+												<DateTime date={convertedAt} />
+											)}
+										</div>
+									)}
 								</div>
 							</div>
 						);
