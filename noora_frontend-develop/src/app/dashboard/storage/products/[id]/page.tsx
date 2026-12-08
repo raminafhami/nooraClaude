@@ -1,54 +1,45 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import { ArrowRight, Package, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { IoIosArrowRoundBack } from "react-icons/io";
 import { toast } from "sonner";
 
 import GetAllProductById from "@/api/products/getAllProductById";
 import { Button } from "@/components/ui/button";
 import { DynamicLink } from "@/components/ui/dynamic-link";
-import { Layout } from "@/ui/Layout";
-import { Panel } from "@/ui/Panel";
 
 import DeleteProduct from "./_components/modal/DeleteProduct";
 import { ProductPage } from "./_components/ProductPage";
 
-interface SearchAttributeProps {
-	expertiseId?: string;
-}
-
-export default function TrainingPage() {
+export default function ProductDetailPage() {
 	const [product, setProduct] = useState<any>();
-	const [loading, setLoading] = useState<boolean>(false);
-	const [searchAttribute, setSearchAttribute] =
-		useState<SearchAttributeProps>();
+	const [loading, setLoading] = useState(true);
 	const [deleteModal, setDeleteActionModal] = useState<boolean>(false);
 
 	const params = useParams();
 
 	const getProduct = useCallback(async () => {
+		if (!params.id) return;
+
 		setLoading(true);
 		try {
-			if (params.id) {
-				let res = GetAllProductById({ id: params.id as string });
-				res.then((res) => {
-					if (res) {
-						setProduct(res.result);
-						setLoading(false);
-					}
-				});
-			}
-		} catch (e) {
-			toast.error("خطایی در دریافت دسته بندی ها رخ داد!");
+			const response = await GetAllProductById({ id: params.id as string });
+			setProduct(response.result);
+		} catch {
+			toast.error("خطایی در دریافت اطلاعات کالا رخ داد.");
+		} finally {
 			setLoading(false);
 		}
 	}, [params.id]);
 	useEffect(() => {
 		getProduct();
-	}, [searchAttribute, getProduct]);
+	}, [getProduct]);
 	return (
-		<>
+		<main
+			dir="rtl"
+			className="mx-auto my-6 max-w-[1440px] rounded-[2rem] border border-white bg-gradient-to-br from-[#e9eaef] via-[#f7f7f9] to-[#edeef2] p-3 text-slate-900 shadow-[0_18px_60px_-38px_#475569] sm:p-6 lg:p-8"
+		>
 			{deleteModal && (
 				<DeleteProduct
 					setShow={setDeleteActionModal}
@@ -56,37 +47,58 @@ export default function TrainingPage() {
 					data={product}
 				/>
 			)}
-			<Layout.Root>
-				<Layout.Head title={""}>
-					<div className="flex w-full justify-end gap-x-3">
+			<header className="relative isolate overflow-hidden rounded-3xl border border-white bg-[#ececf0] shadow-sm">
+				<div
+					aria-hidden="true"
+					className="absolute inset-y-0 left-0 -z-10 hidden w-[62%] bg-[url('/images/warehouse-hero.webp')] bg-cover bg-[position:right_75%] md:block"
+				/>
+				<div
+					aria-hidden="true"
+					className="absolute inset-0 -z-10 hidden bg-[linear-gradient(to_left,#f5f5f8_27%,#f2f2f6_37%,rgba(242,242,246,0.85)_42%,transparent_61%)] md:block"
+				/>
+				<div className="flex min-h-[15rem] flex-col items-start justify-between gap-7 p-5 sm:p-8 md:max-w-[48%] lg:min-h-[17rem] lg:p-9">
+					<Button
+						asChild
+						variant="outline"
+						size="sm"
+						className="min-h-9 border-white bg-white/75 text-slate-700 hover:bg-white focus-visible:ring-2 focus-visible:ring-amber-600"
+					>
+						<DynamicLink href="/dashboard/storage?tab=product">
+							<ArrowRight size={15} aria-hidden="true" />
+							بازگشت به کالاها
+						</DynamicLink>
+					</Button>
+					<div className="min-w-0">
+						<div className="mb-3 flex items-center gap-2 text-sm font-medium text-[#994413]">
+							<Package size={18} aria-hidden="true" />
+							جزئیات کالای انبار
+						</div>
+						<h1 className="break-words font-sans text-2xl font-bold leading-snug text-slate-900 sm:text-4xl">
+							{product?.name ??
+								(loading
+									? "در حال دریافت اطلاعات…"
+									: "اطلاعات کالا در دسترس نیست")}
+						</h1>
+					</div>
+					{product && (
 						<Button
-							variant="destructive"
+							type="button"
+							variant="outline"
+							size="sm"
+							className="min-h-9 border-rose-200 bg-white/70 text-rose-800 hover:bg-rose-50 hover:text-rose-900 focus-visible:ring-2 focus-visible:ring-rose-600"
 							onClick={() => setDeleteActionModal(true)}
 						>
-							حذف
+							<Trash2 size={14} aria-hidden="true" />
+							حذف کالا
 						</Button>
-
-						<DynamicLink href="/dashboard/storage?tab=product">
-							<Button>
-								<IoIosArrowRoundBack size={30} />
-							</Button>
-						</DynamicLink>
-					</div>
-				</Layout.Head>
-				<Layout.Content>
-					<Panel.Root className="border-none p-0">
-						<Panel.Container className="py-0">
-							<ProductPage
-								loading={loading}
-								product={product}
-								setSearch={setSearchAttribute}
-								getData={getProduct}
-								setLoading={setLoading}
-							/>
-						</Panel.Container>
-					</Panel.Root>
-				</Layout.Content>
-			</Layout.Root>
-		</>
+					)}
+				</div>
+				<div
+					aria-hidden="true"
+					className="h-32 border-t border-white/70 bg-[url('/images/warehouse-hero.webp')] bg-cover bg-[position:right_62%] sm:h-44 md:hidden"
+				/>
+			</header>
+			<ProductPage loading={loading} product={product} getData={getProduct} />
+		</main>
 	);
 }
