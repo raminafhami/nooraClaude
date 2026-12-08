@@ -7,6 +7,11 @@ import PostNewProducts from "@/api/products/postNewProducts";
 import PutNewProducts from "@/api/products/putNewProducts";
 import { useTableStore } from "@/cache/store/tableStore";
 import { Button } from "@/components/ui/button";
+import {
+	PRODUCT_UNITS,
+	ProductInventoryType,
+	type ProductInventoryTypeValue,
+} from "@/products/models/ProductInventoryType";
 import { Loading } from "@/ui/Loader";
 import MyModal from "@/ui/Modal/contextlessModal/Modal";
 
@@ -22,6 +27,9 @@ interface FormAttribuiteProps {
 	categoryId?: string;
 	endIndex?: number;
 	startIndex?: number;
+	initialQuantity?: number;
+	inventoryType?: ProductInventoryTypeValue;
+	unit?: string;
 	firstCount?: string;
 	SecondCount?: string;
 	alertThreshold?: number;
@@ -39,7 +47,10 @@ export default function AddNewProduct({
 	const [loading, setLoading] = useState<boolean>(false);
 	const [category, setCategories] = useState<any>();
 	const [product, setProduct] = useState<any>();
-	const [formAttribuite, setFormAttribuite] = useState<FormAttribuiteProps>();
+	const [formAttribuite, setFormAttribuite] = useState<FormAttribuiteProps>({
+		inventoryType: ProductInventoryType.SERIALIZED,
+		unit: PRODUCT_UNITS[0].value,
+	});
 
 	async function sendProducts() {
 		setLoading(true);
@@ -48,48 +59,71 @@ export default function AddNewProduct({
 				return handleInvalidForm("نام را وارد کنید!");
 			} else if (!formAttribuite?.categoryId) {
 				return handleInvalidForm("دسته بندی را وارد کنید!");
+			} else if (!isEdit) {
+				const inventoryType =
+					formAttribuite?.inventoryType ?? ProductInventoryType.SERIALIZED;
+				if (inventoryType === ProductInventoryType.QUANTITY) {
+					if (
+						formAttribuite?.initialQuantity == null ||
+						formAttribuite.initialQuantity < 0
+					) {
+						return handleInvalidForm("مقدار اولیه را وارد کنید!");
+					}
+				} else if (
+					formAttribuite?.startIndex == null ||
+					formAttribuite?.endIndex == null ||
+					formAttribuite.startIndex > formAttribuite.endIndex
+				) {
+					return handleInvalidForm("محدوده شماره‌گذاری را درست وارد کنید!");
+				}
+			}
+
+			if (isEdit) {
+				const res = await PutNewProducts({
+					name: formAttribuite?.name,
+					categoryId: formAttribuite?.categoryId,
+					id: isEdit,
+					alertThreshold: formAttribuite?.alertThreshold,
+					unit: formAttribuite?.unit,
+				});
+				if (res) {
+					toast.success("با موفقیت ویرایش شد!");
+					setTimeout(() => {
+						setTableData({
+							tableName: "StorageTable",
+							page: 0,
+							size: 20,
+						});
+						getData();
+						setLoading(false);
+						setShow(false);
+					}, 300);
+				}
 			} else {
-				if (isEdit) {
-					const res = await PutNewProducts({
-						name: formAttribuite?.name,
-						categoryId: formAttribuite?.categoryId,
-						id: isEdit,
-						alertThreshold: formAttribuite?.alertThreshold,
-					});
-					if (res) {
-						toast.success("با موفقیت ویرایش شد!");
-						setTimeout(() => {
-							setTableData({
-								tableName: "StorageTable",
-								page: 0,
-								size: 20,
-							});
-							getData();
-							setLoading(false);
-							setShow(false);
-						}, 300);
-					}
-				} else {
-					const res = await PostNewProducts({
-						name: formAttribuite?.name,
-						categoryId: formAttribuite?.categoryId,
-						endIndex: formAttribuite?.endIndex as number,
-						startIndex: formAttribuite?.startIndex as number,
-						alertThreshold: formAttribuite?.alertThreshold,
-					});
-					if (res) {
-						toast.success("با موفقیت ثبت شد!");
-						setTimeout(() => {
-							setTableData({
-								tableName: "StorageTable",
-								page: 0,
-								size: 20,
-							});
-							getData();
-							setLoading(false);
-							setShow(false);
-						}, 300);
-					}
+				const inventoryType =
+					formAttribuite?.inventoryType ?? ProductInventoryType.SERIALIZED;
+				const res = await PostNewProducts({
+					name: formAttribuite?.name,
+					categoryId: formAttribuite?.categoryId,
+					alertThreshold: formAttribuite?.alertThreshold,
+					inventoryType,
+					endIndex: formAttribuite?.endIndex,
+					startIndex: formAttribuite?.startIndex,
+					initialQuantity: formAttribuite?.initialQuantity,
+					unit: formAttribuite?.unit,
+				});
+				if (res) {
+					toast.success("با موفقیت ثبت شد!");
+					setTimeout(() => {
+						setTableData({
+							tableName: "StorageTable",
+							page: 0,
+							size: 20,
+						});
+						getData();
+						setLoading(false);
+						setShow(false);
+					}, 300);
 				}
 			}
 		} catch (e) {
@@ -152,6 +186,9 @@ export default function AddNewProduct({
 				endIndex: product.endIndex,
 				quantity: product.quantity,
 				alertThreshold: product.alertThreshold || undefined,
+				inventoryType:
+					product.inventoryType ?? ProductInventoryType.SERIALIZED,
+				unit: product.unit ?? PRODUCT_UNITS[0].value,
 			}));
 		}
 	}, [product]);
@@ -230,6 +267,90 @@ export default function AddNewProduct({
 										/>
 
 										{!isEdit && (
+											<>
+												<label className="mx-[1.5rem] mt-[.5rem] select-none">
+													نوع موجودی
+												</label>
+												<select
+													onChange={(event) =>
+														setFormAttribuite((prev) => ({
+															...prev,
+															inventoryType: event.target
+																.value as ProductInventoryTypeValue,
+														}))
+													}
+													value={
+														formAttribuite?.inventoryType ??
+														ProductInventoryType.SERIALIZED
+													}
+													className="group relative mx-[1rem] mb-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[2rem] text-[.9rem] focus:border-blue-500 focus:outline-0"
+												>
+													<option value={ProductInventoryType.SERIALIZED}>
+														شماره‌دار (کد / سریال)
+													</option>
+													<option value={ProductInventoryType.QUANTITY}>
+														تعدادی (بدون شماره)
+													</option>
+												</select>
+											</>
+										)}
+
+										{(isEdit
+											? formAttribuite?.inventoryType ===
+												ProductInventoryType.QUANTITY
+											: formAttribuite?.inventoryType ===
+												ProductInventoryType.QUANTITY) && (
+											<>
+												<label className="mx-[1.5rem] mt-[.5rem] select-none">
+													واحد
+												</label>
+												<select
+													onChange={(event) =>
+														setFormAttribuite((prev) => ({
+															...prev,
+															unit: event.target.value,
+														}))
+													}
+													value={formAttribuite?.unit ?? PRODUCT_UNITS[0].value}
+													className="group relative mx-[1rem] mb-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[2rem] text-[.9rem] focus:border-blue-500 focus:outline-0"
+												>
+													{PRODUCT_UNITS.map((unit) => (
+														<option key={unit.value} value={unit.value}>
+															{unit.label}
+														</option>
+													))}
+												</select>
+											</>
+										)}
+
+										{!isEdit &&
+											formAttribuite?.inventoryType ===
+												ProductInventoryType.QUANTITY && (
+												<>
+													<label className="mx-[1.5rem] mt-[.5rem] select-none">
+														موجودی اولیه
+													</label>
+													<input
+														onChange={(event) =>
+															setFormAttribuite((prev) => ({
+																...prev,
+																initialQuantity: +event.target.value.replace(
+																	/[^\d.-]+/g,
+																	"",
+																),
+															}))
+														}
+														value={formAttribuite?.initialQuantity}
+														className="group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0"
+														placeholder="مقدار"
+													/>
+												</>
+											)}
+
+										{!isEdit &&
+											(formAttribuite?.inventoryType ??
+												ProductInventoryType.SERIALIZED) ===
+												ProductInventoryType.SERIALIZED && (
 											<>
 												<label className="mx-[1.5rem] mt-[.5rem] select-none">
 													شروع از

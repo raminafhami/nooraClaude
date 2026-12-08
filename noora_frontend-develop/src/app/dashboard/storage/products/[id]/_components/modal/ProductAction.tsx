@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Loading } from "@/ui/Loader";
 import MyModal from "@/ui/Modal/contextlessModal/Modal";
 
+import { ProductInventoryType } from "@/products/models/ProductInventoryType";
+
 import FindBranch from "../modules/FindBranch";
 import { Product } from "../modules/FindProduct";
 
@@ -46,6 +48,7 @@ type FormAttribuiteProps = {
 	};
 	startIndex: number;
 	endIndex: number;
+	inboundQuantity: number;
 	mode: string;
 	productId: string;
 	quantity: number;
@@ -61,6 +64,10 @@ export default function ProductAction({
 }: ProductActionProps) {
 	const [loading, setLoading] = useState<boolean>(false);
 	const [formAttribute, setFormAttribute] = useState<FormAttribuiteProps>();
+
+	const isQuantityProduct =
+		(data as { inventoryType?: string })?.inventoryType ===
+		ProductInventoryType.QUANTITY;
 
 	async function productAction() {
 		setLoading(true);
@@ -100,10 +107,22 @@ export default function ProductAction({
 						}, 300);
 					}
 				} else if (formAttribute?.mode === "+") {
+					if (
+						isQuantityProduct &&
+						(!formAttribute?.inboundQuantity ||
+							formAttribute.inboundQuantity <= 0)
+					) {
+						toast.warning("لطفا مقدار ورود را وارد کنید!");
+						setLoading(false);
+						return;
+					}
 					let response = await PutProductsQuantity({
 						id: formAttribute?.productId,
 						endIndex: formAttribute?.endIndex,
 						startIndex: formAttribute?.startIndex,
+						quantity: isQuantityProduct
+							? formAttribute?.inboundQuantity
+							: undefined,
 					});
 					if (response) {
 						setTimeout(() => {
@@ -175,6 +194,10 @@ export default function ProductAction({
 										<>
 											<label className="mx-[1.5rem] mt-[.5rem] select-none">
 												تعداد
+												{isQuantityProduct &&
+												(data as { unit?: string })?.unit
+													? ` (${(data as { unit?: string }).unit})`
+													: ""}
 											</label>
 											<input
 												onChange={(event) =>
@@ -224,7 +247,32 @@ export default function ProductAction({
 										</>
 									)}
 
-									{formAttribute?.mode === "+" && (
+									{formAttribute?.mode === "+" && isQuantityProduct && (
+										<>
+											<label className="mx-[1.5rem] mt-[.5rem] select-none">
+												مقدار ورود
+												{(data as { unit?: string })?.unit
+													? ` (${(data as { unit?: string }).unit})`
+													: ""}
+											</label>
+											<input
+												onChange={(event) =>
+													setFormAttribute((prev: any) => ({
+														...prev,
+														inboundQuantity: +event.target.value.replace(
+															/[^\d.-]+/g,
+															"",
+														),
+													}))
+												}
+												value={formAttribute?.inboundQuantity}
+												className="group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0"
+												placeholder="مقدار"
+											/>
+										</>
+									)}
+
+									{formAttribute?.mode === "+" && !isQuantityProduct && (
 										<>
 											<label className="mx-[1.5rem] mt-[.5rem] select-none">
 												شروع از
@@ -238,7 +286,7 @@ export default function ProductAction({
 													}))
 												}
 												value={formAttribute?.startIndex}
-												className={`group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0`}
+												className="group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0"
 												placeholder={"عدد"}
 											/>
 											<label className="mx-[1.5rem] mt-[.5rem] select-none">
@@ -253,7 +301,7 @@ export default function ProductAction({
 													}))
 												}
 												value={formAttribute?.endIndex}
-												className={`group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0`}
+												className="group relative mx-[1rem] mb-[1rem] mt-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[.5rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0"
 												placeholder={"عدد"}
 											/>
 										</>

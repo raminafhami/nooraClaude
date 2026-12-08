@@ -6,6 +6,7 @@ interface PutNewProductsProps {
 	counter?: number;
 	id: string;
 	alertThreshold?: number;
+	unit?: string;
 }
 
 export default async function PutNewProducts({
@@ -14,6 +15,7 @@ export default async function PutNewProducts({
 	counter,
 	id,
 	alertThreshold,
+	unit,
 }: PutNewProductsProps) {
 	let response;
 	let link = `products/${id}`;
@@ -25,6 +27,7 @@ export default async function PutNewProducts({
 			categoryId,
 			counter,
 			alertThreshold: alertThreshold || null,
+			unit: unit || undefined,
 		},
 	});
 

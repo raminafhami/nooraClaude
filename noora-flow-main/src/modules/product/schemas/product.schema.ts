@@ -1,6 +1,10 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, HydratedDocument, Schema as SchemaTypes } from 'mongoose';
 import { ProductCategory } from 'src/modules/product-category/schemas/product-category.schema';
+import {
+  DEFAULT_PRODUCT_INVENTORY_TYPE,
+  ProductInventoryType,
+} from '../product-inventory-type.enum';
 export interface IStock {
   quantity: number;
   startIndex: number;
@@ -50,6 +54,12 @@ class Stock {
     default: 1,
   })
   counter: number;
+
+  @Prop({
+    type: Number,
+    required: false,
+  })
+  initialQuantity?: number;
 }
 @Schema({
   versionKey: false,
@@ -99,6 +109,19 @@ export class Product extends Document {
 
   @Prop({ type: Number, required: true })
   alertThreshold: number;
+
+  @Prop({
+    type: String,
+    enum: ProductInventoryType,
+    default: DEFAULT_PRODUCT_INVENTORY_TYPE,
+  })
+  inventoryType: ProductInventoryType;
+
+  @Prop({
+    type: String,
+    required: false,
+  })
+  unit?: string;
 }
 export type ProductDocument = Product & Document;
 

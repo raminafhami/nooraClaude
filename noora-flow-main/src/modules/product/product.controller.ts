@@ -27,6 +27,11 @@ import { ActiveUserData } from '../iam/authentication/interfaces/active-user-dat
 import { PermissionAction, Subjects } from '../iam/authentication/enums';
 import { CheckPermissions } from '../iam/authentication/decorators/permissions.decorator';
 import { QueueService } from '../queue/queue.service';
+import {
+  DEFAULT_PRODUCT_INVENTORY_TYPE,
+  ProductInventoryType,
+} from './product-inventory-type.enum';
+import { Product } from './schemas/product.schema';
 
 @ApiTags('products')
 @ApiBearerAuth('token')
@@ -38,23 +43,70 @@ export class ProductController {
     private readonly queueService: QueueService,
   ) {}
 
+  private resolveInventoryType(product: Product): ProductInventoryType {
+    return product?.inventoryType ?? DEFAULT_PRODUCT_INVENTORY_TYPE;
+  }
+
+  private isQuantityInventory(product: Product): boolean {
+    return this.resolveInventoryType(product) === ProductInventoryType.QUANTITY;
+  }
+
+  private buildQuantityStockLot(quantity: number) {
+    return {
+      quantity,
+      startIndex: 0,
+      endIndex: 0,
+      counter: 0,
+      initialQuantity: quantity,
+    };
+  }
+
   @CheckPermissions({
     action: PermissionAction.CREATE,
     subject: Subjects.PRODUCT,
   })
   @Post()
   async create(@Body() createProductDto: CreateProductDto) {
-    if (createProductDto.startIndex > createProductDto.endIndex) {
+    const inventoryType =
+      createProductDto.inventoryType ?? DEFAULT_PRODUCT_INVENTORY_TYPE;
+
+    if (inventoryType === ProductInventoryType.QUANTITY) {
+      const qty = createProductDto.initialQuantity;
+      if (qty == null || qty < 0) {
+        throw new BadRequestException('initialQuantity is required');
+      }
+      const product = await this.productService.create({
+        name: createProductDto.name,
+        categoryId: createProductDto.categoryId,
+        alertThreshold: createProductDto.alertThreshold,
+        inventoryType,
+        unit: createProductDto.unit,
+        stock: [this.buildQuantityStockLot(qty)],
+      });
+      return product;
+    }
+
+    if (
+      createProductDto.startIndex == null ||
+      createProductDto.endIndex == null ||
+      createProductDto.startIndex > createProductDto.endIndex
+    ) {
       throw new BadRequestException('startIndex must lower than endIndex');
     }
     const product = await this.productService.create({
-      ...createProductDto,
+      name: createProductDto.name,
+      categoryId: createProductDto.categoryId,
+      alertThreshold: createProductDto.alertThreshold,
+      inventoryType,
       stock: [
         {
           startIndex: createProductDto.startIndex,
           endIndex: createProductDto.endIndex,
-          quantity: createProductDto.endIndex - createProductDto.startIndex + 1,
+          quantity:
+            createProductDto.endIndex - createProductDto.startIndex + 1,
           counter: createProductDto.startIndex,
+          initialQuantity:
+            createProductDto.endIndex - createProductDto.startIndex + 1,
         },
       ],
     });
@@ -158,6 +210,19 @@ export class ProductController {
     if (!product) {
       throw new NotFoundException('product not exist');
     }
+
+    if (this.isQuantityInventory(product)) {
+      const qty = addStockItemDto.quantity;
+      if (qty == null || qty < 0) {
+        throw new BadRequestException('quantity is required');
+      }
+      return this.productService.findByIdAndUpdate(id, {
+        $push: {
+          stock: this.buildQuantityStockLot(qty),
+        },
+      });
+    }
+
     const checkArr = product.stock.filter(
       (item) =>
         addStockItemDto.startIndex > item.endIndex ||
@@ -165,6 +230,8 @@ export class ProductController {
     );
     if (
       checkArr.length != product.stock.length ||
+      addStockItemDto.startIndex == null ||
+      addStockItemDto.endIndex == null ||
       addStockItemDto.startIndex > addStockItemDto.endIndex
     ) {
       throw new BadRequestException('you cant add this item.');
@@ -174,8 +241,11 @@ export class ProductController {
         stock: {
           startIndex: addStockItemDto.startIndex,
           endIndex: addStockItemDto.endIndex,
-          quantity: addStockItemDto.endIndex - addStockItemDto.startIndex + 1,
+          quantity:
+            addStockItemDto.endIndex - addStockItemDto.startIndex + 1,
           counter: addStockItemDto.startIndex,
+          initialQuantity:
+            addStockItemDto.endIndex - addStockItemDto.startIndex + 1,
         },
       },
     });
@@ -221,17 +291,26 @@ export class ProductController {
     if (!stockItem) {
       throw new NotFoundException('product stock item not exist');
     }
-    const history = await this.productHistoryService.findOne(
-      {
-        productId: id,
-        from: { $gte: stockItem.startIndex },
-        to: { $lte: stockItem.endIndex },
-      },
-      { _id: 1 },
-    );
 
-    if (history) {
-      throw new BadRequestException('can not delete this product stock item');
+    if (this.isQuantityInventory(product)) {
+      const initialQty =
+        stockItem.initialQuantity ?? stockItem.quantity ?? 0;
+      if (stockItem.quantity !== initialQty) {
+        throw new BadRequestException('can not delete this product stock item');
+      }
+    } else {
+      const history = await this.productHistoryService.findOne(
+        {
+          productId: id,
+          from: { $gte: stockItem.startIndex },
+          to: { $lte: stockItem.endIndex },
+        },
+        { _id: 1 },
+      );
+
+      if (history) {
+        throw new BadRequestException('can not delete this product stock item');
+      }
     }
     await this.productService.updateById(id, {
       $pull: { stock: { _id: stockId } },
@@ -251,6 +330,12 @@ export class ProductController {
     if (!createProductTransferDto.branchId && !createProductTransferDto.userId) {
       throw new BadRequestException('branchId or userId is required');
     }
+    const existing = await this.productService.findById(id);
+    if (!existing) {
+      throw new NotFoundException('product not exist');
+    }
+    const isQuantity = this.isQuantityInventory(existing);
+
     const product = await this.productService.findOneAndUpdate(
       {
         _id: id,
@@ -258,10 +343,12 @@ export class ProductController {
         'stock.quantity': { $gte: createProductTransferDto.qty },
       },
       {
-        $inc: {
-          'stock.$.quantity': -createProductTransferDto.qty,
-          'stock.$.counter': createProductTransferDto.qty,
-        },
+        $inc: isQuantity
+          ? { 'stock.$.quantity': -createProductTransferDto.qty }
+          : {
+              'stock.$.quantity': -createProductTransferDto.qty,
+              'stock.$.counter': createProductTransferDto.qty,
+            },
       },
     );
 
@@ -271,12 +358,24 @@ export class ProductController {
     const stockItem = product.stock.find(
       (item) => item['id'] == createProductTransferDto.stockId,
     );
-    const from = stockItem.counter - createProductTransferDto.qty;
-    const to = stockItem.counter - 1;
-    const unUsedCodes = Array.from(
-      { length: createProductTransferDto.qty },
-      (_, i) => i + from,
-    );
+
+    let from: number;
+    let to: number;
+    let unUsedCodes: number[];
+
+    if (isQuantity) {
+      from = 0;
+      to = 0;
+      unUsedCodes = [];
+    } else {
+      from = stockItem.counter - createProductTransferDto.qty;
+      to = stockItem.counter - 1;
+      unUsedCodes = Array.from(
+        { length: createProductTransferDto.qty },
+        (_, i) => i + from,
+      );
+    }
+
     const history = await this.productHistoryService.create({
       productId: id,
       branchId: createProductTransferDto.branchId ?? null,
@@ -317,6 +416,7 @@ export class ProductController {
       throw new BadRequestException('branchId or userId is required');
     }
     const product = await this.productService.findById(id);
+    const isQuantity = product ? this.isQuantityInventory(product) : false;
     let remainingQuantity = createProductTransferDto.qty;
     const updateStock = [];
     product?.stock.forEach((s) => {
@@ -348,21 +448,32 @@ export class ProductController {
             'stock._id': sItem.stockId,
           },
           {
-            $inc: {
-              'stock.$.quantity': -sItem.transferQuantity,
-              'stock.$.counter': sItem.transferQuantity,
-            },
+            $inc: isQuantity
+              ? { 'stock.$.quantity': -sItem.transferQuantity }
+              : {
+                  'stock.$.quantity': -sItem.transferQuantity,
+                  'stock.$.counter': sItem.transferQuantity,
+                },
           },
         );
         const stockItem = product.stock.find(
           (item) => item['id'] == sItem.stockId,
         );
-        const from = stockItem.counter - sItem.transferQuantity;
-        const to = stockItem.counter - 1;
-        const unUsedCodes = Array.from(
-          { length: sItem.transferQuantity },
-          (_, i) => i + from,
-        );
+        let from: number;
+        let to: number;
+        let unUsedCodes: number[];
+        if (isQuantity) {
+          from = 0;
+          to = 0;
+          unUsedCodes = [];
+        } else {
+          from = stockItem.counter - sItem.transferQuantity;
+          to = stockItem.counter - 1;
+          unUsedCodes = Array.from(
+            { length: sItem.transferQuantity },
+            (_, i) => i + from,
+          );
+        }
         const history = await this.productHistoryService.create({
           productId: id,
           branchId: createProductTransferDto.branchId ?? null,
@@ -499,6 +610,13 @@ export class ProductController {
   })
   @Get(':productId/check-branch/:code')
   async findBrach(@Param('productId') id: string, @Param('code') code: number) {
+    const product = await this.productService.findById(id);
+    if (!product) {
+      throw new NotFoundException('product not exist');
+    }
+    if (this.isQuantityInventory(product)) {
+      throw new BadRequestException('this product does not use serial codes');
+    }
     const history = await this.productHistoryService.findOne(
       {
         productId: id,

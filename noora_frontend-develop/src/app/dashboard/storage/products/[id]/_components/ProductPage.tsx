@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import GetProductHistoryList from "@/api/products/getProductHistoryList";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ProductInventoryType } from "@/products/models/ProductInventoryType";
 import { Button } from "@/components/ui/button";
 import Pagination from "@/components/ui/pagination/Pagination";
 import { Table } from "@/ui/Table";
@@ -73,6 +74,9 @@ export function ProductPage({
 	const [actionModal, setActionModal] = useState<boolean>(false);
 	const [history, setHistory] = useState<DataItem[]>();
 	const [mode, setMode] = useState<"+" | "-" | undefined>();
+	const isQuantityProduct =
+		product?.inventoryType === ProductInventoryType.QUANTITY;
+
 	async function getProductHistory() {
 		try {
 			let res = await GetProductHistoryList({
@@ -125,19 +129,33 @@ export function ProductPage({
 						<SummaryCard
 							className="mb-[2rem"
 							title={"موجودی"}
-							subTitle={product?.stockQuantity?.toLocaleString() ?? "-"}
-							fontSize={0.9}
-						/>
-						<SummaryCard
-							className="mb-[2rem"
-							title="آخرین خروج"
 							subTitle={
-								(history &&
-									history[history?.length - 1]?.to?.toLocaleString()) ??
-								"-"
+								product?.stockQuantity != null
+									? `${product.stockQuantity.toLocaleString()}${isQuantityProduct && product?.unit ? ` ${product.unit}` : ""}`
+									: "-"
 							}
 							fontSize={0.9}
 						/>
+						{isQuantityProduct && (
+							<SummaryCard
+								className="mb-[2rem"
+								title="نوع موجودی"
+								subTitle="تعدادی (بدون شماره)"
+								fontSize={0.9}
+							/>
+						)}
+						{!isQuantityProduct && (
+							<SummaryCard
+								className="mb-[2rem"
+								title="آخرین خروج"
+								subTitle={
+									(history &&
+										history[history?.length - 1]?.to?.toLocaleString()) ??
+									"-"
+								}
+								fontSize={0.9}
+							/>
+						)}
 					</div>
 				)}
 
@@ -161,10 +179,16 @@ export function ProductPage({
 						<Table.Head>
 							<Table.Row className="select-none bg-gray-100 text-right">
 								<Table.Cell as="th">ردیف</Table.Cell>
-								<Table.Cell as="th">از شماره</Table.Cell>
-								<Table.Cell as="th">تا شماره</Table.Cell>
+								{!isQuantityProduct && (
+									<>
+										<Table.Cell as="th">از شماره</Table.Cell>
+										<Table.Cell as="th">تا شماره</Table.Cell>
+									</>
+								)}
 								<Table.Cell as="th">مقدار باقی مانده</Table.Cell>
-								<Table.Cell as="th">قابل استفاده از</Table.Cell>
+								{!isQuantityProduct && (
+									<Table.Cell as="th">قابل استفاده از</Table.Cell>
+								)}
 								<Table.Cell as="th" className="float-left">
 									<Button
 										onClick={() => {
@@ -182,28 +206,38 @@ export function ProductPage({
 								product?.stock.map((pr: any, index: number) => (
 									<Table.Row key={pr.id}>
 										<Table.Cell>{index + 1}</Table.Cell>
-										<Table.Cell>
-											<span className="rounded-lg bg-indigo-100 p-1 text-indigo-800">
-												{pr?.startIndex?.toLocaleString() ?? "-"}
-											</span>
-										</Table.Cell>
-										<Table.Cell>
-											<span className="rounded-lg bg-indigo-100 p-1 text-indigo-800">
-												{pr?.endIndex?.toLocaleString() ?? "-"}
-											</span>
-										</Table.Cell>
+										{!isQuantityProduct && (
+											<>
+												<Table.Cell>
+													<span className="rounded-lg bg-indigo-100 p-1 text-indigo-800">
+														{pr?.startIndex?.toLocaleString() ?? "-"}
+													</span>
+												</Table.Cell>
+												<Table.Cell>
+													<span className="rounded-lg bg-indigo-100 p-1 text-indigo-800">
+														{pr?.endIndex?.toLocaleString() ?? "-"}
+													</span>
+												</Table.Cell>
+											</>
+										)}
 										<Table.Cell>
 											<span>
-												{pr?.quantity ? pr?.quantity?.toLocaleString() : "-"}
-											</span>
-										</Table.Cell>
-										<Table.Cell>
-											<span>
-												{pr?.endIndex && pr?.quantity
-													? (pr?.endIndex - pr?.quantity + 1)?.toLocaleString()
+												{pr?.quantity != null
+													? `${pr.quantity.toLocaleString()}${isQuantityProduct && product?.unit ? ` ${product.unit}` : ""}`
 													: "-"}
 											</span>
 										</Table.Cell>
+										{!isQuantityProduct && (
+											<Table.Cell>
+												<span>
+													{pr?.endIndex && pr?.quantity
+														? (
+																pr?.endIndex - pr?.quantity + 1
+															)?.toLocaleString()
+														: "-"}
+												</span>
+											</Table.Cell>
+										)}
 
 										<Table.Cell></Table.Cell>
 									</Table.Row>
@@ -227,8 +261,12 @@ export function ProductPage({
 							<Table.Row className="select-none bg-gray-100 text-right">
 								<Table.Cell as="th">ردیف</Table.Cell>
 								<Table.Cell as="th">استفاده کننده</Table.Cell>
-								<Table.Cell as="th">از شماره</Table.Cell>
-								<Table.Cell as="th">تا شماره</Table.Cell>
+								{!isQuantityProduct && (
+									<>
+										<Table.Cell as="th">از شماره</Table.Cell>
+										<Table.Cell as="th">تا شماره</Table.Cell>
+									</>
+								)}
 								<Table.Cell as="th">مقدار</Table.Cell>
 								<Table.Cell as="th">ثبت کننده</Table.Cell>
 								<Table.Cell as="th">تاریخ</Table.Cell>
@@ -252,20 +290,24 @@ export function ProductPage({
 									<Table.Row key={histories.id}>
 										<Table.Cell>{index + 1}</Table.Cell>
 										<Table.Cell>{histories?.branch?.title}</Table.Cell>
-										<Table.Cell>
-											<span className="rounded-lg bg-red-100 p-1 text-red-800">
-												{histories?.from?.toLocaleString()}
-											</span>
-										</Table.Cell>
-										<Table.Cell>
-											<span className="rounded-lg bg-red-100 p-1 text-red-800">
-												{histories?.to?.toLocaleString()}
-											</span>
-										</Table.Cell>
+										{!isQuantityProduct && (
+											<>
+												<Table.Cell>
+													<span className="rounded-lg bg-red-100 p-1 text-red-800">
+														{histories?.from?.toLocaleString()}
+													</span>
+												</Table.Cell>
+												<Table.Cell>
+													<span className="rounded-lg bg-red-100 p-1 text-red-800">
+														{histories?.to?.toLocaleString()}
+													</span>
+												</Table.Cell>
+											</>
+										)}
 										<Table.Cell>
 											<span>
-												{histories?.quantity
-													? histories?.quantity?.toLocaleString()
+												{histories?.quantity != null
+													? `${histories.quantity.toLocaleString()}${isQuantityProduct && product?.unit ? ` ${product.unit}` : ""}`
 													: "-"}
 											</span>
 										</Table.Cell>

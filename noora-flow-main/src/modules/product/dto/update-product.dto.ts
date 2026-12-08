@@ -4,5 +4,10 @@ import { IsIn, IsNotEmpty, IsNumber } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class UpdateProductDto extends PartialType(
-  OmitType(CreateProductDto, ['startIndex', 'endIndex'] as const),
+  OmitType(CreateProductDto, [
+    'startIndex',
+    'endIndex',
+    'initialQuantity',
+    'inventoryType',
+  ] as const),
 ) {}
