@@ -74,6 +74,29 @@
         left: 0;
       }
 
+
+      .header,
+      .header-space,
+      .footer,
+      .footer-space {
+        background-color: white;
+      }
+
+      .letter-signature {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      @media print {
+        thead {
+          display: table-header-group;
+        }
+
+        tfoot {
+          display: table-footer-group;
+        }
+      }
+
       @media print {
         .template .page {
           margin: 0;
@@ -122,34 +145,28 @@
             <% if (typeof LetterContent !== 'undefined' && LetterContent) { %>
               <div><%- LetterContent %></div>
             <% } %>
-            
+
+            <% if (typeof ReviewerPosition !== 'undefined' && ReviewerPosition
+              && typeof reviewer !== 'undefined' && reviewer
+              && typeof signature !== 'undefined' && signature) {
+            %>
+              <div class="letter-signature flex px-36 justify-end">
+                <div class="relative mr-auto ml-8 mt-8 text-xs/5 space-y-1 text-center font-bold">
+                  <div>با تشکر</div>
+                  <div><%= ReviewerPosition %></div>
+                  <div><%= reviewer.name %></div>
+                  <div class="relative mx-auto mt-2 size-40">
+                    <img alt="" src="<%= signature %>" />
+                  </div>
+                </div>
+              </div>
+            <% } %>
+
             <div class="w-full h-8"></div>
           </div>
         </td></tr></tbody>
         <tfoot><tr><td>
-          <div class="footer-space">
-            <div class="flex px-36 relative z-[60]">
-
-              <% if (typeof ReviewerPosition !== 'undefined' && ReviewerPosition
-                && typeof reviewer !== 'undefined' && reviewer
-                && typeof signature !== 'undefined' && signature) {
-              %>
-                <div class="relative mr-auto ml-8 mt-4 text-xs/5 space-y-1 text-center font-bold">
-                  <div>با تشکر</div>
-                  <div><%= ReviewerPosition %></div>
-                  <div><%= reviewer.name %></div>
-                  <div class="absolute translate-x-1/4 top-1/4 size-40">
-                    <img
-                      alt=""
-                      src="<%= signature %>"
-                      class=""
-                    />
-                  </div>
-                </div>
-
-              <% } %>
-            </div>
-          </div>
+          <div class="footer-space">&nbsp;</div>
         </td></tr></tfoot>
       </table>
 
