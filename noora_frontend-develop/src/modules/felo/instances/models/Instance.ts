@@ -15,6 +15,7 @@ type Instance = {
 	processName: string;
 	maxPossibleDuration?: number;
 	timeActivated?: number;
+	timeResumed?: number;
 	processPhases?: ProcessPhase[];
 	processDocuments?: object;
 	phase?: ProcessPhase;

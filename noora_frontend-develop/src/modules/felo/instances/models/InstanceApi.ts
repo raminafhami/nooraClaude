@@ -24,6 +24,7 @@ type InstanceApi = {
 	parameters?: any;
 	maxPossibleDuration?: number;
 	timeActivated?: number;
+	timeResumed?: number;
 	holdBy?: string | UserLookupApi;
 	cancelledBy?: string | UserLookupApi;
 	reason?: string;
