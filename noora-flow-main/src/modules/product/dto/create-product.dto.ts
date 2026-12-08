@@ -7,6 +7,11 @@ import {
   Min,
 } from 'class-validator';
 
+/**
+ * Category is always required.
+ * Counter mode (default): startIndex + endIndex (or startIndex + quantity).
+ * Quantity-only: useCounter=false + quantity (+ optional unit).
+ */
 export class CreateProductDto {
   @IsNotEmpty()
   @IsString()
@@ -18,17 +23,30 @@ export class CreateProductDto {
 
   @IsNotEmpty()
   @IsNumber()
-  @Min(0)
-  startIndex: number;
-
-  @IsNotEmpty()
-  @IsNumber()
-  @Min(0)
-  endIndex: number;
-
-  @IsNotEmpty()
-  @IsNumber()
   alertThreshold: number;
+
+  @IsOptional()
+  @IsBoolean()
+  useCounter?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  startIndex?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  endIndex?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  quantity?: number;
+
+  @IsOptional()
+  @IsString()
+  unit?: string;
 }
 
 /**

@@ -74,19 +74,48 @@ export class ProductController {
   })
   @Post()
   async create(@Body() createProductDto: CreateProductDto) {
-    if (createProductDto.startIndex > createProductDto.endIndex) {
+    const useCounter = createProductDto.useCounter !== false;
+
+    if (!useCounter) {
+      const qty = createProductDto.quantity;
+      if (qty == null || qty < 1) {
+        throw new BadRequestException('quantity is required');
+      }
+      return this.productService.create({
+        name: createProductDto.name,
+        categoryId: createProductDto.categoryId,
+        alertThreshold: createProductDto.alertThreshold,
+        stock: [
+          this.buildQuantityStockLot(qty, createProductDto.unit),
+        ],
+      });
+    }
+
+    let startIndex = createProductDto.startIndex;
+    let endIndex = createProductDto.endIndex;
+    if (
+      startIndex != null &&
+      endIndex == null &&
+      createProductDto.quantity != null
+    ) {
+      endIndex = startIndex + createProductDto.quantity - 1;
+    }
+
+    if (startIndex == null || endIndex == null) {
+      throw new BadRequestException(
+        'startIndex and endIndex (or quantity) are required',
+      );
+    }
+    if (startIndex > endIndex) {
       throw new BadRequestException('startIndex must lower than endIndex');
     }
-    const product = await this.productService.create({
-      ...createProductDto,
-      stock: [
-        this.buildCounterStockLot(
-          createProductDto.startIndex,
-          createProductDto.endIndex,
-        ),
-      ],
+
+    return this.productService.create({
+      name: createProductDto.name,
+      categoryId: createProductDto.categoryId,
+      alertThreshold: createProductDto.alertThreshold,
+      stock: [this.buildCounterStockLot(startIndex, endIndex)],
     });
-    return product;
   }
 
   @CheckPermissions({
