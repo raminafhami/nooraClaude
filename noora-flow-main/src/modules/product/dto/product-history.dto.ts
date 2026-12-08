@@ -3,12 +3,11 @@ import { Type } from 'class-transformer';
 import {
   ArrayNotEmpty,
   IsArray,
-  IsDateString,
+  IsBoolean,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
-  Min,
 } from 'class-validator';
 
 export class CreateProductTransferDto {
@@ -32,9 +31,14 @@ export class CreateProductTransferDto {
   @IsString()
   description: string;
 
-  // @IsNotEmpty()
-  // @IsDateString()
-  // date: Date;
+  /** true/omitted: advance serial counter. false: quantity-only lots. */
+  @IsOptional()
+  @IsBoolean()
+  useCounter?: boolean;
+
+  @IsOptional()
+  @IsString()
+  unit?: string;
 }
 
 export class CreateProductTransferBatchDto extends PartialType(

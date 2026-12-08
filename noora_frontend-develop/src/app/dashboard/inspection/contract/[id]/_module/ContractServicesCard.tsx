@@ -24,6 +24,9 @@ import { InstanceCreateWidget } from "@/felo/instances/components/InstanceCreate
 import { currencyOptions } from "@/enums/Currency";
 import { caseTypes } from "@/inspection/models/CaseType";
 
+/** Temporary: hide «ویرایش موارد» in contract runnable requests. Set true to restore. */
+const SHOW_CONTRACT_EDIT_SERVICES = false;
+
 export function ContractServicesCard({
 	contract,
 	onChange,
@@ -38,6 +41,9 @@ export function ContractServicesCard({
 		.flatMap(({ options }) => options)
 		.filter(([key]) => scope.includes(key))
 		.map(([, label]) => label);
+	const showServicesNav =
+		!!contract.inspection &&
+		(SHOW_CONTRACT_EDIT_SERVICES || services.length === 0);
 
 	async function edit(serviceId?: string) {
 		const result = await dialogs.open(InspectionContractDialog, {
@@ -57,7 +63,7 @@ export function ContractServicesCard({
 					</CardIcon>
 					درخواست‌های قابل اجرا
 				</CardTitle>
-				{contract.inspection && (
+				{showServicesNav && (
 					<CardNav>
 						<Button size="sm" variant="outline" onClick={() => edit()}>
 							<FaPenToSquare />

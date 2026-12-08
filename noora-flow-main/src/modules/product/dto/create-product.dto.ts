@@ -1,4 +1,11 @@
-import { IsNotEmpty, IsNumber, IsString, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
 
 export class CreateProductDto {
   @IsNotEmpty()
@@ -21,17 +28,35 @@ export class CreateProductDto {
 
   @IsNotEmpty()
   @IsNumber()
-  alertThreshold:number;
+  alertThreshold: number;
 }
 
+/**
+ * Counter mode (default): startIndex+endIndex, or startIndex+quantity.
+ * Quantity-only: useCounter=false + quantity (+ optional unit).
+ * Controller enforces the combination.
+ */
 export class AddStockItemDto {
-  @IsNotEmpty()
-  @IsNumber()
-  @Min(0)
-  startIndex: number;
+  @IsOptional()
+  @IsBoolean()
+  useCounter?: boolean;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsNumber()
   @Min(0)
-  endIndex: number;
+  startIndex?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  endIndex?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  quantity?: number;
+
+  @IsOptional()
+  @IsString()
+  unit?: string;
 }
