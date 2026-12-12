@@ -38,11 +38,17 @@ type Branch = {
 	id: string;
 };
 
+type HistoryUser = {
+	name?: string;
+	lastname?: string;
+};
+
 type DataItem = {
 	from: number;
 	to: number;
 	product: Product;
-	branch: Branch;
+	branch?: Branch;
+	user?: HistoryUser;
 	id: string;
 	quantity: string;
 	date: string;
@@ -52,6 +58,15 @@ type DataItem = {
 	};
 	description?: string;
 };
+
+function formatAssignee(history: DataItem): string {
+	if (history.branch?.title) return history.branch.title;
+	const userName = [history.user?.name, history.user?.lastname]
+		.filter(Boolean)
+		.join(" ")
+		.trim();
+	return userName || "-";
+}
 
 const tablePanelClass =
 	"min-w-0 overflow-hidden rounded-2xl border border-white bg-white/75 shadow-sm backdrop-blur-sm";
@@ -289,7 +304,7 @@ export function ProductPage({ product, loading, getData }: ProductPageProps) {
 									history.map((histories, index) => (
 										<Table.Row key={histories.id}>
 											<Table.Cell>{index + 1}</Table.Cell>
-											<Table.Cell>{histories?.branch?.title}</Table.Cell>
+											<Table.Cell>{formatAssignee(histories)}</Table.Cell>
 											<Table.Cell>
 												<span className={numberBadgeClass}>
 													{histories?.from?.toLocaleString()}

@@ -135,7 +135,7 @@ ProductHistorySchema.virtual('user', {
   localField: 'userId',
   foreignField: '_id',
   options: {
-    projection: '_id firstname lastname fullname personnel',
+    projection: '_id name lastname',
   },
   justOne: true,
 });
