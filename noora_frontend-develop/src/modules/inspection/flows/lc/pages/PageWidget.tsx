@@ -11,6 +11,7 @@ import { Instance } from "@/felo/instances/models/Instance";
 import { getInstanceById } from "@/felo/instances/services/getInstanceById";
 import { FinancialsPage } from "@/financial/financial/components/page-financials/FinancialsPage";
 import { InspectionInvoicesPage } from "@/financial/invoices/components/inspection-invoices/InspectionInvoicesPage";
+import { ContractPageShortcut } from "@/inspection/components/ContractPageShortcut";
 import { InspectionDocuments } from "@/inspection/components/InspectionDocuments";
 import { InspectionTicketList } from "@/inspection/components/InspectionTicketList";
 import { InspectionContext } from "@/inspection/context/InspectionContext";
@@ -97,9 +98,14 @@ export const PageWidget = memo(function PageWidget({
 		>
 			<Layout.Root>
 				<Layout.Head
-					title={`درخواست بازرسی ${
-						(instance.id && `شماره ${instance.caseNo}`) || ""
-					}`}
+					title={
+						<>
+							{`درخواست بازرسی ${
+								(instance.id && `شماره ${instance.caseNo}`) || ""
+							}`}
+							<ContractPageShortcut contractId={instance.contractId} />
+						</>
+					}
 				>
 					<DynamicLink
 						className="flex items-center rounded-lg border border-gray-200 bg-white px-3 py-1 text-black transition hover:bg-gray-100 focus:bg-gray-100"

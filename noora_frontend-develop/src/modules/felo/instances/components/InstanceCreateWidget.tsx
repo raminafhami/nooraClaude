@@ -202,7 +202,14 @@ function InstanceCreateForm({
 				const proformaFields = pickContractProforma(contractNumber);
 
 				if (selectedTemplate.process.useCN && buyer) {
-					parameters.Buyer = parseBuyer(buyer);
+					const parsedBuyer = parseBuyer(buyer);
+					parameters.Buyer = parsedBuyer;
+					if (
+						processKey === "Inspection_Case_IC" &&
+						parsedBuyer.nameEn
+					) {
+						parameters.BuyerNameEn = parsedBuyer.nameEn;
+					}
 				}
 				if (selectedTemplate.process.useCN && customer) {
 					parameters.Assignees = { customer: parseUserLookup(customer) };

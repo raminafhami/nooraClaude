@@ -199,7 +199,7 @@ export function InspectionContractDialog({
 				"خدمات و شرایط مالی",
 				...(serviceId ? [] : ["محدودهٔ بازرسی و خروجی‌ها"]),
 			]
-		: ["طرفین و اطلاعات قرارداد", "اطلاعات بازرگانی و کالا"];
+		: ["اطلاعات قرارداد و کالا"];
 
 	function setField<K extends keyof InspectionContract>(
 		key: K,
@@ -356,9 +356,9 @@ export function InspectionContractDialog({
 				onScopeChange={setScope}
 			/>
 		);
-	} else if (step === 0) {
+	} else {
 		fields = (
-			<div className="grid items-end gap-4 sm:grid-cols-2">
+			<div className="grid items-start gap-4 sm:grid-cols-2">
 				<div className="grid gap-2 text-sm sm:col-span-2">
 					<span>عنوان قرارداد</span>
 					<div
@@ -420,11 +420,6 @@ export function InspectionContractDialog({
 					value={inspection.importerName ?? ""}
 					onChange={(value) => setField("importerName", value)}
 				/>
-			</div>
-		);
-	} else {
-		fields = (
-			<div className="grid items-start gap-4 sm:grid-cols-2">
 				<TextField
 					label="شماره کوتاژ"
 					value={inspection.customsDeclarationNo}
@@ -514,21 +509,23 @@ export function InspectionContractDialog({
 								: "ایجاد قرارداد بازرسی جدید"}
 					</DialogTitle>
 				</DialogHeader>
-				<ol className="grid grid-cols-2 gap-2 text-sm">
-					{steps.map((label, index) => (
-						<li
-							key={label}
-							aria-current={step === index ? "step" : undefined}
-							className={
-								step === index
-									? "rounded-md border border-primary bg-muted p-2 font-medium"
-									: "rounded-md border p-2 text-muted-foreground"
-							}
-						>
-							{label}
-						</li>
-					))}
-				</ol>
+				{steps.length > 1 && (
+					<ol className="grid grid-cols-2 gap-2 text-sm">
+						{steps.map((label, index) => (
+							<li
+								key={label}
+								aria-current={step === index ? "step" : undefined}
+								className={
+									step === index
+										? "rounded-md border border-primary bg-muted p-2 font-medium"
+										: "rounded-md border p-2 text-muted-foreground"
+								}
+							>
+								{label}
+							</li>
+						))}
+					</ol>
+				)}
 				<form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={submit}>
 					<fieldset
 						className="min-h-0 min-w-0 overflow-y-auto overscroll-contain p-1"

@@ -1,10 +1,11 @@
 import { Check, ChevronDown } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { FaExclamationTriangle } from "react-icons/fa";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DestructiveAlert } from "@/components/ui/alert/destructive-alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -110,6 +111,15 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
+function parseLeadingNumber(value: string): number | null {
+  const match = String(value)
+    .replace(/,/g, "")
+    .match(/-?\d+(?:\.\d+)?/);
+  if (!match) return null;
+  const parsed = Number(match[0]);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 function getDefaultValues(parameters: FormData): Partial<FormData> {
   return getObjectKeys(schema.keyof().Values).reduce<Partial<FormData>>(
     (prev, key) => {
@@ -134,6 +144,33 @@ function GeneralEditForm() {
     formState;
 
   async function handleSubmit(values: FormData) {
+    let hasFieldError = false;
+    if (values[ids.invoiceDate] && values[ids.proformaDate]) {
+      const proforma = new Date(values[ids.proformaDate]);
+      const invoice = new Date(values[ids.invoiceDate]);
+      if (
+        !Number.isNaN(proforma.getTime()) &&
+        !Number.isNaN(invoice.getTime()) &&
+        proforma > invoice
+      ) {
+        setError(ids.invoiceDate, {
+          message: "تاریخ فاکتور باید بعد از تاریخ پروفرما باشد.",
+        });
+        hasFieldError = true;
+      }
+    }
+    if (values[ids.netWeight] && values[ids.grossWeight]) {
+      const net = parseLeadingNumber(values[ids.netWeight]);
+      const gross = parseLeadingNumber(values[ids.grossWeight]);
+      if (net != null && gross != null && net > gross) {
+        setError(ids.netWeight, {
+          message: "وزن خالص نباید از وزن ناخالص بیشتر باشد.",
+        });
+        hasFieldError = true;
+      }
+    }
+    if (hasFieldError) return;
+
     try {
       const dirtyFieldValues = getDirtyValues(dirtyFields, values);
       await updateInstanceData(instance.id, dirtyFieldValues);
@@ -782,6 +819,17 @@ function GeneralEditForm() {
                     <Input className="text-right" dir="ltr" {...field} />
                   </FormControl>
                   <FormMessage />
+                  {form.watch(ids.inspectionMethod) === "source" &&
+                    typeof field.value === "string" &&
+                    /iran/i.test(field.value) && (
+                      <Alert variant="warn" className="mt-2">
+                        <FaExclamationTriangle />
+                        <AlertDescription>
+                          توجه واردکننده: محل بازرسی مبدأ نباید ایران باشد؛ کشور
+                          دیگری را وارد کنید.
+                        </AlertDescription>
+                      </Alert>
+                    )}
                 </FormItem>
               )}
             />
