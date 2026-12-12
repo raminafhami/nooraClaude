@@ -88,12 +88,19 @@ export const BankLetterPage = memo(function BankLetterPage() {
 				<DestructiveAlert>
 					<AlertDescription>{error}</AlertDescription>
 				</DestructiveAlert>
+			) : !instance.parameters[ids.bankName] ||
+			  !instance.parameters[ids.bankBranch] ? (
+				<BankLetterEditForm />
 			) : (
-				<div className="flex gap-12">
-					<BankLetterEditForm />
-					{!bankLetterKeys.some((x) => !instance.parameters[x]) && (
+				// Show letter preview + downloads whenever bank fields exist.
+				// The old "every bankLetterKey truthy" gate hid the view for partial data.
+				<div className="flex flex-col gap-12 xl:flex-row xl:items-start">
+					<div className="w-full shrink-0 xl:max-w-96">
+						<BankLetterEditForm />
+					</div>
+					<div className="min-w-0 flex-1">
 						<BankLetterDisplay />
-					)}
+					</div>
 				</div>
 			)}
 		</>

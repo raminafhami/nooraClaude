@@ -72,7 +72,7 @@ export const EditBankLetter = function EditBankLetter({ onUpdate }: Props) {
 
 	return (
 		<>
-			<div className="mx-10 w-full">
+			<div className="w-full">
 				<Label>تغییر اطلاعات</Label>
 				<form
 					onSubmit={handleSubmit(onSubmit)}
