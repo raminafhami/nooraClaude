@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn">
-  <bpmn:process id="QazvinSampling" name="نمونه‌برداری گمرکی قزوین" isExecutable="true" camunda:candidateStarterGroups="branch-admin,branch-manager,sampling-officer">
+  <bpmn:process id="QazvinSampling" name="نمونه‌برداری گمرکی قزوین" isExecutable="true" camunda:candidateStarterGroups="branch-admin,branch-manager,sampling-officer,surveyors">
     <bpmn:extensionElements>
       <camunda:properties>
         <camunda:property name="displayable" value="true" />
