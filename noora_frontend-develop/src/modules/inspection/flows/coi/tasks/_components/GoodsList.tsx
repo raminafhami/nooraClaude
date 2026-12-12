@@ -1,6 +1,7 @@
 import { memo, useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { TariffCodeStringField } from "@/inspection/dispatcher-category/components/TariffCodeField";
+import { validateTariffCodesValue } from "@/inspection/dispatcher-category/utils/tariffCode";
 import { FaTrash } from "react-icons/fa6";
 
 import { Button } from "@/components/ui/button";
@@ -280,7 +281,13 @@ function GoodsList() {
                                   <FieldError error={fieldState.error} />
                                 </>
                               )}
-                              rules={{ required: messages.validation.required }}
+                              rules={{
+                                required: messages.validation.required,
+                                validate: (value) =>
+                                  validateTariffCodesValue(value, {
+                                    required: true,
+                                  }),
+                              }}
                               shouldUnregister
                             />
                           </Table.Cell>

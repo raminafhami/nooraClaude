@@ -33,13 +33,17 @@ import {
 	getDispatcherCategoryByCode,
 	GetDispatcherCategoryByCodeReturn,
 } from "../../services/getDispatcherCategoryByCode";
+import {
+	TARIFF_CODE_INVALID_MESSAGE,
+	TARIFF_CODE_PATTERN,
+} from "../../utils/tariffCode";
 import { TariffLookupResult } from "./CustomsTariffNosItemList";
 
 const formSchema = z.object({
 	tariffNo: z
 		.string()
 		.min(1, messages.validation.required)
-		.regex(/^\d{8}$/, "کد تعرفه گمرکی باید ۸ رقم باشد."),
+		.regex(TARIFF_CODE_PATTERN, TARIFF_CODE_INVALID_MESSAGE),
 });
 
 type FormSchema = z.infer<typeof formSchema>;

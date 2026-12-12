@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Controller, useFormContext } from "react-hook-form";
 import { TariffCodeField } from "@/inspection/dispatcher-category/components/TariffCodeField";
+import { tariffCodeItemSchema } from "@/inspection/dispatcher-category/utils/tariffCode";
 
 import { PhasePage as CustomsSamplingPage } from "@/inspection/flows/customsSampling/tasks/SamplingForm/PhasePage";
 import { schema as customsSchema } from "@/inspection/flows/customsSampling/tasks/SamplingForm/PhaseSchema";
@@ -14,7 +15,7 @@ const schema = customsSchema.extend(
 		[K in (typeof qazvinSamplingKeys)[number]]: z.ZodString;
 	},
 ).extend({
-	[QazvinIds.customsTariffNos]: z.array(z.string().regex(/^\d{8}$/)).optional(),
+	[QazvinIds.customsTariffNos]: z.array(tariffCodeItemSchema).optional(),
 });
 
 function LegacyQazvinTariffs() {

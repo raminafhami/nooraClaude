@@ -2,7 +2,8 @@
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { TariffCodeStringField, splitTariffCodes } from "./TariffCodeField";
+import { validateTariffCodesValue } from "../utils/tariffCode";
+import { TariffCodeStringField } from "./TariffCodeField";
 
 export function TariffCodeFormField({
 	name,
@@ -20,9 +21,7 @@ export function TariffCodeFormField({
 			defaultValue=""
 			rules={{
 				validate: (value) =>
-					!required ||
-					splitTariffCodes(value).length > 0 ||
-					"افزودن حداقل یک مورد الزامی است.",
+					validateTariffCodesValue(value, { required }),
 			}}
 			render={({ field, fieldState }) => (
 				<>

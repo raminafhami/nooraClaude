@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { tariffCodeItemSchema } from "@/inspection/dispatcher-category/utils/tariffCode";
+
 import { QazvinIds } from "../data/Ids";
 
 const sealEntry = z.object({
@@ -42,7 +44,7 @@ export const schema = z.object({
 	[QazvinIds.samplingPlace]: z.string(),
 	[QazvinIds.samplingPlaceDetail]: z.string(),
 	[QazvinIds.declarationNo]: z.string(),
-	[QazvinIds.customsTariffNos]: z.array(z.string().regex(/^\d{8}$/)).optional(),
+	[QazvinIds.customsTariffNos]: z.array(tariffCodeItemSchema).optional(),
 	[QazvinIds.declarationDate]: z.string(),
 	[QazvinIds.warehouseReceiptNo]: z.string(),
 	[QazvinIds.warehouseReceiptDate]: z.string(),

@@ -100,7 +100,10 @@ export class InspectionContractDto {
   goods: string[];
 
   @IsArray()
-  @Matches(/^\d+$/, { each: true })
+  @Matches(/^\d{8}$/, {
+    each: true,
+    message: 'each value in tariffCodes must be an 8-digit HS code',
+  })
   tariffCodes: string[];
 
   @Matches(decimal)

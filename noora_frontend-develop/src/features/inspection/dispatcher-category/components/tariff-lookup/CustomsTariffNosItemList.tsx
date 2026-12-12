@@ -13,6 +13,7 @@ import {
 	getDispatcherCategoryByCode,
 	GetDispatcherCategoryByCodeReturn,
 } from "../../services/getDispatcherCategoryByCode";
+import { TARIFF_CODE_PATTERN } from "../../utils/tariffCode";
 
 export function TariffLookupResult({
 	result,
@@ -67,7 +68,7 @@ function TariffLookupItem({
 	const [attempt, setAttempt] = useState(0);
 	const [result, setResult] =
 		useState<GetDispatcherCategoryByCodeReturn | null>();
-	const valid = /^\d{8}$/.test(code);
+	const valid = TARIFF_CODE_PATTERN.test(code);
 
 	useEffect(() => {
 		if (!valid) return;

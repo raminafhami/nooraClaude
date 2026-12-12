@@ -5,22 +5,22 @@ import { FaPlus } from "react-icons/fa6";
 
 import { Button } from "@/components/ui/button";
 import { useDialogs } from "@/components/ui/dialog/use-dialogs";
+import {
+	splitTariffCodes,
+} from "../utils/tariffCode";
 import { CustomsTariffNosItemList } from "./tariff-lookup/CustomsTariffNosItemList";
 
 const CustomsTariffNoAddDialog = dynamic(
 	() => import("./tariff-lookup/CustomsTariffNoAddDialog"),
 );
 
-export function splitTariffCodes(value?: string | null): string[] {
-	return [
-		...new Set(
-			(value ?? "")
-				.split(/[,،\r\n]+/)
-				.map((code) => code.trim())
-				.filter(Boolean),
-		),
-	];
-}
+export {
+	TARIFF_CODE_INVALID_MESSAGE,
+	TARIFF_CODE_PATTERN,
+	isValidTariffCode,
+	splitTariffCodes,
+	validateTariffCodesValue,
+} from "../utils/tariffCode";
 
 export function TariffCodeField({
 	codes,
