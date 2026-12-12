@@ -36,7 +36,6 @@ import {
 import {
 	TARIFF_CODE_INVALID_MESSAGE,
 	TARIFF_CODE_NOT_FOUND_MESSAGE,
-	TARIFF_CODE_OUT_OF_DOMAIN_MESSAGE,
 	TARIFF_CODE_PATTERN,
 } from "../../utils/tariffCode";
 import { TariffLookupResult } from "./CustomsTariffNosItemList";
@@ -76,26 +75,17 @@ function CustomsTariffNoAddDialog({
 		try {
 			const result = await getDispatcherCategoryByCode(values.tariffNo);
 
-			if (!result.categories.length) {
-				setError("tariffNo", { message: TARIFF_CODE_NOT_FOUND_MESSAGE });
-				return;
-			}
-
-			if (!result.existInYourDomainCode) {
-				setError("tariffNo", {
-					message: TARIFF_CODE_OUT_OF_DOMAIN_MESSAGE,
-				});
-				if (lookupOnly) {
-					setLookupResult(result);
-				}
-				return;
-			}
-
 			if (lookupOnly) {
 				setLookupResult(result);
 				return;
 			}
 
+			if (!result.categories.length) {
+				setError("tariffNo", { message: TARIFF_CODE_NOT_FOUND_MESSAGE });
+				return;
+			}
+
+			// Domain coverage is warning/badge only; still allow add.
 			onClose(values.tariffNo);
 		} catch (err: any) {
 			const message =

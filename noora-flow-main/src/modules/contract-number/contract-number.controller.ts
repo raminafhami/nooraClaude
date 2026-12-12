@@ -117,7 +117,6 @@ export class ContractNumberController {
           id,
         );
       }
-      await this.contractNumberService.assertInspectionTariffCodes(inspection);
       for (const [field, value] of Object.entries(inspection)) {
         parameters[`inspection.${field}`] = value;
       }

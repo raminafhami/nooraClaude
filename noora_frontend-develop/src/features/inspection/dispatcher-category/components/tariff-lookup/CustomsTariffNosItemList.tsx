@@ -13,10 +13,7 @@ import {
 	getDispatcherCategoryByCode,
 	GetDispatcherCategoryByCodeReturn,
 } from "../../services/getDispatcherCategoryByCode";
-import {
-	TARIFF_CODE_OUT_OF_DOMAIN_MESSAGE,
-	TARIFF_CODE_PATTERN,
-} from "../../utils/tariffCode";
+import { TARIFF_CODE_PATTERN } from "../../utils/tariffCode";
 
 export function TariffLookupResult({
 	result,
@@ -71,31 +68,18 @@ function TariffLookupItem({
 	const [attempt, setAttempt] = useState(0);
 	const [result, setResult] =
 		useState<GetDispatcherCategoryByCodeReturn | null>();
-	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 	const valid = TARIFF_CODE_PATTERN.test(code);
 
 	useEffect(() => {
 		if (!valid) return;
 		let cancelled = false;
 		setResult(undefined);
-		setErrorMessage(null);
 		getDispatcherCategoryByCode(code)
 			.then((data) => {
-				if (cancelled) return;
-				if (!data.existInYourDomainCode) {
-					setResult(null);
-					setErrorMessage(TARIFF_CODE_OUT_OF_DOMAIN_MESSAGE);
-					return;
-				}
-				setResult(data);
+				if (!cancelled) setResult(data);
 			})
-			.catch((err: any) => {
-				if (cancelled) return;
-				setResult(null);
-				setErrorMessage(
-					(typeof err?.message === "string" && err.message) ||
-						"استعلام انجام نشد.",
-				);
+			.catch(() => {
+				if (!cancelled) setResult(null);
 			});
 		return () => {
 			cancelled = true;
@@ -106,9 +90,7 @@ function TariffLookupItem({
 		<div className="space-y-1">
 			<div className="flex flex-wrap items-center gap-2">
 				<Numeric className="underline" value={code} />
-				{valid && result === undefined && !errorMessage && (
-					<Spinner size="xs" />
-				)}
+				{valid && result === undefined && <Spinner size="xs" />}
 				{result === null && (
 					<Button
 						size="xs"
@@ -133,14 +115,12 @@ function TariffLookupItem({
 				)}
 			</div>
 			{!valid && (
-				<p className="text-xs text-red-600" role="alert">
+				<p className="text-xs text-muted-foreground">
 					کد ذخیره‌شده ۸ رقمی نیست.
 				</p>
 			)}
-			{errorMessage && (
-				<p className="text-xs text-red-600" role="alert">
-					{errorMessage}
-				</p>
+			{result === null && (
+				<p className="text-xs text-muted-foreground">استعلام انجام نشد.</p>
 			)}
 			{result && <TariffLookupResult result={result} />}
 		</div>

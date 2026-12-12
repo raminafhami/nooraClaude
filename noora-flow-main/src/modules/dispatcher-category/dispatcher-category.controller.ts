@@ -113,11 +113,11 @@ export class DispatcherCategoryController {
   }
 
   // Form users can check a single tariff without catalog administration access.
-  // Hard-rejects non-8-digit and out-of-company-domain codes.
+  // Hard-rejects non-8-digit only; company-domain is returned for badge/warning UI.
   @RequireAuthentication()
   @Get('code/:code')
   async getCategoriesByCode(@Param('code') code: string) {
-    return this.dispatcherCategoryService.assertCompanyTariffCode(code);
+    return this.dispatcherCategoryService.lookupCompanyTariff(code);
   }
 
   @CheckPermissions({

@@ -7,7 +7,6 @@ import { ContractNumberRepositoryImpl } from './repository/contract-number.repos
 import { ContractNumberDocument } from './schemas/contract-number.schema';
 import { CrudService } from 'src/shared/crud/service/crud.service';
 import { IndicatorService } from '../indicator/indicator.service';
-import { DispatcherCategoryService } from '../dispatcher-category/dispatcher-category.service';
 import { CreateContractNumberDto } from './dto/create-contract-number.dto';
 import { BuyerCodeRepositoryImpl } from './repository/buyer-code.repository';
 import * as moment from 'moment-jalaali';
@@ -21,7 +20,6 @@ export class ContractNumberService
     private contractNumberRepositoryImpl: ContractNumberRepositoryImpl,
     private buyerCodeRepositoryImpl: BuyerCodeRepositoryImpl,
     private indicatorService: IndicatorService,
-    private dispatcherCategoryService: DispatcherCategoryService,
   ) {
     super(contractNumberRepositoryImpl);
   }
@@ -80,19 +78,10 @@ export class ContractNumberService
     }
   }
 
-  async assertInspectionTariffCodes(inspection?: {
-    tariffCodes?: string[];
-  } | null) {
-    await this.dispatcherCategoryService.assertCompanyTariffCodes(
-      inspection?.tariffCodes,
-    );
-  }
-
   async createCN(createContractNumberDto: any) {
     await this.assertUniqueReferenceNo(
       createContractNumberDto?.inspection?.referenceNo,
     );
-    await this.assertInspectionTariffCodes(createContractNumberDto?.inspection);
 
     let buyerCode = await this.buyerCodeRepositoryImpl.findOneAndUpdate(
       { buyerId: createContractNumberDto.buyerId },

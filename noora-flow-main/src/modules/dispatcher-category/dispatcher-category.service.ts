@@ -123,22 +123,4 @@ export class DispatcherCategoryService extends CrudService<DispatcherCategoryDoc
     };
   }
 
-  /** Hard-require 8 digits + company domain coverage. */
-  async assertCompanyTariffCode(code: string): Promise<CompanyTariffLookup> {
-    const result = await this.lookupCompanyTariff(code);
-    if (!result.categories.length) {
-      throw new BadRequestException('کد تعرفه مورد نظر یافت نشد.');
-    }
-    if (!result.existInYourDomainCode) {
-      throw new BadRequestException('کد تعرفه خارج از دامنه شرکت است.');
-    }
-    return result;
-  }
-
-  async assertCompanyTariffCodes(codes: string[] | undefined | null) {
-    if (!codes?.length) return;
-    for (const code of codes) {
-      await this.assertCompanyTariffCode(String(code));
-    }
-  }
 }
