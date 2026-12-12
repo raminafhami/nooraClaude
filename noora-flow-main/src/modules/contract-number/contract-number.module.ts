@@ -8,6 +8,7 @@ import {
 import { MongooseModule } from '@nestjs/mongoose';
 import { ContractNumberRepositoryImpl } from './repository/contract-number.repository';
 import { IndicatorModule } from '../indicator/indicator.module';
+import { DispatcherCategoryModule } from '../dispatcher-category/dispatcher-category.module';
 import { BuyerCode, BuyerCodeSchema } from './schemas/buyer-code.schema';
 import { BuyerCodeRepositoryImpl } from './repository/buyer-code.repository';
 
@@ -18,6 +19,7 @@ import { BuyerCodeRepositoryImpl } from './repository/buyer-code.repository';
       { name: BuyerCode.name, schema: BuyerCodeSchema },
     ]),
     IndicatorModule,
+    DispatcherCategoryModule,
   ],
   controllers: [ContractNumberController],
   providers: [

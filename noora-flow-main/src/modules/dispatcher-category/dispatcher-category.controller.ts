@@ -9,7 +9,6 @@ import {
   Query,
   NotFoundException,
   Put,
-  BadRequestException,
 } from '@nestjs/common';
 import { DispatcherCategoryService } from './dispatcher-category.service';
 import {
@@ -25,7 +24,6 @@ import {
 import { PermissionAction, Subjects } from '../iam/authentication/enums';
 import { GetQueryDto } from '../process-instances/dtos';
 import { RedisService } from '../redis/redis.service';
-import { AppConfigService } from 'src/config/app/config.service';
 import { DispatcherCategoryDocument } from './schemas/dispatcher-category.schema';
 
 @ApiTags('dispatcher-category')
@@ -35,7 +33,6 @@ export class DispatcherCategoryController {
   constructor(
     private readonly dispatcherCategoryService: DispatcherCategoryService,
     private readonly redisService: RedisService,
-    private readonly appConfigService: AppConfigService,
   ) {}
 
   @CheckPermissions({
@@ -116,37 +113,11 @@ export class DispatcherCategoryController {
   }
 
   // Form users can check a single tariff without catalog administration access.
+  // Hard-rejects non-8-digit and out-of-company-domain codes.
   @RequireAuthentication()
   @Get('code/:code')
   async getCategoriesByCode(@Param('code') code: string) {
-    if (!/^\d{8}$/.test(code)) {
-      throw new BadRequestException('The code must be 8 digits long!');
-    }
-    const categories = await this.dispatcherCategoryService.categorizeCode(
-      code,
-    );
-
-    const companyDispatcherType = this.appConfigService.companyDispatcherType;
-
-    const matchingCompanyCategories = categories.filter(
-      (category) => category.type === companyDispatcherType && category.domainCode,
-    );
-    const activeCodes = matchingCompanyCategories.length
-      ? new Set(await this.redisService.getAllDispatcherDomainCodes())
-      : new Set<string>();
-    const existInYourDomainCode = matchingCompanyCategories.some((category) =>
-      activeCodes.has(category.domainCode),
-    );
-
-    return {
-      categories: categories.map((category) => ({
-        ...category,
-        activeForCompany:
-          category.type === companyDispatcherType &&
-          activeCodes.has(category.domainCode),
-      })),
-      existInYourDomainCode,
-    };
+    return this.dispatcherCategoryService.assertCompanyTariffCode(code);
   }
 
   @CheckPermissions({

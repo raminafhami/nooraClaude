@@ -2,6 +2,9 @@ import { z } from "zod";
 
 export const TARIFF_CODE_PATTERN = /^\d{8}$/;
 export const TARIFF_CODE_INVALID_MESSAGE = "کد تعرفه گمرکی باید ۸ رقم باشد.";
+export const TARIFF_CODE_NOT_FOUND_MESSAGE = "کد تعرفه مورد نظر یافت نشد.";
+export const TARIFF_CODE_OUT_OF_DOMAIN_MESSAGE =
+	"کد تعرفه خارج از دامنه شرکت است.";
 
 export function splitTariffCodes(value?: string | null): string[] {
 	return [

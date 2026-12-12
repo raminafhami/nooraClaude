@@ -35,6 +35,8 @@ import {
 } from "../../services/getDispatcherCategoryByCode";
 import {
 	TARIFF_CODE_INVALID_MESSAGE,
+	TARIFF_CODE_NOT_FOUND_MESSAGE,
+	TARIFF_CODE_OUT_OF_DOMAIN_MESSAGE,
 	TARIFF_CODE_PATTERN,
 } from "../../utils/tariffCode";
 import { TariffLookupResult } from "./CustomsTariffNosItemList";
@@ -74,21 +76,33 @@ function CustomsTariffNoAddDialog({
 		try {
 			const result = await getDispatcherCategoryByCode(values.tariffNo);
 
+			if (!result.categories.length) {
+				setError("tariffNo", { message: TARIFF_CODE_NOT_FOUND_MESSAGE });
+				return;
+			}
+
+			if (!result.existInYourDomainCode) {
+				setError("tariffNo", {
+					message: TARIFF_CODE_OUT_OF_DOMAIN_MESSAGE,
+				});
+				if (lookupOnly) {
+					setLookupResult(result);
+				}
+				return;
+			}
+
 			if (lookupOnly) {
 				setLookupResult(result);
 				return;
 			}
 
-			if (!result.categories.length) {
-				setError("tariffNo", { message: "کد تعرفه مورد نظر یافت نشد." });
-				return;
-			}
-
 			onClose(values.tariffNo);
-		} catch {
-			setError("root.server", {
-				message: "استعلام تعرفه انجام نشد. دوباره تلاش کنید.",
-			});
+		} catch (err: any) {
+			const message =
+				(typeof err?.message === "string" && err.message) ||
+				(Array.isArray(err?.errors) && err.errors[0]) ||
+				"استعلام تعرفه انجام نشد. دوباره تلاش کنید.";
+			setError("tariffNo", { message: String(message) });
 		}
 	}
 
