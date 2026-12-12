@@ -92,6 +92,8 @@ export function PhasePage() {
 	const {
 		[ids.assignees]: assignees,
 		[ids.branch]: branch,
+		[ids.buyer]: buyer,
+		[ids.buyerNameEn]: buyerNameEn,
 		[ids.informationFormByExpertStatus]: reviewStatus,
 	} = fields;
 
@@ -110,6 +112,17 @@ export function PhasePage() {
 			setValue(ids.informationFormByExpertStatus, ReviewStatus.Forward);
 		}
 	}, [reviewStatus, setValue]);
+
+	useEffect(() => {
+		const englishName = buyer?.nameEn?.trim();
+		if (!englishName) return;
+		if (buyerNameEn?.trim()) return;
+		setValue(ids.buyerNameEn, englishName, {
+			shouldDirty: true,
+			shouldTouch: true,
+			shouldValidate: true,
+		});
+	}, [buyer, buyerNameEn, setValue]);
 
 	function submitFormWithStatus(status: ReviewStatus) {
 		setValue(ids.informationFormByExpertStatus, status, {

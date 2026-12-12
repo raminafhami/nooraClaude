@@ -159,9 +159,16 @@ function PhasePage() {
 						parameters["InspectionMethod"] = task.data[ids.inspectionMethod];
 					}
 
-					parameters["Buyer"] = parseBuyer(
+					const parsedBuyer = parseBuyer(
 						asNavigationProp(contractNumber.buyerId),
 					);
+					parameters["Buyer"] = parsedBuyer;
+					if (
+						processDefinition.key === "Inspection_Case_IC" &&
+						parsedBuyer.nameEn
+					) {
+						parameters["BuyerNameEn"] = parsedBuyer.nameEn;
+					}
 
 					if (contractNumber.customerId) {
 						parameters["Assignees"] = {

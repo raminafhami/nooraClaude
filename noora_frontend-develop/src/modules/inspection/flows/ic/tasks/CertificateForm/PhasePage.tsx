@@ -33,6 +33,15 @@ import { schema } from "./PhaseSchema";
 
 type FormData = z.infer<typeof schema>;
 
+function parseLeadingNumber(value: string): number | null {
+	const match = String(value)
+		.replace(/,/g, "")
+		.match(/-?\d+(?:\.\d+)?/);
+	if (!match) return null;
+	const parsed = Number(match[0]);
+	return Number.isFinite(parsed) ? parsed : null;
+}
+
 export function PhasePage() {
 	const { task, hooks, dispatch } = useTaskContext();
 
@@ -399,18 +408,21 @@ export function PhasePage() {
 							<FieldError error={error} />
 						</>
 					)}
-					rules={
-						{
-							// deps: [ids.billOfLadingDate],
-							// validate: (v) => {
-							//   const a = new Date(proformaDate);
-							//   const b = new Date(v);
-							//   if (a && b && a > b) {
-							//     return "تاریخ فاکتور باید بعد از تاریخ پروفرما باشد.";
-							//   }
-							// },
-						}
-					}
+					rules={{
+						deps: [ids.proformaDate],
+						validate: (v, values) => {
+							if (!v || !values[ids.proformaDate]) return true;
+							const a = new Date(values[ids.proformaDate]);
+							const b = new Date(v);
+							if (
+								!Number.isNaN(a.getTime()) &&
+								!Number.isNaN(b.getTime()) &&
+								a > b
+							) {
+								return "تاریخ فاکتور باید بعد از تاریخ پروفرما باشد.";
+							}
+						},
+					}}
 				/>
 			</div>
 
@@ -590,7 +602,18 @@ export function PhasePage() {
 							<FieldError error={fieldState.error} />
 						</>
 					)}
-					rules={{}}
+					rules={{
+						deps: [ids.grossWeight],
+						validate: (v, values) => {
+							if (!v || !values[ids.grossWeight]) return true;
+							const net = parseLeadingNumber(v);
+							const gross = parseLeadingNumber(values[ids.grossWeight]);
+							if (net == null || gross == null) return true;
+							if (net > gross) {
+								return "وزن خالص نباید از وزن ناخالص بیشتر باشد.";
+							}
+						},
+					}}
 				/>
 			</div>
 
@@ -689,6 +712,17 @@ export function PhasePage() {
 						<>
 							<Input className="text-right" dir="ltr" {...field} />
 							<FieldError error={fieldState.error} />
+							{inspectionMethod === "source" &&
+								typeof field.value === "string" &&
+								/iran/i.test(field.value) && (
+									<Alert variant="warn">
+										<FaExclamationTriangle />
+										<AlertDescription>
+											توجه واردکننده: محل بازرسی مبدأ نباید ایران باشد؛ کشور
+											دیگری را وارد کنید.
+										</AlertDescription>
+									</Alert>
+								)}
 						</>
 					)}
 					rules={{

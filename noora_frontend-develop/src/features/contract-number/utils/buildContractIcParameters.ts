@@ -19,7 +19,11 @@ function buildContractIcParameters(
 	const proformaFields = pickContractProforma(contract);
 
 	if (buyer) {
-		parameters.Buyer = parseBuyer(buyer);
+		const parsedBuyer = parseBuyer(buyer);
+		parameters.Buyer = parsedBuyer;
+		if (parsedBuyer.nameEn) {
+			parameters.BuyerNameEn = parsedBuyer.nameEn;
+		}
 	}
 	if (customer) {
 		parameters.Assignees = { customer: parseUserLookup(customer) };

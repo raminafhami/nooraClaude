@@ -28,9 +28,7 @@ function BuyerSelect({ disabled, required = true }: Props) {
 		setOpen(false);
 	}, []);
 
-	const { control, setValue, watch } = useFormContext();
-
-	const fields = watch();
+	const { control, setValue } = useFormContext();
 
 	const filters = useMemo<BuyerQueryFilter>(() => {
 		const filters: BuyerQueryFilter = {
@@ -63,14 +61,11 @@ function BuyerSelect({ disabled, required = true }: Props) {
 										onLeave={onBlur}
 										onMutate={(v) => {
 											onChange(v || null);
-
-											if ("BuyerNameEn" in fields) {
-												setValue("BuyerNameEn", v?.nameEn ?? "", {
-													shouldDirty: true,
-													shouldTouch: true,
-													shouldValidate: true,
-												});
-											}
+											setValue("BuyerNameEn", v?.nameEn ?? "", {
+												shouldDirty: true,
+												shouldTouch: true,
+												shouldValidate: true,
+											});
 										}}
 										onSearch={async (value) => await loadBuyers(value, filters)}
 										{...field}
@@ -103,6 +98,11 @@ function BuyerSelect({ disabled, required = true }: Props) {
 				onClose={handleClose}
 				onCreate={async (buyer) => {
 					setValue("Buyer", buyer, {
+						shouldDirty: true,
+						shouldTouch: true,
+						shouldValidate: true,
+					});
+					setValue("BuyerNameEn", buyer?.nameEn ?? "", {
 						shouldDirty: true,
 						shouldTouch: true,
 						shouldValidate: true,
