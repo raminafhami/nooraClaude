@@ -12,10 +12,25 @@ export default async function GetAllProducts({
   searchByName,
 }: GetAllProductsProps) {
   let response;
+  const filters = searchByName
+    ? encodeURIComponent(
+        JSON.stringify({
+          $or: [
+            {
+              $expr: {
+                $regexMatch: {
+                  input: { $concat: ["$name", " "] },
+                  regex: searchByName,
+                  options: "i",
+                },
+              },
+            },
+          ],
+        }),
+      )
+    : "";
   let link = `products?page=${page}&size=${size}${
-    searchByName
-      ? `&filters={"$or":[{"$expr":{"$regexMatch":{"input":{"$concat":["$name"," "]},"regex":"${searchByName}","options":"i"}}}]}`
-      : ""
+    filters ? `&filters=${filters}` : ""
   }`;
 
   response = await apiClient.get({

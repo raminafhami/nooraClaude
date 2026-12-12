@@ -392,51 +392,52 @@ function PhasePage() {
 				setSealNote("ابتدا نمونه‌بردار را انتخاب کنید.");
 				return;
 			}
-			if (!warehouseProductIds[FORM_PRODUCT_NAME]) {
+
+			const formProductId = warehouseProductIds[FORM_PRODUCT_NAME];
+			if (!formProductId) {
 				setFormCodes([]);
 				setFormCodeNote(`کالای «${FORM_PRODUCT_NAME}» در انبار تعریف نشده است.`);
-				setSealsByType({});
-				setSealNote("کالای پلمپ در انبار تعریف نشده است.");
-				return;
-			}
-
-			try {
-				const formHistory = await GetProductHistoryByProductAssignee({
-					productId: warehouseProductIds[FORM_PRODUCT_NAME],
-					assigneeId: samplerId,
-				});
-				const nextFormCodes = (formHistory?.unUsedCodes || [])
-					.map((code) => String(code))
-					.map((code) => ({ value: code, label: code }));
-				if (!cancelled) {
-					setFormCodes(nextFormCodes);
-					setFormCodeNote(
-						nextFormCodes.length
-							? ""
-							: `برای نمونه‌بردار انتخاب‌شده از «${FORM_PRODUCT_NAME}» کد تخصیص نیافته است.`,
-					);
-				}
-			} catch (err) {
-				if (!cancelled) {
-					setFormCodes([]);
-					setFormCodeNote("فهرست کد فرم از انبار دریافت نشد.");
+			} else {
+				try {
+					const formHistory = await GetProductHistoryByProductAssignee({
+						productId: formProductId,
+						assigneeId: samplerId,
+					});
+					const nextFormCodes = (formHistory?.unUsedCodes || [])
+						.map((code) => String(code))
+						.map((code) => ({ value: code, label: code }));
+					if (!cancelled) {
+						setFormCodes(nextFormCodes);
+						setFormCodeNote(
+							nextFormCodes.length
+								? ""
+								: `برای نمونه‌بردار انتخاب‌شده از «${FORM_PRODUCT_NAME}» کد تخصیص نیافته است.`,
+						);
+					}
+				} catch (err) {
+					if (!cancelled) {
+						setFormCodes([]);
+						setFormCodeNote("فهرست کد فرم از انبار دریافت نشد.");
+					}
 				}
 			}
 
-			if (!rowSealTypes.length) {
-				setSealsByType({});
-				setSealNote("");
-				return;
-			}
+			// Prefetch both seal products for this sampler (userId), not only
+			// types already chosen on rows — so Biglari-style personnel issues appear.
+			const sealTypesToLoad = Array.from(
+				new Set([...Object.keys(SEAL_PRODUCT_BY_TYPE), ...rowSealTypes]),
+			);
 
 			try {
 				const nextByType: Record<string, SealChoice[]> = {};
-				for (const typeValue of rowSealTypes) {
+				let missingSealProduct = false;
+				for (const typeValue of sealTypesToLoad) {
 					const productName = SEAL_PRODUCT_BY_TYPE[typeValue];
 					const productId = productName
 						? warehouseProductIds[productName]
 						: undefined;
 					if (!productId) {
+						if (productName) missingSealProduct = true;
 						nextByType[typeValue] = [];
 						continue;
 					}
@@ -455,11 +456,15 @@ function PhasePage() {
 				if (cancelled) return;
 				setSealsByType(nextByType);
 				const anySeals = Object.values(nextByType).some((list) => list.length);
-				setSealNote(
-					anySeals
-						? ""
-						: "برای این نمونه‌بردار و نوع پلمپ، کد استفاده‌نشده‌ای در انبار اختصاص نیافته است.",
-				);
+				if (missingSealProduct && !anySeals) {
+					setSealNote("کالای پلمپ در انبار تعریف نشده است.");
+				} else {
+					setSealNote(
+						anySeals
+							? ""
+							: "برای این نمونه‌بردار کد استفاده‌نشده‌ای از پلمپ‌های انبار اختصاص نیافته است.",
+					);
+				}
 			} catch (err) {
 				console.error(err);
 				if (!cancelled) {
@@ -661,9 +666,8 @@ function PhasePage() {
 
 			<Alert className="col-span-full">
 				<AlertDescription>
-					کد فرم از کالای «{FORM_PRODUCT_NAME}» در انبار خوانده می‌شود. شماره پلمپ
-					فقط از کدهای استفاده‌نشده‌ای است که در انبار به استفادهٔ‌کنندهٔ
-					نمونه‌بردار انتخاب‌شده منتقل شده‌اند.
+					پس از انتخاب نمونه‌بردار، کدهای «{FORM_PRODUCT_NAME}»، «پلمپ برچسبی» و
+					«پلمپ تسمه ای» فقط از خروج انبار به همان پرسنل (userId) خوانده می‌شوند.
 				</AlertDescription>
 			</Alert>
 

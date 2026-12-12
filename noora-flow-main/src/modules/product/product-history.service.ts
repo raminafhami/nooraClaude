@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { isValidObjectId } from 'mongoose';
 import { CrudService } from 'src/shared/crud/service/crud.service';
 import { ProductHistoryDocument } from './schemas/product-history.schema';
 import { ProductHistoryRepositoryImpl } from './repository/product-history.repository';
@@ -39,24 +40,40 @@ export class ProductHistoryService extends CrudService<ProductHistoryDocument> {
     return Object.values(groupByProduct);
   }
 
+  /**
+   * Unused serials issued to a personnel user (warehouse خروج → پرسنل).
+   * Compares `producthistories.userId` to the sampler user id as strings so
+   * ObjectId/string storage differences still match (Biglari-style assignments).
+   */
   async getAssigneeProductCodes(productId: string, assigneeId: string) {
+    if (!isValidObjectId(productId) || !isValidObjectId(assigneeId)) {
+      return { productId, productName: '', unUsedCodes: [] as number[] };
+    }
+
     const histories = await this.productHistoryRepositoryImpl.model
       .find({
-        productId,
-        userId: assigneeId,
+        $expr: {
+          $and: [
+            { $eq: [{ $toString: '$productId' }, productId] },
+            { $eq: [{ $toString: '$userId' }, assigneeId] },
+          ],
+        },
       })
-      .populate('productId');
+      .populate('product');
 
     const unUsedCodes = histories.reduce((codes, history) => {
       if (history.unUsedCodes?.length) {
         return codes.concat(history.unUsedCodes);
       }
       return codes;
-    }, []);
+    }, [] as number[]);
+
+    const productDoc =
+      histories?.[0]?.['product'] ?? histories?.[0]?.productId ?? null;
 
     return {
       productId,
-      productName: histories?.[0]?.productId?.['name'] ?? '',
+      productName: productDoc?.['name'] ?? '',
       unUsedCodes,
     };
   }
