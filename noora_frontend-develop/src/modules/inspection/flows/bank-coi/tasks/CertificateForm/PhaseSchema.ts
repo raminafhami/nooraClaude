@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { tariffCodesStringSchema } from "@/inspection/dispatcher-category/utils/tariffCode";
+
 import { Goods } from "../../models/Goods";
 import { ids } from "../../models/Ids";
 
@@ -13,7 +15,7 @@ export const schema = z.object({
   [ids.consignee]: z.string(),
   [ids.exporter]: z.string(),
   [ids.goods]: z.custom<Goods>(),
-  [ids.goodsCustomTariffNos]: z.string(),
+  [ids.goodsCustomTariffNos]: tariffCodesStringSchema,
   [ids.goodsDescriptions]: z.string(),
   [ids.grossWeight]: z.string(),
   [ids.importer]: z.string(),

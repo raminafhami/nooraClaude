@@ -602,9 +602,9 @@ export class ProcessDefinitionService {
                     default: obj.attributes?.defaultValue || null,
                     required: type === 'template' ? false : true,
                   };
-                  // Camunda formField has no arrayOf; JSON row lists (e.g. GoodsRows) need it.
+                  // Default to object rows unless the form declares an array element type.
                   if (type === 'array') {
-                    value.arrayOf = 'object';
+                    value.arrayOf = obj.attributes?.arrayOf || 'object';
                     value.properties = [];
                   }
                   return {

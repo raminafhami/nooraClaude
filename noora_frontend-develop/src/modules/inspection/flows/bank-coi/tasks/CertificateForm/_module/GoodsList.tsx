@@ -1,5 +1,7 @@
 import { memo, useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
+import { TariffCodeStringField } from "@/inspection/dispatcher-category/components/TariffCodeField";
+import { validateTariffCodesValue } from "@/inspection/dispatcher-category/utils/tariffCode";
 import { FaPlus, FaTrash } from "react-icons/fa6";
 
 import { Button } from "@/components/ui/button";
@@ -151,15 +153,22 @@ function GoodsList() {
                             name={`${ids.goods}.${i}.customTariffNoOrHsCode`}
                             render={({ field, fieldState }) => (
                               <>
-                                <Textarea
-                                  className="h-[2.5rem] min-h-[2.5rem] text-center"
-                                  dir="ltr"
-                                  {...field}
+                                <TariffCodeStringField
+                                  value={field.value}
+                                  onChange={field.onChange}
+                                  separator={"\n"}
+                                  required
                                 />
                                 <FieldError error={fieldState.error} />
                               </>
                             )}
-                            rules={{ required: messages.validation.required }}
+                            rules={{
+                              required: messages.validation.required,
+                              validate: (value) =>
+                                validateTariffCodesValue(value, {
+                                  required: true,
+                                }),
+                            }}
                             shouldUnregister
                           />
                         </Table.Cell>

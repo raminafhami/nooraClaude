@@ -4,7 +4,7 @@ import { FormItem, FormLabel } from "@/components/ui/form";
 import { useTaskContext } from "@/felo/tasks/hooks/useTaskContext";
 
 import { ids } from "../models/Ids";
-import { CustomsTariffNosItemList } from "./CustomsTariffNosItemList";
+import { CustomsTariffNosItemList } from "@/inspection/dispatcher-category/components/tariff-lookup/CustomsTariffNosItemList";
 
 function CustomsTariffNosList() {
 	const { task } = useTaskContext();

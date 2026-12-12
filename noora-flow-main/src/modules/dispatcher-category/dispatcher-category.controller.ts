@@ -9,7 +9,6 @@ import {
   Query,
   NotFoundException,
   Put,
-  BadRequestException,
 } from '@nestjs/common';
 import { DispatcherCategoryService } from './dispatcher-category.service';
 import {
@@ -18,11 +17,13 @@ import {
 } from './dto/create-dispatcher-category.dto';
 import { UpdateDispatcherCategoryDto } from './dto/update-dispatcher-category.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CheckPermissions } from '../iam/authentication/decorators/permissions.decorator';
+import {
+  CheckPermissions,
+  RequireAuthentication,
+} from '../iam/authentication/decorators/permissions.decorator';
 import { PermissionAction, Subjects } from '../iam/authentication/enums';
 import { GetQueryDto } from '../process-instances/dtos';
 import { RedisService } from '../redis/redis.service';
-import { AppConfigService } from 'src/config/app/config.service';
 import { DispatcherCategoryDocument } from './schemas/dispatcher-category.schema';
 
 @ApiTags('dispatcher-category')
@@ -32,7 +33,6 @@ export class DispatcherCategoryController {
   constructor(
     private readonly dispatcherCategoryService: DispatcherCategoryService,
     private readonly redisService: RedisService,
-    private readonly appConfigService: AppConfigService,
   ) {}
 
   @CheckPermissions({
@@ -112,33 +112,12 @@ export class DispatcherCategoryController {
     return dispatcherCategory;
   }
 
-  @CheckPermissions({
-    action: PermissionAction.READ,
-    subject: Subjects.DISPATCHER_CATEGORY,
-  })
+  // Form users can check a single tariff without catalog administration access.
+  // Hard-rejects non-8-digit only; company-domain is returned for badge/warning UI.
+  @RequireAuthentication()
   @Get('code/:code')
   async getCategoriesByCode(@Param('code') code: string) {
-    if (!/^\d{8}$/.test(code)) {
-      throw new BadRequestException('The code must be 8 digits long!');
-    }
-    const categories = await this.dispatcherCategoryService.categorizeCode(
-      code,
-    );
-
-    const companyDispatcherType = this.appConfigService.companyDispatcherType;
-
-    const category = categories.find((c) => c.type == companyDispatcherType);
-    let existInYourDomainCode = false;
-    if (category?.domainCode) {
-      existInYourDomainCode = await this.redisService.existDispatcherDomainCode(
-        category.domainCode,
-      );
-    }
-
-    return {
-      categories,
-      existInYourDomainCode,
-    };
+    return this.dispatcherCategoryService.lookupCompanyTariff(code);
   }
 
   @CheckPermissions({

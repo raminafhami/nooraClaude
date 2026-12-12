@@ -43,6 +43,7 @@ import { customs } from "@/data/customs";
 import { updateInstanceData } from "@/felo/instances/services/updateInstanceData";
 import { useInspectionContext } from "@/inspection/context/InspectionContext";
 import { goodsInspectionFieldOptions } from "@/inspection/data/goodsInspectionFields";
+import { tariffCodesStringSchema } from "@/inspection/dispatcher-category/utils/tariffCode";
 import { cn } from "@/lib/utils";
 import { messages } from "@/messages";
 import { Head } from "@/ui/Head";
@@ -92,7 +93,10 @@ const schema = z.object({
   [ids.shippedFrom]: z.string().min(1, messages.validation.required),
   [ids.shippedTo]: z.string().min(1, messages.validation.required),
   [ids.countryOfOrigin]: z.string().min(1, messages.validation.required),
-  [ids.goodsCustomTariffNos]: z.string().min(1, messages.validation.required),
+  [ids.goodsCustomTariffNos]: tariffCodesStringSchema.refine(
+    (value) => value.trim().length > 0,
+    messages.validation.required,
+  ),
   [ids.inspectionPlace]: z.string().min(1, messages.validation.required),
   [ids.inspectionDate]: z.string().min(1, messages.validation.required),
   [ids.inspectionQualityDescription]: z

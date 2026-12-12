@@ -18,5 +18,6 @@ import { AppConfigModule } from 'src/config/app/config.module';
   ],
   controllers: [DispatcherCategoryController],
   providers: [DispatcherCategoryService, DispatcherCategoryRepositoryImpl],
+  exports: [DispatcherCategoryService],
 })
 export class DispatcherCategoryModule {}

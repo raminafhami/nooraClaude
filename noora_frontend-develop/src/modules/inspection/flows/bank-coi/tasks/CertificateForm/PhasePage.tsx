@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { TariffCodeFormField } from "@/inspection/dispatcher-category/components/TariffCodeFormField";
 import { Controller, useFormContext } from "react-hook-form";
 import { z } from "zod";
 
@@ -376,20 +377,7 @@ export function PhasePage() {
 
 				{isFieldInTaskForm(task, ids.goodsCustomTariffNos) && (
 					<div className="col-span-4 col-start-1 space-y-2">
-						<label htmlFor={ids.goodsCustomTariffNos}>
-							شماره تعرفه گمرکی کالاها:
-						</label>
-						<Controller
-							control={control}
-							name={ids.goodsCustomTariffNos}
-							render={({ field, fieldState }) => (
-								<>
-									<Input className="text-right" dir="ltr" {...field} />
-									<FieldError error={fieldState.error} />
-								</>
-							)}
-							rules={{ required: messages.validation.required }}
-						/>
+						<TariffCodeFormField name={ids.goodsCustomTariffNos} required />
 					</div>
 				)}
 

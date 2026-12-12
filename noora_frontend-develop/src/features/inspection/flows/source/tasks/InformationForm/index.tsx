@@ -28,6 +28,7 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { useContractDifference } from "@/contract-number/hooks/useContractDifference";
 import { addWatcherToInstance } from "@/felo/instances/services/addWatcherToInstance";
+import { tariffCodesStringSchema } from "@/inspection/dispatcher-category/utils/tariffCode";
 import { getInstanceById } from "@/felo/instances/services/getInstanceById";
 import { setStageOfInstance } from "@/felo/instances/services/setStageOfInstance";
 import { useTaskCancel } from "@/felo/tasks/hooks/useTaskCancel";
@@ -82,7 +83,7 @@ const schema = z.object({
 	[ids.proformaNo]: z.string(),
 	[ids.proformaDate]: z.string(),
 	[ids.proformaOrInvoicePrice]: z.string(),
-	[ids.goodsCustomTariffNos]: z.string(),
+	[ids.goodsCustomTariffNos]: tariffCodesStringSchema,
 	[ids.goodsDescriptions]: z.string(),
 	[ids.goodsField]: z.string(),
 	[ids.inspectionPlace]: z.string(),
