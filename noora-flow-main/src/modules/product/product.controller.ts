@@ -626,6 +626,7 @@ export class ProductController {
     const history = await this.productHistoryService.findById(id, [
       { path: 'createdBy', select: '_id name lastname' },
       'branch',
+      'user',
       'product',
     ]);
     if (!history) {
