@@ -94,7 +94,9 @@ export const PageBankLetter = memo(function PageBankLetter(): React.ReactNode {
 				// <Alert intent="info">نامه بانک برای این درخواست تعریف نشده است.</Alert>
 				<EditBankLetter />
 			) : (
-				<div className="flex space-y-12">
+				// Vertical/stacked layout (not bare `flex`): EditBankLetter is `w-full`
+				// and previously crushed the letter preview + download buttons in a row.
+				<div className="space-y-12">
 					<BankLetterDisplay />
 				</div>
 			)}

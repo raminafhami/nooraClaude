@@ -39,6 +39,31 @@ export type PageSection =
 	| "inspectionPic"
 	| "inspection-process";
 
+const PAGE_SECTIONS: PageSection[] = [
+	"edits",
+	"financials",
+	"bank-letter",
+	"invoice",
+	"certificate",
+	"documents",
+	"ticket",
+	"secretariat",
+	"inspectionPic",
+	"inspection-process",
+];
+
+function normalizeSectionParam(
+	value: string | null | undefined,
+): PageSection | null {
+	if (!value) return null;
+	// Accept IC-style `bankLetter` deep links as well as local `bank-letter`.
+	if (value === "bankLetter") return "bank-letter";
+	if (PAGE_SECTIONS.includes(value as PageSection)) {
+		return value as PageSection;
+	}
+	return null;
+}
+
 interface Props {
 	id: string;
 }
@@ -47,11 +72,20 @@ export const PageWidget = memo(function PageWidget({ id }: Props) {
 	const [isLoading, setLoading] = useState<boolean>(true);
 	const [error, setError] = useState<string | null>(null);
 	const [instance, setInstance] = useState<Instance>({} as any);
-	const [section, setSection] = useState<PageSection | null>(null);
 
 	const params = useSearchParams();
 	const page = params?.get("page");
 	const size = params?.get("size");
+	const sectionParam = params?.get("section");
+
+	const [section, setSection] = useState<PageSection | null>(() =>
+		normalizeSectionParam(sectionParam),
+	);
+
+	useEffect(() => {
+		const next = normalizeSectionParam(sectionParam);
+		if (next) setSection(next);
+	}, [sectionParam]);
 
 	const handleSectionChange = useCallback((s: PageSection) => {
 		setSection(s);

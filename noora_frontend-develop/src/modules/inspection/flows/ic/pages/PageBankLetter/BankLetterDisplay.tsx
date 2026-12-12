@@ -16,6 +16,16 @@ import { ids } from "../../models/Ids";
 import { EditBankLetter } from "./EditBankLetter";
 import { bankLetterKeys } from "./PageBankLetter";
 
+function initialLetterType(
+	inspectionMethod: string | null | undefined,
+): BankLetterType {
+	if (inspectionMethod === "destination") {
+		return BankLetterType.Destination;
+	}
+	// Default to source when method is missing/unknown so preview + downloads show.
+	return BankLetterType.Source;
+}
+
 export const BankLetterDisplay = memo(
 	function BankLetterDisplay(): JSX.Element {
 		const { instance } = useInspectionContext();
@@ -23,14 +33,8 @@ export const BankLetterDisplay = memo(
 
 		const [error, setError] = useState<string | null>(null);
 		const [isLoading, setLoading] = useState<boolean>(true);
-		const [letterType, setLetterType] = useState<BankLetterType | null>(
-			inspectionMethod
-				? inspectionMethod === "source"
-					? BankLetterType.Source
-					: inspectionMethod === "destination"
-						? BankLetterType.Destination
-						: null
-				: null,
+		const [letterType, setLetterType] = useState<BankLetterType>(() =>
+			initialLetterType(inspectionMethod),
 		);
 		const [content, setContent] = useState<string>("");
 
@@ -109,8 +113,8 @@ export const BankLetterDisplay = memo(
 		}, [instance, letterType, fetchTemplateContent]);
 
 		return (
-			<>
-				<div className="space-y-6">
+			<div className="flex flex-col gap-12 xl:flex-row xl:items-start">
+				<div className="min-w-0 space-y-6">
 					<Head.Root>
 						<Head.Title text="نامه پذیرش بانک" />
 					</Head.Root>
@@ -120,9 +124,11 @@ export const BankLetterDisplay = memo(
 						<div className="sh basis-48">
 							<Select<BankLetterType>
 								id="letterType"
-								value={letterType || undefined}
+								value={letterType}
 								items={bankLetterTypes}
-								onMutate={(v) => setLetterType(v || null)}
+								onMutate={(v) =>
+									setLetterType(v || initialLetterType(inspectionMethod))
+								}
 							/>
 						</div>
 					</div>
@@ -139,52 +145,52 @@ export const BankLetterDisplay = memo(
 							<AlertDescription>{error}</AlertDescription>
 						</DestructiveAlert>
 					) : (
-						letterType && (
-							<div className="space-y-6">
-								<div className="w-fit rounded-xl border-e-8 border-s-8 border-gray-200">
-									<div className="overflow-hidden border border-gray-200">
-										<iframe
-											className={"h-[32rem] w-a4-portrait overflow-y-auto"}
-											ref={iframeRef}
-											srcDoc={content}
-										></iframe>
-									</div>
-								</div>
-
-								<div className="flex gap-x-2">
-									<Button
-										type="button"
-										onClick={() => {
-											const link = document.createElement("a");
-											link.href = getTemplateUrl(
-												instance.id,
-												letterUrl,
-												[...bankLetterKeys],
-												true,
-											);
-											link.click();
-										}}
-									>
-										دانلود PDF
-									</Button>
-									<Button type="button" onClick={downloadWord}>
-										دانلود Word
-									</Button>
-									<Button
-										type="button"
-										onClick={() => {
-											iframeRef.current?.contentWindow?.print();
-										}}
-									>
-										پرینت نامه
-									</Button>
+						<div className="space-y-6">
+							<div className="w-fit rounded-xl border-e-8 border-s-8 border-gray-200">
+								<div className="overflow-hidden border border-gray-200">
+									<iframe
+										className={"h-[32rem] w-a4-portrait overflow-y-auto"}
+										ref={iframeRef}
+										srcDoc={content}
+									></iframe>
 								</div>
 							</div>
-						)
+
+							<div className="flex gap-x-2">
+								<Button
+									type="button"
+									onClick={() => {
+										const link = document.createElement("a");
+										link.href = getTemplateUrl(
+											instance.id,
+											letterUrl,
+											[...bankLetterKeys],
+											true,
+										);
+										link.click();
+									}}
+								>
+									دانلود PDF
+								</Button>
+								<Button type="button" onClick={downloadWord}>
+									دانلود Word
+								</Button>
+								<Button
+									type="button"
+									onClick={() => {
+										iframeRef.current?.contentWindow?.print();
+									}}
+								>
+									پرینت نامه
+								</Button>
+							</div>
+						</div>
 					)}
 				</div>
-				<EditBankLetter onUpdate={fetchTemplateContent} />
-			</>
+				<div className="w-full shrink-0 xl:max-w-md">
+					<EditBankLetter onUpdate={fetchTemplateContent} />
+				</div>
+			</div>
 		);
 	},
 );
