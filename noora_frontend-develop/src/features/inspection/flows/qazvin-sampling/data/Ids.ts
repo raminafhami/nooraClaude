@@ -23,6 +23,7 @@ export const QazvinIds = {
 	samplingPlace: "SamplingPlace",
 	samplingPlaceDetail: "SamplingPlaceDetail",
 	declarationNo: "DeclarationNo",
+	customsTariffNos: "CustomsTariffNos",
 	declarationDate: "DeclarationDate",
 	warehouseReceiptNo: "WarehouseReceiptNo",
 	warehouseReceiptDate: "WarehouseReceiptDate",

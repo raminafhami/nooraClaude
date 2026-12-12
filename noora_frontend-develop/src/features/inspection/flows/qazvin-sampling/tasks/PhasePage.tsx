@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
+import { TariffCodeField } from "@/inspection/dispatcher-category/components/TariffCodeField";
 import { toast } from "sonner";
 
 import apiClient from "@/api/client";
@@ -490,7 +491,7 @@ function PhasePage() {
 						? data[QazvinIds.goodsRows]
 						: [];
 					for (const key of Object.keys(schema.shape)) {
-						if (key === QazvinIds.goodsRows) continue;
+						if (key === QazvinIds.goodsRows || key === QazvinIds.customsTariffNos) continue;
 						if (data[key] === undefined || data[key] === null) {
 							data[key] = "";
 						}
@@ -772,6 +773,16 @@ function PhasePage() {
 				/>
 			</div>
 			<TextInput label="شماره اظهارنامه" name={QazvinIds.declarationNo} />
+			<div className="col-span-full">
+				<Controller
+					control={control}
+					name={QazvinIds.customsTariffNos}
+					defaultValue={[]}
+					render={({ field }) => (
+						<TariffCodeField codes={field.value ?? []} onChange={field.onChange} />
+					)}
+				/>
+			</div>
 			<DateField label="تاریخ اظهارنامه" name={QazvinIds.declarationDate} />
 			<TextInput label="شماره قبض انبار" name={QazvinIds.warehouseReceiptNo} />
 			<DateField label="تاریخ قبض انبار" name={QazvinIds.warehouseReceiptDate} />

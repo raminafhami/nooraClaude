@@ -33,6 +33,7 @@
         <camunda:formField id="SamplingPlace" label="محل نمونه برداری" type="string" />
         <camunda:formField id="SamplingPlaceDetail" label="شرح محل نمونه برداری" type="string" />
         <camunda:formField id="DeclarationNo" label="شماره اظهارنامه" type="string" />
+        <camunda:formField id="CustomsTariffNos" label="کد تعرفه گمرکی" type="array" arrayOf="string" />
         <camunda:formField id="DeclarationDate" label="تاریخ اظهارنامه" type="string" />
         <camunda:formField id="WarehouseReceiptNo" label="شماره قبض انبار" type="string" />
         <camunda:formField id="WarehouseReceiptDate" label="تاریخ قبض انبار" type="string" />

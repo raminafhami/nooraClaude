@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { TariffCodeField } from "@/inspection/dispatcher-category/components/TariffCodeField";
 import { BuyerApi } from "@/buyers/models/BuyerApi";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
@@ -82,17 +83,14 @@ function ListField({
 	label,
 	items,
 	onChange,
-	numeric,
 }: {
 	label: string;
 	items: string[];
 	onChange: (items: string[]) => void;
-	numeric?: boolean;
 }) {
 	const [draft, setDraft] = useState("");
-	const value = numeric ? normalizeNumber(draft.trim()) : draft.trim();
-	const valid =
-		value && (!numeric || /^\d+$/.test(value)) && !items.includes(value);
+	const value = draft.trim();
+	const valid = value && !items.includes(value);
 	function add() {
 		if (!valid) return;
 		onChange([...items, value]);
@@ -106,7 +104,6 @@ function ListField({
 					className="mt-2"
 					name="pendingListItem"
 					value={draft}
-					inputMode={numeric ? "numeric" : undefined}
 					onChange={(event) => setDraft(event.target.value)}
 					onKeyDown={(event) => {
 						if (event.key === "Enter") {
@@ -274,7 +271,7 @@ export function InspectionContractDialog({
 				.some((item) => String(item).trim())
 		) {
 			setError(
-				"برای ثبت مقدار واردشده در فهرست کالا یا تعرفه، ابتدا «افزودن مورد» را بزنید.",
+				"برای ثبت مقدار واردشده در فهرست کالا، ابتدا «افزودن مورد» را بزنید.",
 			);
 			return;
 		}
@@ -486,12 +483,10 @@ export function InspectionContractDialog({
 					items={inspection.goods}
 					onChange={(value) => setField("goods", value)}
 				/>
-				<ListField
+				<TariffCodeField
 					key="tariffs"
-					label="کد تعرفه گمرکی"
-					items={inspection.tariffCodes}
+					codes={inspection.tariffCodes}
 					onChange={(value) => setField("tariffCodes", value)}
-					numeric
 				/>
 			</div>
 		);

@@ -30,6 +30,10 @@ const DispatcherCategoryDeleteDialog = dynamic(
 	() => import("../dispatcher-category-delete/DispatcherCategoryDeleteDialog"),
 );
 
+const TariffLookupDialog = dynamic(
+	() => import("../tariff-lookup/CustomsTariffNoAddDialog"),
+);
+
 const LIST_CACHE_KEY = "DispatcherCategoryList";
 
 function DispatcherCategoryList() {
@@ -119,6 +123,14 @@ function DispatcherCategoryList() {
 			<CardHeader orientation="horizontal">
 				<CardTitle>فهرست گروه های کالایی</CardTitle>
 				<CardNav>
+					<Button
+						type="button"
+						variant="outline"
+						onClick={() => dialogs.open(TariffLookupDialog, { lookupOnly: true })}
+					>
+						<FaMagnifyingGlass />
+						<span>استعلام کد تعرفه</span>
+					</Button>
 					<Button
 						disabled={disabled}
 						type="button"

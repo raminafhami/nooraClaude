@@ -276,6 +276,11 @@
         <td>تاریخ اظهارنامه: <span class="dots"><%= text(DeclarationDate) %></span></td>
         <td>شماره و تاریخ قبض انبار: <span class="dots"><%= receiptText %></span></td>
       </tr>
+      <% if (typeof CustomsTariffNos !== 'undefined' && Array.isArray(CustomsTariffNos) && CustomsTariffNos.length) { %>
+      <tr>
+        <td colspan="3">کد تعرفه گمرکی: <span class="dots"><%= CustomsTariffNos.join('، ') %></span></td>
+      </tr>
+      <% } %>
     </table>
 
     <table class="goods">

@@ -3,10 +3,10 @@ import apiClient from "@/api/client";
 import { DispatcherCategory } from "../models/DispatcherCategory";
 
 type GetDispatcherCategoryByCodeReturn = {
-	categories: Pick<
+	categories: (Pick<
 		DispatcherCategory,
 		"type" | "domainCode" | "inspectionDomain"
-	>[];
+	> & { activeForCompany: boolean })[];
 	existInYourDomainCode: boolean;
 };
 
