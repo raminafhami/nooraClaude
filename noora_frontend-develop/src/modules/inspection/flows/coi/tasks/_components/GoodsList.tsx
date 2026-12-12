@@ -1,5 +1,6 @@
 import { memo, useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
+import { TariffCodeStringField } from "@/inspection/dispatcher-category/components/TariffCodeField";
 import { FaTrash } from "react-icons/fa6";
 
 import { Button } from "@/components/ui/button";
@@ -268,20 +269,13 @@ function GoodsList() {
                             <Controller
                               control={control}
                               name={`${ids.goods}.${i}.customTariffNoOrHsCode`}
-                              render={({
-                                field: { onChange, ...field },
-                                fieldState,
-                              }) => (
+                              render={({ field, fieldState }) => (
                                 <>
-                                  <Textarea
-                                    className="h-[2.5rem] min-h-[2.5rem] text-center"
-                                    dir="ltr"
-                                    onChange={(e) =>
-                                      onChange(
-                                        allowEnglishChars(e, field.value),
-                                      )
-                                    }
-                                    {...field}
+                                  <TariffCodeStringField
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    separator={"\n"}
+                                    required
                                   />
                                   <FieldError error={fieldState.error} />
                                 </>

@@ -18,7 +18,10 @@ import {
 } from './dto/create-dispatcher-category.dto';
 import { UpdateDispatcherCategoryDto } from './dto/update-dispatcher-category.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CheckPermissions } from '../iam/authentication/decorators/permissions.decorator';
+import {
+  CheckPermissions,
+  RequireAuthentication,
+} from '../iam/authentication/decorators/permissions.decorator';
 import { PermissionAction, Subjects } from '../iam/authentication/enums';
 import { GetQueryDto } from '../process-instances/dtos';
 import { RedisService } from '../redis/redis.service';
@@ -112,10 +115,8 @@ export class DispatcherCategoryController {
     return dispatcherCategory;
   }
 
-  @CheckPermissions({
-    action: PermissionAction.READ,
-    subject: Subjects.DISPATCHER_CATEGORY,
-  })
+  // Form users can check a single tariff without catalog administration access.
+  @RequireAuthentication()
   @Get('code/:code')
   async getCategoriesByCode(@Param('code') code: string) {
     if (!/^\d{8}$/.test(code)) {
@@ -127,16 +128,23 @@ export class DispatcherCategoryController {
 
     const companyDispatcherType = this.appConfigService.companyDispatcherType;
 
-    const category = categories.find((c) => c.type == companyDispatcherType);
-    let existInYourDomainCode = false;
-    if (category?.domainCode) {
-      existInYourDomainCode = await this.redisService.existDispatcherDomainCode(
-        category.domainCode,
-      );
-    }
+    const matchingCompanyCategories = categories.filter(
+      (category) => category.type === companyDispatcherType && category.domainCode,
+    );
+    const activeCodes = matchingCompanyCategories.length
+      ? new Set(await this.redisService.getAllDispatcherDomainCodes())
+      : new Set<string>();
+    const existInYourDomainCode = matchingCompanyCategories.some((category) =>
+      activeCodes.has(category.domainCode),
+    );
 
     return {
-      categories,
+      categories: categories.map((category) => ({
+        ...category,
+        activeForCompany:
+          category.type === companyDispatcherType &&
+          activeCodes.has(category.domainCode),
+      })),
       existInYourDomainCode,
     };
   }

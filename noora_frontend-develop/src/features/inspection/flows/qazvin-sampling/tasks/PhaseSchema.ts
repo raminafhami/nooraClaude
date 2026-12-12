@@ -42,6 +42,7 @@ export const schema = z.object({
 	[QazvinIds.samplingPlace]: z.string(),
 	[QazvinIds.samplingPlaceDetail]: z.string(),
 	[QazvinIds.declarationNo]: z.string(),
+	[QazvinIds.customsTariffNos]: z.array(z.string().regex(/^\d{8}$/)).optional(),
 	[QazvinIds.declarationDate]: z.string(),
 	[QazvinIds.warehouseReceiptNo]: z.string(),
 	[QazvinIds.warehouseReceiptDate]: z.string(),

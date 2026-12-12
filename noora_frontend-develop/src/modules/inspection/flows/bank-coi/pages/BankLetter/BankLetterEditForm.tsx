@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import persian from "react-date-object/calendars/persian";
+import { TariffCodeStringField } from "@/inspection/dispatcher-category/components/TariffCodeField";
 import persian_fa from "react-date-object/locales/persian_fa";
 import { Controller, useForm } from "react-hook-form";
 import DatePicker from "react-multi-date-picker";
@@ -132,13 +133,16 @@ export const BankLetterEditForm = function BankLetterEditForm() {
 						</div>
 
 						<div className="space-y-2">
-							<Label>شماره تعرفه گمرکی کالاها:</Label>
-							<Input
-								className="w-full"
-								id={ids.goodsCustomTariffNos}
-								{...register(ids.goodsCustomTariffNos, {
-									required: messages.validation.required,
-								})}
+							<Controller
+								control={control}
+								name={ids.goodsCustomTariffNos}
+								rules={{ required: messages.validation.required }}
+								render={({ field, fieldState }) => (
+									<>
+										<TariffCodeStringField value={field.value} onChange={field.onChange} required />
+										{fieldState.error && <p role="alert">{fieldState.error.message}</p>}
+									</>
+								)}
 							/>
 						</div>
 

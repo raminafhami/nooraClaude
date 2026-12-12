@@ -17,7 +17,7 @@ import downloadTemplate from "@/template-engine/utils/downloadTemplate";
 import { Head } from "@/ui/Head";
 import { Loading } from "@/ui/Loader";
 
-import { qazvinFieldKeys } from "../data/Ids";
+import { QazvinIds, qazvinFieldKeys } from "../data/Ids";
 import { qazvinInspectorKeys } from "../data/LegacyIds";
 
 /** everything the Qazvin form stores; all optional so a case in progress still shows */
@@ -43,6 +43,7 @@ const legacyReportKeys = [
 	Ids.coordinatorSignature,
 	Ids.scheduleDate,
 	Ids.pageNo,
+	QazvinIds.customsTariffNos,
 	...qazvinInspectorKeys,
 ];
 const legacyKeys = legacyReportKeys.map((id) => ({ id, optional: true }));

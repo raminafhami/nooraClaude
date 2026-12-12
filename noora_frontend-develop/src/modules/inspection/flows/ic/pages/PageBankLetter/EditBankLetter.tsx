@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import persian from "react-date-object/calendars/persian";
+import { TariffCodeStringField } from "@/inspection/dispatcher-category/components/TariffCodeField";
 import persian_fa from "react-date-object/locales/persian_fa";
 import { Controller, useForm } from "react-hook-form";
 import DatePicker from "react-multi-date-picker";
@@ -154,15 +155,7 @@ export const EditBankLetter = function EditBankLetter({ onUpdate }: Props) {
 					</div>
 
 					<div className="my-4">
-						<Label>شماره تعرفه گمرکی کالاها</Label>
-						<Input
-							placeholder="شماره تعرفه گمرکی کالاها"
-							className="mt-2 w-full cursor-not-allowed text-gray-400"
-							type="text"
-							name="goodsCustomTariffNos"
-							readOnly
-							value={instance?.parameters?.[ids.goodsCustomTariffNos]}
-						/>
+						<TariffCodeStringField value={instance?.parameters?.[ids.goodsCustomTariffNos]} />
 					</div>
 
 					<div className="my-4">

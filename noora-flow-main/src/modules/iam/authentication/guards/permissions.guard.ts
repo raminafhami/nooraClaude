@@ -6,6 +6,7 @@ import {
 } from '../factories/casl-ability.factory';
 import {
   PERMISSION_CHECKER_KEY,
+  REQUIRE_AUTHENTICATION_KEY,
   RequiredPermission,
 } from '../decorators/permissions.decorator';
 import { PermissionAction } from '../enums';
@@ -37,6 +38,9 @@ export class PermissionsGuard implements CanActivate {
     const req = context.switchToHttp().getRequest();
 
     if (requiredPermissions.length == 0) {
+      if (this.reflector.get<boolean>(REQUIRE_AUTHENTICATION_KEY, context.getHandler())) {
+        return this.authenticationGuard.canActivate(context);
+      }
       return true;
     }
 

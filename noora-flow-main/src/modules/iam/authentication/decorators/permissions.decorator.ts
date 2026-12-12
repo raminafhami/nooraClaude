@@ -17,6 +17,9 @@ export type RequiredPermission<
     | SubjectBeforeFilterTuple<Subject, Request>;
 };
 export const PERMISSION_CHECKER_KEY = 'permission_checker_params_key';
+export const REQUIRE_AUTHENTICATION_KEY = 'require_authentication';
+export const RequireAuthentication = () =>
+  SetMetadata(REQUIRE_AUTHENTICATION_KEY, true);
 export const CheckPermissions = (
   ...params: RequiredPermission[]
 ): CustomDecorator<string> => SetMetadata(PERMISSION_CHECKER_KEY, params);

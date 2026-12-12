@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -24,15 +25,21 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { getDispatcherCategoryByCode } from "@/inspection/dispatcher-category/services/getDispatcherCategoryByCode";
 import { messages } from "@/messages";
+import { toEnglishNum } from "@/utils/string/toEnglishNum";
 import { zodResolver } from "@hookform/resolvers/zod";
+
+import {
+	getDispatcherCategoryByCode,
+	GetDispatcherCategoryByCodeReturn,
+} from "../../services/getDispatcherCategoryByCode";
+import { TariffLookupResult } from "./CustomsTariffNosItemList";
 
 const formSchema = z.object({
 	tariffNo: z
 		.string()
 		.min(1, messages.validation.required)
-		.length(8, "کد تعرفه گمرکی وارد شده نامعتبر است."),
+		.regex(/^\d{8}$/, "کد تعرفه گمرکی باید ۸ رقم باشد."),
 });
 
 type FormSchema = z.infer<typeof formSchema>;
@@ -40,7 +47,11 @@ type FormSchema = z.infer<typeof formSchema>;
 function CustomsTariffNoAddDialog({
 	open,
 	onClose,
-}: DialogProps<undefined, string | undefined>) {
+	payload,
+}: DialogProps<{ lookupOnly: boolean }, string | undefined>) {
+	const { lookupOnly } = payload;
+	const [lookupResult, setLookupResult] =
+		useState<GetDispatcherCategoryByCodeReturn>();
 	const form = useForm<FormSchema>({
 		defaultValues: {
 			tariffNo: "",
@@ -55,8 +66,14 @@ function CustomsTariffNoAddDialog({
 	} = form;
 
 	async function handleSubmit(values: FormSchema) {
+		setLookupResult(undefined);
 		try {
 			const result = await getDispatcherCategoryByCode(values.tariffNo);
+
+			if (lookupOnly) {
+				setLookupResult(result);
+				return;
+			}
 
 			if (!result.categories.length) {
 				setError("tariffNo", { message: "کد تعرفه مورد نظر یافت نشد." });
@@ -65,7 +82,9 @@ function CustomsTariffNoAddDialog({
 
 			onClose(values.tariffNo);
 		} catch {
-			setError("root.server", { message: "خطای نامشخصی رخ داد." });
+			setError("root.server", {
+				message: "استعلام تعرفه انجام نشد. دوباره تلاش کنید.",
+			});
 		}
 	}
 
@@ -81,14 +100,16 @@ function CustomsTariffNoAddDialog({
 				}}
 			>
 				<DialogHeader>
-					<DialogTitle>افزدن کد تعرفه گمرکی</DialogTitle>
+					<DialogTitle>
+						{lookupOnly ? "استعلام کد تعرفه گمرکی" : "افزودن کد تعرفه گمرکی"}
+					</DialogTitle>
 				</DialogHeader>
 
 				<Form {...form}>
 					<form onSubmit={form.handleSubmit(handleSubmit)}>
 						<fieldset
 							className="space-y-8"
-							disabled={isSubmitting || isSubmitSuccessful}
+							disabled={isSubmitting || (!lookupOnly && isSubmitSuccessful)}
 						>
 							<div className="grid gap-6">
 								<FormField
@@ -98,7 +119,18 @@ function CustomsTariffNoAddDialog({
 										<FormItem>
 											<FormLabel>کد تعرفه گمرکی</FormLabel>
 											<FormControl>
-												<Input maxLength={8} {...field} />
+												<Input
+													{...field}
+													dir="ltr"
+													inputMode="numeric"
+													maxLength={8}
+													onChange={(event) => {
+														setLookupResult(undefined);
+														field.onChange(
+															toEnglishNum(event.target.value) ?? "",
+														);
+													}}
+												/>
 											</FormControl>
 											<FormMessage />
 										</FormItem>
@@ -114,9 +146,13 @@ function CustomsTariffNoAddDialog({
 								</DestructiveAlert>
 							)}
 
+							{lookupResult && <TariffLookupResult result={lookupResult} />}
+
 							<DialogFooter>
 								<Button className="min-w-24" type="submit" variant="primary">
-									<Spinner loading={isSubmitting}>افزودن</Spinner>
+									<Spinner loading={isSubmitting}>
+										{lookupOnly ? "استعلام" : "افزودن"}
+									</Spinner>
 								</Button>
 
 								<Button
