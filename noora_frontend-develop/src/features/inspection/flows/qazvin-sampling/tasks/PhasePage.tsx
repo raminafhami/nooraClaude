@@ -331,6 +331,40 @@ function PhasePage() {
 				if (!getValues(QazvinIds.caseType)) {
 					setValue(QazvinIds.caseType, CaseType.Official, setOptions);
 				}
+				// Surveyor filling their own start: preselect self so warehouse
+				// codes issued to their userId load without an extra click.
+				const currentSamplerId = getValues(QazvinIds.samplerId);
+				if (
+					!currentSamplerId &&
+					identity.id &&
+					samplerList.some((user) => user.id === identity.id)
+				) {
+					const self = samplerList.find((user) => user.id === identity.id);
+					setValue(QazvinIds.samplerId, identity.id, setOptions);
+					setValue(
+						QazvinIds.samplerName,
+						self?.fullname || "",
+						setOptions,
+					);
+					try {
+						const response = await apiClient.get<{
+							personnelCode?: string;
+						}>({
+							url: `/personnel/${identity.id}`,
+						});
+						if (!cancelled) {
+							setValue(
+								QazvinIds.inspectorPersonnelNo,
+								response.result?.personnelCode || "",
+								setOptions,
+							);
+						}
+					} catch {
+						if (!cancelled) {
+							setValue(QazvinIds.inspectorPersonnelNo, "", setOptions);
+						}
+					}
+				}
 			} catch (err) {
 				console.error(err);
 			}
@@ -339,7 +373,7 @@ function PhasePage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [identity.branchId, getValues, setValue]);
+	}, [identity.branchId, identity.id, getValues, setValue]);
 
 	useEffect(() => {
 		let cancelled = false;
