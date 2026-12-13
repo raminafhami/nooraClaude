@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { TariffCodeField } from "@/inspection/dispatcher-category/components/TariffCodeField";
 import { BuyerApi } from "@/buyers/models/BuyerApi";
 import { Button } from "@/components/ui/button";
@@ -83,18 +83,21 @@ function ListField({
 	label,
 	items,
 	onChange,
+	pending,
+	onPendingChange,
 }: {
 	label: string;
 	items: string[];
 	onChange: (items: string[]) => void;
+	pending: string;
+	onPendingChange: (value: string) => void;
 }) {
-	const [draft, setDraft] = useState("");
-	const value = draft.trim();
+	const value = pending.trim();
 	const valid = value && !items.includes(value);
 	function add() {
 		if (!valid) return;
 		onChange([...items, value]);
-		setDraft("");
+		onPendingChange("");
 	}
 	return (
 		<div className="grid content-start gap-2 text-sm">
@@ -103,8 +106,8 @@ function ListField({
 				<Input
 					className="mt-2"
 					name="pendingListItem"
-					value={draft}
-					onChange={(event) => setDraft(event.target.value)}
+					value={pending}
+					onChange={(event) => onPendingChange(event.target.value)}
 					onKeyDown={(event) => {
 						if (event.key === "Enter") {
 							event.preventDefault();
@@ -190,10 +193,12 @@ export function InspectionContractDialog({
 				: [],
 	);
 	const [scope, setScope] = useState(contract?.inspection?.scope ?? []);
+	const [pendingGoodsItem, setPendingGoodsItem] = useState("");
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
 	const [duplicateContract, setDuplicateContract] =
 		useState<ContractNumber | null>(null);
+	const formRef = useRef<HTMLFormElement>(null);
 	const steps = serviceMode
 		? [
 				"خدمات و شرایط مالی",
@@ -230,8 +235,25 @@ export function InspectionContractDialog({
 		);
 	}
 
+	function hasUnaddedPendingListItem(form: HTMLFormElement | null) {
+		if (form instanceof HTMLFormElement) {
+			return new FormData(form)
+				.getAll("pendingListItem")
+				.some((item) => String(item).trim());
+		}
+		// After await, React may clear event.currentTarget; fall back to lifted state.
+		return Boolean(pendingGoodsItem.trim());
+	}
+
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		// Capture before any await — React nulls synthetic event.currentTarget after yield.
+		const formEl =
+			event.currentTarget instanceof HTMLFormElement
+				? event.currentTarget
+				: formRef.current instanceof HTMLFormElement
+					? formRef.current
+					: null;
 		if (saving || (serviceId && !services.length)) return;
 		setError("");
 		setDuplicateContract(null);
@@ -264,12 +286,7 @@ export function InspectionContractDialog({
 			return;
 		}
 
-		if (
-			!serviceMode &&
-			new FormData(event.currentTarget)
-				.getAll("pendingListItem")
-				.some((item) => String(item).trim())
-		) {
+		if (!serviceMode && hasUnaddedPendingListItem(formEl)) {
 			setError(
 				"برای ثبت مقدار واردشده در فهرست کالا، ابتدا «افزودن مورد» را بزنید.",
 			);
@@ -478,6 +495,8 @@ export function InspectionContractDialog({
 						label="نام کالا"
 						items={inspection.goods}
 						onChange={(value) => setField("goods", value)}
+						pending={pendingGoodsItem}
+						onPendingChange={setPendingGoodsItem}
 					/>
 				</div>
 				<div className="min-w-0 sm:col-span-2">
@@ -530,7 +549,11 @@ export function InspectionContractDialog({
 						))}
 					</ol>
 				)}
-				<form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={submit}>
+				<form
+					ref={formRef}
+					className="flex min-h-0 flex-1 flex-col gap-4"
+					onSubmit={submit}
+				>
 					<fieldset
 						className="min-h-0 min-w-0 overflow-y-auto overscroll-contain p-1"
 						disabled={saving}
