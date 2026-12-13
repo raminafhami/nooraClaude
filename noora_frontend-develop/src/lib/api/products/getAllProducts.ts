@@ -11,31 +11,27 @@ export default async function GetAllProducts({
   size,
   searchByName,
 }: GetAllProductsProps) {
-  let response;
-  const filters = searchByName
-    ? encodeURIComponent(
-        JSON.stringify({
-          $or: [
-            {
-              $expr: {
-                $regexMatch: {
-                  input: { $concat: ["$name", " "] },
-                  regex: searchByName,
-                  options: "i",
-                },
-              },
+  // Let ky encode searchParams once — pre-encoding filters in the URL path
+  // can double-encode Persian product names and break warehouse lookups.
+  const searchParams: Record<string, string | number> = { page, size };
+  if (searchByName) {
+    searchParams.filters = JSON.stringify({
+      $or: [
+        {
+          $expr: {
+            $regexMatch: {
+              input: { $concat: ["$name", " "] },
+              regex: searchByName,
+              options: "i",
             },
-          ],
-        }),
-      )
-    : "";
-  let link = `products?page=${page}&size=${size}${
-    filters ? `&filters=${filters}` : ""
-  }`;
+          },
+        },
+      ],
+    });
+  }
 
-  response = await apiClient.get({
-    url: link,
+  return apiClient.get({
+    url: "products",
+    searchParams,
   });
-
-  return response;
 }

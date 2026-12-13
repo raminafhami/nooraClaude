@@ -621,10 +621,15 @@ export class ProcessInstanceService {
       const contract = requestedId
         ? await this.contractNumberService.findById(requestedId)
         : null;
+      // Only enforce branch match when the contract actually has a branch.
+      // HQ/admin contracts often store branchId=null; branch users must still
+      // be able to start IC/LC from those contracts.
       if (
         !contract ||
         contract.isDeleted ||
-        (user.branchId && String(contract.branchId) !== String(user.branchId))
+        (user.branchId &&
+          contract.branchId &&
+          String(contract.branchId) !== String(user.branchId))
       ) {
         throw new NotFoundException('contract number does not exist.');
       }

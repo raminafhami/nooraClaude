@@ -42,20 +42,30 @@ export class ProductHistoryService extends CrudService<ProductHistoryDocument> {
 
   /**
    * Unused serials issued to a personnel user (warehouse خروج → پرسنل).
-   * Compares `producthistories.userId` to the sampler user id as strings so
-   * ObjectId/string storage differences still match (Biglari-style assignments).
+   * Compares ids as strings so ObjectId/string storage still matches.
+   * Uses $convert with onNull/onError — plain $toString(null) breaks the
+   * whole query on Mongo 4.4 when sibling branch rows have userId: null.
    */
   async getAssigneeProductCodes(productId: string, assigneeId: string) {
     if (!isValidObjectId(productId) || !isValidObjectId(assigneeId)) {
       return { productId, productName: '', unUsedCodes: [] as number[] };
     }
 
+    const asString = (field: string) => ({
+      $convert: {
+        input: field,
+        to: 'string',
+        onNull: '',
+        onError: '',
+      },
+    });
+
     const histories = await this.productHistoryRepositoryImpl.model
       .find({
         $expr: {
           $and: [
-            { $eq: [{ $toString: '$productId' }, productId] },
-            { $eq: [{ $toString: '$userId' }, assigneeId] },
+            { $eq: [asString('$productId'), productId] },
+            { $eq: [asString('$userId'), assigneeId] },
           ],
         },
       })
