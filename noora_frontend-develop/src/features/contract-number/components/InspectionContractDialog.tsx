@@ -1,10 +1,13 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { TariffCodeField } from "@/inspection/dispatcher-category/components/TariffCodeField";
+import { useState, type FormEvent, type ReactNode } from "react";
+import {
+	isValidTariffCode,
+	TARIFF_CODE_INVALID_MESSAGE,
+	TariffCodeField,
+} from "@/inspection/dispatcher-category/components/TariffCodeField";
 import { BuyerApi } from "@/buyers/models/BuyerApi";
 import { Button } from "@/components/ui/button";
-import { DateInput } from "@/components/ui/date-input";
 import {
 	Dialog,
 	DialogContent,
@@ -13,7 +16,6 @@ import {
 } from "@/components/ui/dialog";
 import { DialogProps } from "@/components/ui/dialog/use-dialogs";
 import { Input } from "@/components/ui/input";
-import { customs } from "@/data/customs";
 import { currencyOptions } from "@/enums/Currency";
 import { UserLookupApiSelect } from "@/identity/users/components/UserLookupApiSelect";
 import { UserLookupApi } from "@/identity/users/models/UserLookup";
@@ -105,8 +107,8 @@ function ListField({
 				<span>{label}</span>
 				<Input
 					className="mt-2"
-					name="pendingListItem"
 					value={pending}
+					autoComplete="off"
 					onChange={(event) => onPendingChange(event.target.value)}
 					onKeyDown={(event) => {
 						if (event.key === "Enter") {
@@ -121,6 +123,7 @@ function ListField({
 				variant="outline"
 				size="sm"
 				disabled={!valid}
+				data-testid="add-goods-item"
 				onClick={add}
 			>
 				افزودن مورد
@@ -194,11 +197,11 @@ export function InspectionContractDialog({
 	);
 	const [scope, setScope] = useState(contract?.inspection?.scope ?? []);
 	const [pendingGoodsItem, setPendingGoodsItem] = useState("");
+	const [pendingTariffCode, setPendingTariffCode] = useState("");
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
 	const [duplicateContract, setDuplicateContract] =
 		useState<ContractNumber | null>(null);
-	const formRef = useRef<HTMLFormElement>(null);
 	const steps = serviceMode
 		? [
 				"خدمات و شرایط مالی",
@@ -235,25 +238,29 @@ export function InspectionContractDialog({
 		);
 	}
 
-	function hasUnaddedPendingListItem(form: HTMLFormElement | null) {
-		if (form instanceof HTMLFormElement) {
-			return new FormData(form)
-				.getAll("pendingListItem")
-				.some((item) => String(item).trim());
+	function commitPendingLists(details: InspectionContract):
+		| { goods: string[]; tariffCodes: string[] }
+		| { error: string } {
+		const goodsPending = pendingGoodsItem.trim();
+		const tariffPending = pendingTariffCode.trim();
+		let goods = details.goods;
+		let tariffCodes = details.tariffCodes;
+		if (goodsPending && !goods.includes(goodsPending)) {
+			goods = [...goods, goodsPending];
 		}
-		// After await, React may clear event.currentTarget; fall back to lifted state.
-		return Boolean(pendingGoodsItem.trim());
+		if (tariffPending) {
+			if (!isValidTariffCode(tariffPending)) {
+				return { error: TARIFF_CODE_INVALID_MESSAGE };
+			}
+			if (!tariffCodes.includes(tariffPending)) {
+				tariffCodes = [...tariffCodes, tariffPending];
+			}
+		}
+		return { goods, tariffCodes };
 	}
 
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		// Capture before any await — React nulls synthetic event.currentTarget after yield.
-		const formEl =
-			event.currentTarget instanceof HTMLFormElement
-				? event.currentTarget
-				: formRef.current instanceof HTMLFormElement
-					? formRef.current
-					: null;
 		if (saving || (serviceId && !services.length)) return;
 		setError("");
 		setDuplicateContract(null);
@@ -286,10 +293,9 @@ export function InspectionContractDialog({
 			return;
 		}
 
-		if (!serviceMode && hasUnaddedPendingListItem(formEl)) {
-			setError(
-				"برای ثبت مقدار واردشده در فهرست کالا، ابتدا «افزودن مورد» را بزنید.",
-			);
+		const pendingLists = !serviceMode ? commitPendingLists(inspection) : null;
+		if (pendingLists && "error" in pendingLists) {
+			setError(pendingLists.error);
 			return;
 		}
 
@@ -331,6 +337,10 @@ export function InspectionContractDialog({
 				const resolvedProforma =
 					proforma.trim() ||
 					(details.referenceType === "proforma" ? referenceNo : "");
+				const committed =
+					pendingLists && !("error" in pendingLists)
+						? pendingLists
+						: { goods: details.goods, tariffCodes: details.tariffCodes };
 				const data = {
 					title: composeContractTitle(buyer, customer, referenceNo),
 					buyerId: buyer.id,
@@ -339,6 +349,8 @@ export function InspectionContractDialog({
 					inspection: {
 						...details,
 						referenceNo,
+						goods: committed.goods,
+						tariffCodes: committed.tariffCodes,
 						proformaAmount: normalizeNumber(details.proformaAmount),
 					},
 				};
@@ -438,43 +450,6 @@ export function InspectionContractDialog({
 					onChange={(value) => setField("importerName", value)}
 				/>
 				<TextField
-					label="شماره کوتاژ"
-					value={inspection.customsDeclarationNo}
-					onChange={(value) => setField("customsDeclarationNo", value)}
-				/>
-				<TextField
-					label="شماره ثبت سفارش"
-					value={inspection.registrationOrderNo}
-					onChange={(value) => setField("registrationOrderNo", value)}
-				/>
-				<TextField
-					label="شماره پروفرما"
-					value={proforma}
-					onChange={setProforma}
-				/>
-				<div className="grid gap-2 text-sm">
-					<span>تاریخ پروفرما</span>
-					<DateInput
-						format="YYYY/MM/DD"
-						value={inspection.proformaDate}
-						disabled={saving}
-						onChange={(value) =>
-							setField("proformaDate", typeof value === "string" ? value : "")
-						}
-					/>
-				</div>
-				<SelectField
-					label="گمرک نهایی مقصد"
-					options={customs}
-					value={inspection.destinationCustoms}
-					onChange={(value) => setField("destinationCustoms", value)}
-				/>
-				<TextField
-					label="شهر محل بازرسی"
-					value={inspection.inspectionCity}
-					onChange={(value) => setField("inspectionCity", value)}
-				/>
-				<TextField
 					label="مبلغ پروفرما"
 					value={inspection.proformaAmount}
 					onChange={(value) => setField("proformaAmount", value)}
@@ -502,7 +477,10 @@ export function InspectionContractDialog({
 				<div className="min-w-0 sm:col-span-2">
 					<TariffCodeField
 						key="tariffs"
+						compact
 						codes={inspection.tariffCodes}
+						pending={pendingTariffCode}
+						onPendingChange={setPendingTariffCode}
 						onChange={(value) => setField("tariffCodes", value)}
 					/>
 				</div>
@@ -520,7 +498,7 @@ export function InspectionContractDialog({
 			<DialogContent
 				ref={setDialogContainer}
 				dir="rtl"
-				className="flex max-h-[calc(100dvh-3rem)] w-[calc(100%-2rem)] max-w-3xl flex-col"
+				className="flex max-h-[calc(100dvh-3rem)] w-[calc(100%-2rem)] max-w-3xl flex-col overflow-hidden"
 				aria-describedby={undefined}
 			>
 				<DialogHeader>
@@ -549,17 +527,12 @@ export function InspectionContractDialog({
 						))}
 					</ol>
 				)}
-				<form
-					ref={formRef}
-					className="flex min-h-0 flex-1 flex-col gap-4"
-					onSubmit={submit}
-				>
-					<fieldset
-						className="min-h-0 min-w-0 overflow-y-auto overscroll-contain p-1"
-						disabled={saving}
-					>
-						{fields}
-					</fieldset>
+				<form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={submit}>
+					<div className="min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain p-1">
+						<fieldset className="min-w-0" disabled={saving}>
+							{fields}
+						</fieldset>
+					</div>
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{error}
