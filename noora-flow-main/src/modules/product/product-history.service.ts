@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { isValidObjectId } from 'mongoose';
+import { Types, isValidObjectId } from 'mongoose';
 import { CrudService } from 'src/shared/crud/service/crud.service';
+import {
+  buildAssigneeProductCodesFilter,
+  collectUnusedCodes,
+} from './product-history.query';
 import { ProductHistoryDocument } from './schemas/product-history.schema';
 import { ProductHistoryRepositoryImpl } from './repository/product-history.repository';
 
@@ -42,48 +46,36 @@ export class ProductHistoryService extends CrudService<ProductHistoryDocument> {
 
   /**
    * Unused serials issued to a personnel user (warehouse خروج → پرسنل).
-   * Compares ids as strings so ObjectId/string storage still matches.
-   * Uses $convert with onNull/onError — plain $toString(null) breaks the
-   * whole query on Mongo 4.4 when sibling branch rows have userId: null.
+   * Native `$in` (ObjectId + string) — see product-history.query.ts.
    */
   async getAssigneeProductCodes(productId: string, assigneeId: string) {
     if (!isValidObjectId(productId) || !isValidObjectId(assigneeId)) {
       return { productId, productName: '', unUsedCodes: [] as number[] };
     }
 
-    const asString = (field: string) => ({
-      $convert: {
-        input: field,
-        to: 'string',
-        onNull: '',
-        onError: '',
-      },
-    });
+    const filter = buildAssigneeProductCodesFilter(
+      productId,
+      assigneeId,
+      (id) => new Types.ObjectId(id),
+    );
 
-    const histories = await this.productHistoryRepositoryImpl.model
-      .find({
-        $expr: {
-          $and: [
-            { $eq: [asString('$productId'), productId] },
-            { $eq: [asString('$userId'), assigneeId] },
-          ],
-        },
-      })
-      .populate('product');
+    // Native collection: skip Mongoose $expr / ObjectId query casting.
+    const histories = await this.productHistoryRepositoryImpl.model.collection
+      .find(filter)
+      .toArray();
 
-    const unUsedCodes = histories.reduce((codes, history) => {
-      if (history.unUsedCodes?.length) {
-        return codes.concat(history.unUsedCodes);
-      }
-      return codes;
-    }, [] as number[]);
+    const unUsedCodes = collectUnusedCodes(histories);
 
-    const productDoc =
-      histories?.[0]?.['product'] ?? histories?.[0]?.productId ?? null;
+    const product = await this.productHistoryRepositoryImpl.model.db
+      .collection('products')
+      .findOne(
+        { _id: { $in: filter.productId.$in } },
+        { projection: { name: 1 } },
+      );
 
     return {
       productId,
-      productName: productDoc?.['name'] ?? '',
+      productName: product?.['name'] ?? '',
       unUsedCodes,
     };
   }

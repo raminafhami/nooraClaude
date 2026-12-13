@@ -45,6 +45,12 @@ import {
 	sealTypes,
 	shipmentTypes,
 } from "../data/Ids";
+import {
+	FORM_PRODUCT_NAME,
+	SEAL_PRODUCT_BY_TYPE,
+	qazvinWarehouseProductsFilter,
+	warehouseProductNameMatches,
+} from "../data/warehouseProducts";
 import { schema } from "./PhaseSchema";
 
 const setOptions = {
@@ -52,12 +58,6 @@ const setOptions = {
 	shouldTouch: true,
 	shouldValidate: true,
 } as const;
-
-const FORM_PRODUCT_NAME = "فرم نمونه برداری";
-const SEAL_PRODUCT_BY_TYPE: Record<string, string> = {
-	label: "پلمپ برچسبی",
-	strap: "پلمپ تسمه ای",
-};
 
 function emptySealEntry(seed?: { sealProductId?: string; seal?: string }) {
 	return {
@@ -380,29 +380,28 @@ function PhasePage() {
 
 		(async () => {
 			try {
-				const names = [FORM_PRODUCT_NAME, ...Object.values(SEAL_PRODUCT_BY_TYPE)];
-				const results = await Promise.all(
-					names.map((name) =>
-						GetAllProducts({
-							page: 0,
-							size: 20,
-							searchByName: name,
-						}),
-					),
-				);
+				const canonicalNames = [
+					FORM_PRODUCT_NAME,
+					...Object.values(SEAL_PRODUCT_BY_TYPE),
+				];
+				const listed = await GetAllProducts({
+					page: 0,
+					size: 50,
+					filters: qazvinWarehouseProductsFilter(),
+				});
 
 				if (cancelled) return;
 
+				const rows = listed?.result?.data ?? [];
 				const next: Record<string, string> = {};
-				names.forEach((name, index) => {
-					const rows = results[index]?.result?.data ?? [];
-					const match = rows.find(
-						(row: { id?: string; name?: string }) => row.name === name,
+				for (const name of canonicalNames) {
+					const match = rows.find((row: { id?: string; name?: string }) =>
+						warehouseProductNameMatches(row.name, name),
 					);
 					if (match?.id) {
 						next[name] = match.id;
 					}
-				});
+				}
 				setWarehouseProductIds(next);
 			} catch (err) {
 				if (!cancelled) {
