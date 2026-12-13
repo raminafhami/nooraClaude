@@ -30,6 +30,7 @@ import {
   inspectionMethod,
 } from "../../models/InspectionMethod";
 import { schema } from "./PhaseSchema";
+import { icFormFieldClass, icFormFieldFullClass, icFormGridClass } from "../../icFormLayout";
 
 const TEMPLATE_PATH = "inspection/ic/Certificate.html";
 const TEMPLATE_KEYS =
@@ -88,7 +89,7 @@ export function PhasePage() {
 
 	return (
 		<>
-			<div className="grid grid-cols-12 gap-x-10 gap-y-6">
+			<div className={icFormGridClass}>
 				<Referrer
 					assigneeKey={AssigneeType.TechnicalExpert}
 					noteId={ids.certificateFormNote}
@@ -98,7 +99,7 @@ export function PhasePage() {
 				<Seperator className="mt-5" />
 
 				{task.data[ids.inspectionMethod] && (
-					<div className="col-span-3 col-start-1 space-y-2">
+					<div className={icFormFieldClass}>
 						<label htmlFor={ids.buyerNameEn}>روش بازرسی:</label>
 						<Input
 							defaultValue={
@@ -112,7 +113,7 @@ export function PhasePage() {
 				)}
 
 				{task.data[ids.caseType] && (
-					<div className="col-span-3 col-start-1 space-y-2">
+					<div className={icFormFieldClass}>
 						<div>نوع درخواست:</div>
 						<Input
 							defaultValue={caseType[task.data[ids.caseType] as CaseType]}
@@ -122,7 +123,7 @@ export function PhasePage() {
 				)}
 
 				{task.data[ids.assignees] && (
-					<div className="col-span-3 col-start-1 space-y-2">
+					<div className={icFormFieldClass}>
 						<label>مشتری:</label>
 						<Input
 							defaultValue={
@@ -136,7 +137,7 @@ export function PhasePage() {
 				<Seperator className="mt-5" />
 
 				{task.data[ids.buyer] && (
-					<div className="col-span-3 col-start-1 space-y-2">
+					<div className={icFormFieldClass}>
 						<label>خریدار:</label>
 						<Input defaultValue={task.data[ids.buyer].name} disabled />
 					</div>
@@ -157,7 +158,7 @@ export function PhasePage() {
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.certificateIssuanceStatus}>نتیجه بررسی:</label>
 					<Controller
 						control={control}
@@ -179,7 +180,7 @@ export function PhasePage() {
 				</div>
 
 				{reviewStatus === CertificateReviewStatus.Return && (
-					<div className="col-span-full space-y-2">
+					<div className={icFormFieldFullClass}>
 						<label htmlFor={ids.certificateIssuanceNote}>توضیحات بررسی:</label>
 						<Controller
 							control={control}

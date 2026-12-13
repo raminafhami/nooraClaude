@@ -2,6 +2,7 @@
 
 import { useTaskContext } from "@/felo/tasks/hooks/useTaskContext";
 import { routes } from "@/routes";
+import { icFormFieldClass, icFormFieldFullClass, icFormGridClass } from "../../icFormLayout";
 
 export function PhasePage() {
 	const { task } = useTaskContext();
@@ -19,7 +20,7 @@ export function PhasePage() {
 
 	return (
 		<>
-			<div className="grid grid-cols-12 gap-x-10 gap-y-6">
+			<div className={icFormGridClass}>
 				<div className="col-span-9 w-full rounded-xl border-e-8 border-s-8 border-gray-200">
 					<iframe
 						className="h-[32rem] w-full overflow-y-auto rounded-xl border border-gray-200"

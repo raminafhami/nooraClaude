@@ -65,6 +65,7 @@ import {
 // import { validateInspectionFee } from "../../utils/validateInspectionFee";
 import { schema } from "./PhaseSchema";
 import { ReviewStatus } from "./ReviewStatus";
+import { icFormFieldClass, icFormFieldFullClass, icFormGridClass } from "../../icFormLayout";
 
 export type FormData = z.infer<typeof schema>;
 
@@ -393,7 +394,7 @@ export function PhasePage() {
 
 	return (
 		<>
-			<div className="grid grid-cols-12 gap-x-10 gap-y-6">
+			<div className={icFormGridClass}>
 				{(task.data[ids.historyReviewStatus] === "return" ||
 					task.data[ids.informationReviewStatus] === "return") && (
 					<>
@@ -432,7 +433,7 @@ export function PhasePage() {
           </div>
         )} */}
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.inspectionMethod}>روش بازرسی:</label>
 					{isFieldInTaskForm(task, ids.inspectionMethod) ? (
 						<Controller
@@ -464,7 +465,7 @@ export function PhasePage() {
 					)}
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.caseType}>نوع درخواست:</label>
 					<Controller
 						control={control}
@@ -492,7 +493,7 @@ export function PhasePage() {
 
 				<BuyerSelect required={isPositiveStatus} />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.buyerNameEn}>نام انگلیسی خریدار:</label>
 					<Controller
 						control={control}
@@ -511,7 +512,7 @@ export function PhasePage() {
 
 				<Seperator className="mt-5" />
 
-				{/* <div className="col-span-3 col-start-1">
+				{/* <div className={icFormFieldClass}>
           <label htmlFor={ids.contractMethod}>روش ارسال قرارداد:</label>
           <div className="mt-2">
             <Select
@@ -531,7 +532,7 @@ export function PhasePage() {
           </div>
         </div> */}
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.proformaNo}>شماره پروفرما:</label>
 					<Controller
 						control={control}
@@ -548,7 +549,7 @@ export function PhasePage() {
 					/>
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.proformaDate}>تاریخ پروفرما:</label>
 					<Controller
 						control={control}
@@ -575,7 +576,7 @@ export function PhasePage() {
 					/>
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.registrationOrderNo}>شماره ثبت سفارش:</label>
 					<Controller
 						control={control}
@@ -592,7 +593,7 @@ export function PhasePage() {
 					/>
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.registrationOrderDate}>تاریخ ثبت سفارش:</label>
 					<Controller
 						control={control}
@@ -619,7 +620,7 @@ export function PhasePage() {
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.bankName}>نام بانک:</label>
 					<Controller
 						control={control}
@@ -634,7 +635,7 @@ export function PhasePage() {
 					/>
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.bankBranch}>شعبه بانک:</label>
 					<Controller
 						control={control}
@@ -651,7 +652,7 @@ export function PhasePage() {
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.customName}>گمرک:</label>
 					<Controller
 						control={control}
@@ -672,7 +673,7 @@ export function PhasePage() {
 
 				<GoodsDescriptionsWidget required={isPositiveStatus} />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.goodsField}>نوع کالاها:</label>
 					<Controller
 						control={control}
@@ -691,7 +692,7 @@ export function PhasePage() {
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.invoiceFob}>FOB فاکتور (یورو):</label>
 					<Controller
 						control={control}
@@ -714,7 +715,7 @@ export function PhasePage() {
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.dischargerName}>نام ترخیص کار:</label>
 					<Controller
 						control={control}
@@ -729,7 +730,7 @@ export function PhasePage() {
 					/>
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.dischargerPhoneNo}>شماره تماس ترخیص کار:</label>
 					<Controller
 						control={control}
@@ -783,7 +784,7 @@ export function PhasePage() {
 				</div>
 
 				{isPositiveStatus && (
-					<div className="col-span-full col-start-1 space-y-2">
+					<div className={icFormFieldFullClass}>
 						<label htmlFor={ids.informationFormByExpertNote}>توضیحات:</label>
 						<Controller
 							control={control}

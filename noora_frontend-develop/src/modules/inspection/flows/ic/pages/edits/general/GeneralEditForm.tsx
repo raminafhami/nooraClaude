@@ -199,7 +199,7 @@ function GeneralEditForm() {
 
       <Form {...form}>
         <form className="space-y-6" onSubmit={onSubmit(handleSubmit)}>
-          <div className="grid grid-cols-12 gap-x-4 md:gap-x-10 gap-y-6">
+          <div className="grid min-w-0 grid-cols-12 gap-x-4 md:gap-x-10 gap-y-6">
             <FormField
               control={control}
               name={ids.inspectionMethod}

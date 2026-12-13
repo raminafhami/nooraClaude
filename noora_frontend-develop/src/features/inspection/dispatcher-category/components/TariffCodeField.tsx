@@ -36,7 +36,7 @@ export function TariffCodeField({
 	const dialogs = useDialogs();
 
 	return (
-		<div className="min-w-32 space-y-2">
+		<div className="min-w-0 max-w-full space-y-2">
 			<div className="flex flex-wrap items-center gap-3">
 				<span className="text-sm font-medium">
 					{label}

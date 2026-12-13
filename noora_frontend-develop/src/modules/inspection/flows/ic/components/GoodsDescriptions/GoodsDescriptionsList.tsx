@@ -5,6 +5,7 @@ import { FaSquare } from "react-icons/fa6";
 
 import { useTaskContext } from "@/felo/tasks/hooks/useTaskContext";
 
+import { icFormFieldClass } from "../../icFormLayout";
 import { ids } from "../../models/Ids";
 
 export const GoodsDescriptionsList = memo(
@@ -19,7 +20,7 @@ export const GoodsDescriptionsList = memo(
 		}, [goodsDescriptionsString]);
 
 		return (
-			<div className="col-span-6 col-start-1 space-y-2">
+			<div className={`${icFormFieldClass} md:col-span-7 lg:col-span-6`}>
 				<label>شرح کالاها:</label>
 
 				<div className="rounded-xl border-s-4 border-gray-200 bg-gray-50 px-6 py-3">

@@ -17,6 +17,7 @@ import { routes } from "@/routes";
 import { ids } from "../../models/Ids";
 import { inspectionWagePayers } from "../../models/InspectionWagePayers";
 import { schema } from "./PhaseSchema";
+import { icFormFieldClass, icFormFieldFullClass, icFormGridClass } from "../../icFormLayout";
 
 type FormData = z.infer<typeof schema>;
 
@@ -67,7 +68,7 @@ export function PhasePage() {
 
 	return (
 		<>
-			<div className="grid grid-cols-12 gap-x-10 gap-y-5">
+			<div className={icFormGridClass}>
 				{/* template */}
 				<div className="col-span-full">
 					<div className="h-96 w-9/12 rounded-xl border-e-8 border-s-8 border-gray-200">

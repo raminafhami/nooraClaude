@@ -16,6 +16,7 @@ import { Seperator } from "@/ui/Seperator";
 
 import { ids } from "../../models/Ids";
 import { schema } from "./PhaseSchema";
+import { icFormFieldClass, icFormFieldFullClass, icFormGridClass } from "../../icFormLayout";
 
 type FormData = z.infer<typeof schema>;
 
@@ -38,7 +39,7 @@ export function PhasePage() {
 	}, [register]);
 
 	return (
-		<div className="grid grid-cols-12 gap-x-10 gap-y-6">
+		<div className={icFormGridClass}>
 			{/* buyer */}
 			{/* <div className="col-span-3">
         <label htmlFor={ids.buyerName}>خریدار:</label>
@@ -55,7 +56,7 @@ export function PhasePage() {
 			<Seperator className="mt-5" />
 
 			{/* invoice */}
-			<div className="col-span-3 col-start-1">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.caseType}>نوع فاکتور:</label>
 				<div className="mt-2">
 					<Select
@@ -78,7 +79,7 @@ export function PhasePage() {
 			<Seperator className="mt-5" />
 
 			{/* registration */}
-			<div className="col-span-3 col-start-1">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.registrationOrderNo}>شماره ثبت سفارش:</label>
 				<Input
 					className="mt-2"
@@ -110,7 +111,7 @@ export function PhasePage() {
 			<Seperator className="mt-5" />
 
 			{/* proforma */}
-			<div className="col-span-3 col-start-1">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.proformaNo}>شماره پروفرما:</label>
 				<Input
 					className="mt-2"
@@ -142,7 +143,7 @@ export function PhasePage() {
 			<Seperator className="mt-5" />
 
 			{/* bank */}
-			<div className="col-span-3 col-start-1">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.bankName}>نام بانک:</label>
 				<div className="mt-2">
 					<Select
@@ -174,7 +175,7 @@ export function PhasePage() {
 			<Seperator className="mt-5" />
 
 			{/* custom */}
-			<div className="col-span-3 col-start-1">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.customName}>گمرک:</label>
 				<div className="mt-2">
 					<Select

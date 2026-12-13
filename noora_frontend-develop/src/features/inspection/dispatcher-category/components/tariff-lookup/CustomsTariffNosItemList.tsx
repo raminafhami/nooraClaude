@@ -21,28 +21,22 @@ export function TariffLookupResult({
 	result: GetDispatcherCategoryByCodeReturn;
 }) {
 	return (
-		<div className="space-y-2">
-			<Badge
-				className={
-					result.existInYourDomainCode
-						? "bg-green-100 text-green-900"
-						: "bg-red-100 text-red-900"
-				}
-			>
-				{result.existInYourDomainCode ? "در دامنه شرکت" : "خارج از دامنه شرکت"}
-			</Badge>
+		<div className="min-w-0 space-y-2">
 			{result.categories.length ? (
-				<ul className="space-y-1 ps-3 text-sm">
+				<ul className="space-y-1 ps-1 text-xs text-muted-foreground">
 					{result.categories.map((category, index) => (
-						<li key={index} className="flex flex-wrap items-center gap-1">
-							<FaAngleLeft />
-							<span>
+						<li
+							key={index}
+							className="flex min-w-0 flex-wrap items-center gap-1 break-words"
+						>
+							<FaAngleLeft className="shrink-0" />
+							<span className="break-words">
 								{dispatcherCategoryTypes[category.type]?.title ?? category.type}
 							</span>
 							<Numeric value={category.domainCode} />
-							<span>{category.inspectionDomain}</span>
+							<span className="break-words">{category.inspectionDomain}</span>
 							{category.activeForCompany && (
-								<Badge className="bg-green-100 text-green-900">
+								<Badge className="shrink-0 bg-green-100 text-green-900">
 									فعال برای شرکت
 								</Badge>
 							)}
@@ -50,7 +44,7 @@ export function TariffLookupResult({
 					))}
 				</ul>
 			) : (
-				<p className="text-sm text-muted-foreground">
+				<p className="text-xs text-muted-foreground">
 					هیچ گروه کالایی با این کد مطابقت ندارد.
 				</p>
 			)}
@@ -86,11 +80,27 @@ function TariffLookupItem({
 		};
 	}, [attempt, code, valid]);
 
+	const domainBadge =
+		valid && result ? (
+			<Badge
+				className={
+					result.existInYourDomainCode
+						? "shrink-0 bg-green-100 text-green-900"
+						: "shrink-0 bg-red-100 text-red-900"
+				}
+			>
+				{result.existInYourDomainCode ? "در دامنه شرکت" : "خارج از دامنه شرکت"}
+			</Badge>
+		) : null;
+
 	return (
-		<div className="space-y-1">
-			<div className="flex flex-wrap items-center gap-2">
-				<Numeric className="underline" value={code} />
+		<div className="min-w-0 max-w-full rounded-lg border bg-muted/30 p-3">
+			<div className="flex min-w-0 flex-wrap items-center gap-2">
+				<Badge variant="secondary" className="max-w-full shrink-0 font-mono">
+					<Numeric className="break-all" value={code} />
+				</Badge>
 				{valid && result === undefined && <Spinner size="xs" />}
+				{domainBadge}
 				{result === null && (
 					<Button
 						size="xs"
@@ -107,6 +117,7 @@ function TariffLookupItem({
 						size="icon"
 						variant="link"
 						type="button"
+						className="ms-auto shrink-0"
 						aria-label={`حذف ${code}`}
 						onClick={onRemove}
 					>
@@ -115,14 +126,18 @@ function TariffLookupItem({
 				)}
 			</div>
 			{!valid && (
-				<p className="text-xs text-muted-foreground">
+				<p className="mt-2 text-xs text-muted-foreground">
 					کد ذخیره‌شده ۸ رقمی نیست.
 				</p>
 			)}
 			{result === null && (
-				<p className="text-xs text-muted-foreground">استعلام انجام نشد.</p>
+				<p className="mt-2 text-xs text-muted-foreground">استعلام انجام نشد.</p>
 			)}
-			{result && <TariffLookupResult result={result} />}
+			{result && (
+				<div className="mt-2 min-w-0 border-t pt-2">
+					<TariffLookupResult result={result} />
+				</div>
+			)}
 		</div>
 	);
 }
@@ -135,7 +150,7 @@ export function CustomsTariffNosItemList({
 	onItemRemove?: (code: string) => void;
 }) {
 	return (
-		<div className="space-y-2">
+		<div className="flex min-w-0 max-w-full flex-col gap-2">
 			{[...new Set(codes)].map((code) => (
 				<TariffLookupItem
 					key={code}

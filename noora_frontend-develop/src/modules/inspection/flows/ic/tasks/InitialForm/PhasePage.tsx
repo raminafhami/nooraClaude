@@ -13,6 +13,7 @@ import Select from "@/ui/Select/Select";
 
 import { ids } from "../../models/Ids";
 import { schema } from "./PhaseSchema";
+import { icFormFieldClass, icFormFieldFullClass, icFormGridClass } from "../../icFormLayout";
 
 type FormData = z.infer<typeof schema>;
 
@@ -43,8 +44,8 @@ export function PhasePage() {
 	}, [hooks]);
 
 	return (
-		<div className="grid grid-cols-12 gap-x-4 gap-y-6 md:gap-x-10">
-			<div className="col-span-3 col-start-1 space-y-2">
+		<div className={icFormGridClass}>
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.caseType}>نوع درخواست:</label>
 				<Controller
 					control={control}

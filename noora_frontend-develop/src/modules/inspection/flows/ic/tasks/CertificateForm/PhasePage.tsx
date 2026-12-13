@@ -30,6 +30,7 @@ import {
 } from "../../models/InspectionMethod";
 import { validateUniqueBlNo } from "../../utils/validateUniqueBlNo";
 import { schema } from "./PhaseSchema";
+import { icFormFieldClass, icFormFieldFullClass, icFormGridClass } from "../../icFormLayout";
 
 type FormData = z.infer<typeof schema>;
 
@@ -160,7 +161,7 @@ export function PhasePage() {
 	}, [blNo, task.instanceId]);
 
 	return (
-		<div className="grid grid-cols-12 gap-x-10 gap-y-6">
+		<div className={icFormGridClass}>
 			{task.data[ids.certificateIssuanceStatus] ? (
 				<Referrer
 					assigneeKey={AssigneeType.Manager}
@@ -178,7 +179,7 @@ export function PhasePage() {
 
 			<Seperator className="mt-5" />
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.buyerNameEn}>روش بازرسی:</label>
 				<Input
 					defaultValue={
@@ -190,7 +191,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<div>نوع درخواست:</div>
 				<Input
 					defaultValue={caseType[task.data[ids.caseType] as CaseType]}
@@ -198,7 +199,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label>مشتری:</label>
 				<Input
 					defaultValue={task.data[ids.assignees][AssigneeType.Customer].name}
@@ -208,7 +209,7 @@ export function PhasePage() {
 
 			<Seperator className="mt-5" />
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.buyerNameEn}>
 					خریدار <span className="text-xs">(Buyer)</span>:
 				</label>
@@ -227,7 +228,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.seller}>
 					فروشنده <span className="text-xs">(Seller)</span>:
 				</label>
@@ -246,7 +247,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.applicant}>
 					متقاضی <span className="text-xs">(Applicant)</span>:
 				</label>
@@ -265,7 +266,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.shipper}>
 					ارسال کننده <span className="text-xs">(Shipper)</span>:
 				</label>
@@ -286,7 +287,7 @@ export function PhasePage() {
 
 			<Seperator className="mt-5" />
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.proformaNo}>
 					شماره پروفرما{" "}
 					<span className="text-xs" dir="ltr">
@@ -309,7 +310,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.proformaDate}>
 					تاریخ پروفرما <span className="text-xs">(Proforma Date)</span>:
 				</label>
@@ -339,7 +340,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.registrationOrderNo}>
 					شماره ثبت سفارش{" "}
 					<span className="text-xs" dir="ltr">
@@ -364,7 +365,7 @@ export function PhasePage() {
 
 			<Seperator className="mt-5" />
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.invoiceNo}>
 					شماره فاکتور{" "}
 					<span className="text-xs" dir="ltr">
@@ -385,7 +386,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.invoiceDate}>
 					تاریخ فاکتور <span className="text-xs">(Invoice Date)</span>:
 				</label>
@@ -428,7 +429,7 @@ export function PhasePage() {
 
 			<Seperator className="mt-5" />
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.insuranceCompany}>
 					شرکت بیمه <span className="text-xs">(Insurance Company)</span>:
 				</label>
@@ -445,7 +446,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.insurancePolicyNo}>
 					شماره بیمه نامه{" "}
 					<span className="text-xs" dir="ltr">
@@ -468,7 +469,7 @@ export function PhasePage() {
 
 			<Seperator className="mt-5" />
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.billOfLadingNo}>
 					شماره بارنامه{" "}
 					<span className="text-xs" dir="ltr">
@@ -509,7 +510,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.billOfLadingDate}>
 					تاریخ بارنامه <span className="text-xs">(B/L Date)</span>:
 				</label>
@@ -547,7 +548,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.billOfLadingQuantity}>
 					مقدار ارسال شده به ازای هر بارنامه{" "}
 					<span className="text-xs" dir="ltr">
@@ -570,7 +571,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.grossWeight}>
 					وزن ناخالص <span className="text-xs">(Gross Weight)</span>:
 				</label>
@@ -589,7 +590,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.netWeight}>
 					وزن خالص <span className="text-xs">(Net Weight)</span>:
 				</label>
@@ -617,7 +618,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.packing}>
 					بسته بندی <span className="text-xs">(Packing)</span>:
 				</label>
@@ -636,7 +637,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.shippedFrom}>
 					ارسال شده از <span className="text-xs">(Shipped from)</span>:
 				</label>
@@ -655,7 +656,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.shippedTo}>
 					ارسال شده به <span className="text-xs">(Shipped to)</span>:
 				</label>
@@ -674,7 +675,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.countryOfOrigin}>
 					کشور مبدأ <span className="text-xs">(Country of Origin)</span>:
 				</label>
@@ -701,7 +702,7 @@ export function PhasePage() {
 
 			<Seperator className="mt-5" />
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.inspectionPlace}>
 					محل بازرسی <span className="text-xs">(Place of Inspection)</span>:
 				</label>
@@ -731,7 +732,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.inspectionDate}>
 					تاریخ بازرسی <span className="text-xs">(Inspection Date)</span>:
 				</label>
@@ -771,7 +772,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-full space-y-2">
+			<div className={icFormFieldFullClass}>
 				<label htmlFor={ids.inspectionQualityDescription}>
 					کیفیت <span className="text-xs">(Quality)</span>:
 				</label>
@@ -790,7 +791,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-full space-y-2">
+			<div className={icFormFieldFullClass}>
 				<label htmlFor={ids.inspectionRemarkDescription}>
 					ملاحظات <span className="text-xs">(Remark)</span>:
 				</label>
@@ -809,7 +810,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-full space-y-2">
+			<div className={icFormFieldFullClass}>
 				<label htmlFor={ids.certificateConclusion}>
 					نتیجه <span className="text-xs">(Conclusion)</span>:
 				</label>
@@ -830,7 +831,7 @@ export function PhasePage() {
 
 			<Seperator className="my-5" />
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.certificateFormStatus}>وضعیت:</label>
 				<Controller
 					control={control}
@@ -844,7 +845,7 @@ export function PhasePage() {
 				/>
 			</div>
 
-			<div className="col-span-full col-start-1 space-y-2">
+			<div className={icFormFieldFullClass}>
 				<label htmlFor={ids.certificateFormNote}>توضیحات:</label>
 				<Controller
 					control={control}

@@ -15,6 +15,7 @@ import { AssigneeType } from "../../models/Assignee";
 import { ids } from "../../models/Ids";
 import { inspectionMethodOptions } from "../../models/InspectionMethod";
 import { schema } from "./PhaseSchema";
+import { icFormFieldClass, icFormFieldFullClass, icFormGridClass } from "../../icFormLayout";
 
 type FormData = z.infer<typeof schema>;
 
@@ -55,7 +56,7 @@ export function PhasePage() {
 	}, [hooks, identity]);
 
 	return (
-		<div className="grid grid-cols-12 gap-x-10 gap-y-6">
+		<div className={icFormGridClass}>
 			<div className="col-span-3">
 				<label htmlFor={ids.inspectionMethod}>روش بازرسی:</label>
 				<div className="mt-2">

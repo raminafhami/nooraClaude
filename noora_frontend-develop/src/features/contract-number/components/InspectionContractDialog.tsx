@@ -472,17 +472,21 @@ export function InspectionContractDialog({
 					onChange={(value) => setField("proformaCurrency", value)}
 					required
 				/>
-				<ListField
-					key="goods"
-					label="نام کالا"
-					items={inspection.goods}
-					onChange={(value) => setField("goods", value)}
-				/>
-				<TariffCodeField
-					key="tariffs"
-					codes={inspection.tariffCodes}
-					onChange={(value) => setField("tariffCodes", value)}
-				/>
+				<div className="min-w-0 sm:col-span-2">
+					<ListField
+						key="goods"
+						label="نام کالا"
+						items={inspection.goods}
+						onChange={(value) => setField("goods", value)}
+					/>
+				</div>
+				<div className="min-w-0 sm:col-span-2">
+					<TariffCodeField
+						key="tariffs"
+						codes={inspection.tariffCodes}
+						onChange={(value) => setField("tariffCodes", value)}
+					/>
+				</div>
 			</div>
 		);
 	}
