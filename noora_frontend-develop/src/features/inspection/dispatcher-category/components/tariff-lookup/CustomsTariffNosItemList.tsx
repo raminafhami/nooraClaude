@@ -55,9 +55,11 @@ export function TariffLookupResult({
 function TariffLookupItem({
 	code,
 	onRemove,
+	compact,
 }: {
 	code: string;
 	onRemove?: () => void;
+	compact?: boolean;
 }) {
 	const [attempt, setAttempt] = useState(0);
 	const [result, setResult] =
@@ -133,7 +135,7 @@ function TariffLookupItem({
 			{result === null && (
 				<p className="mt-2 text-xs text-muted-foreground">استعلام انجام نشد.</p>
 			)}
-			{result && (
+			{result && !compact && (
 				<div className="mt-2 min-w-0 border-t pt-2">
 					<TariffLookupResult result={result} />
 				</div>
@@ -145,9 +147,11 @@ function TariffLookupItem({
 export function CustomsTariffNosItemList({
 	codes,
 	onItemRemove,
+	compact,
 }: {
 	codes: string[];
 	onItemRemove?: (code: string) => void;
+	compact?: boolean;
 }) {
 	return (
 		<div className="flex min-w-0 max-w-full flex-col gap-2">
@@ -155,6 +159,7 @@ export function CustomsTariffNosItemList({
 				<TariffLookupItem
 					key={code}
 					code={code}
+					compact={compact}
 					onRemove={onItemRemove && (() => onItemRemove(code))}
 				/>
 			))}
