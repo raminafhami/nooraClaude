@@ -1,10 +1,11 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import { FaSquare } from "react-icons/fa6";
 
+import { Badge } from "@/components/ui/badge";
 import { useTaskContext } from "@/felo/tasks/hooks/useTaskContext";
 
+import { icFormFieldClass } from "../../icFormLayout";
 import { ids } from "../../models/Ids";
 
 export const GoodsCustomTariffNosList = memo(
@@ -19,22 +20,22 @@ export const GoodsCustomTariffNosList = memo(
 		}, [value]);
 
 		return (
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label>شماره تعرفه گمرکی کالاها:</label>
 
-				<div className="rounded-xl border-s-4 border-gray-200 bg-gray-50 px-6 py-3">
+				<div className="min-w-0 rounded-xl border-s-4 border-gray-200 bg-gray-50 px-4 py-3 sm:px-6">
 					{valueArray.length !== 0 ? (
-						valueArray.map((valueItem) => (
-							<div className="mt-1.5 first:mt-0" key={valueItem}>
-								<div className="flex items-center gap-x-2">
-									<div>
-										<FaSquare className="h-1.5 w-1.5 rounded text-gray-900" />
-									</div>
-
-									<div>{valueItem}</div>
-								</div>
-							</div>
-						))
+						<div className="flex min-w-0 flex-wrap gap-2">
+							{valueArray.map((valueItem) => (
+								<Badge
+									key={valueItem}
+									variant="secondary"
+									className="max-w-full shrink font-mono break-all"
+								>
+									{valueItem}
+								</Badge>
+							))}
+						</div>
 					) : (
 						<div key="empty">-</div>
 					)}

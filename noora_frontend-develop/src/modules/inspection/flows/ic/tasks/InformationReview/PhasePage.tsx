@@ -47,6 +47,7 @@ import {
 } from "../../models/InspectionMethod";
 import { reviewOptions } from "../../models/ReviewOptions";
 import { schema } from "./PhaseSchema";
+import { icFormFieldClass, icFormFieldFullClass, icFormGridClass } from "../../icFormLayout";
 
 type FormData = z.infer<typeof schema>;
 
@@ -289,7 +290,7 @@ export function PhasePage() {
 
 	return (
 		<>
-			<div className="grid grid-cols-12 gap-x-10 gap-y-6">
+			<div className={icFormGridClass}>
 				{task.data[ids.certificateFormStatus] ? (
 					<Referrer
 						assigneeKey={AssigneeType.TechnicalExpert}
@@ -307,7 +308,7 @@ export function PhasePage() {
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.buyerNameEn}>روش بازرسی:</label>
 					<Input
 						defaultValue={
@@ -319,7 +320,7 @@ export function PhasePage() {
 					/>
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<div>نوع درخواست:</div>
 					<Input
 						defaultValue={caseType[task.data[ids.caseType] as CaseType]}
@@ -327,7 +328,7 @@ export function PhasePage() {
 					/>
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label>مشتری:</label>
 					<Input
 						defaultValue={task.data[ids.assignees][AssigneeType.Customer].name}
@@ -337,41 +338,41 @@ export function PhasePage() {
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label>خریدار:</label>
 					<Input defaultValue={task.data[ids.buyer].name} disabled />
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label>نام انگلیسی خریدار:</label>
 					<Input defaultValue={task.data[ids.buyerNameEn]} disabled />
 				</div>
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<div>شماره پروفرما:</div>
 					<Input defaultValue={task.data[ids.proformaNo]} disabled />
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<div>تاریخ پروفرما:</div>
 					<Input defaultValue={task.data[ids.proformaDate]} disabled />
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<div>شماره ثبت سفارش:</div>
 					<Input defaultValue={task.data[ids.registrationOrderNo]} disabled />
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<div>تاریخ ثبت سفارش:</div>
 					<Input defaultValue={task.data[ids.registrationOrderDate]} disabled />
 				</div>
 
 				<Seperator className="mt-5" />
 
-				<div className="col-start-1f col-span-3 space-y-2">
+				<div className={icFormFieldClass}>
 					<div>نام بانک:</div>
 					<div>
 						<Input
@@ -384,14 +385,14 @@ export function PhasePage() {
 					</div>
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<div>شعبه بانک:</div>
 					<Input defaultValue={task.data[ids.bankBranch] || "-"} disabled />
 				</div>
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<div>گمرک:</div>
 					<Input
 						defaultValue={
@@ -405,7 +406,7 @@ export function PhasePage() {
 
 				<GoodsDescriptionsList />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<div>نوع کالا:</div>
 					<Input
 						defaultValue={
@@ -418,19 +419,19 @@ export function PhasePage() {
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<div>FOB فاکتور (یورو):</div>
 					<PriceInput defaultValue={task.data[ids.invoiceFob]} disabled />
 				</div>
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<div>نام ترخیص کار:</div>
 					<Input defaultValue={task.data[ids.dischargerName] || "-"} disabled />
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<div>شماره تماس ترخیص کار:</div>
 					<Input
 						defaultValue={task.data[ids.dischargerPhoneNo] || "-"}
@@ -440,7 +441,7 @@ export function PhasePage() {
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={`${ids.assignees}.${AssigneeType.TechnicalExpert}`}>
 						کارشناس:
 					</label>
@@ -469,7 +470,7 @@ export function PhasePage() {
 					/>
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label
 						htmlFor={`${ids.assignees}.${AssigneeType.InspectionCoordinator}`}
 					>
@@ -506,7 +507,7 @@ export function PhasePage() {
 
 				<Seperator className="mt-5" />
 
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label htmlFor={ids.informationReviewStatus}>نتیجه بررسی:</label>
 					<Controller
 						control={control}
@@ -528,7 +529,7 @@ export function PhasePage() {
 					/>
 				</div>
 
-				<div className="col-span-full space-y-2">
+				<div className={icFormFieldFullClass}>
 					<label htmlFor={ids.informationReviewNote}>توضیحات بررسی:</label>
 					<Controller
 						control={control}

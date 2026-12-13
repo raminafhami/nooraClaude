@@ -12,6 +12,7 @@ import { Textarea } from "@/form/textarea";
 
 import { ids } from "../../models/Ids";
 import { schema } from "./PhaseSchema";
+import { icFormFieldClass, icFormFieldFullClass, icFormGridClass } from "../../icFormLayout";
 
 type FormData = z.infer<typeof schema>;
 
@@ -29,7 +30,7 @@ export function PhasePage() {
 	});
 
 	return (
-		<div className="grid grid-cols-12 gap-x-10 gap-y-6">
+		<div className={icFormGridClass}>
 			{/* quantity */}
 			<div className="col-span-full">
 				<div>کمیت:</div>

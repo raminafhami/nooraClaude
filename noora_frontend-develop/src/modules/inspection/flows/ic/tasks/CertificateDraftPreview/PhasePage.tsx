@@ -23,6 +23,7 @@ import {
 } from "../../models/InspectionMethod";
 import { schema } from "./PhaseSchema";
 import { reviewStatusOptions } from "./ReviewStatus";
+import { icFormFieldClass, icFormFieldFullClass, icFormGridClass } from "../../icFormLayout";
 
 const TEMPLATE_PATH = "inspection/ic/Certificate.html";
 const TEMPLATE_KEYS =
@@ -67,9 +68,9 @@ export function PhasePage() {
 	}, [hooks]);
 
 	return (
-		<div className="grid grid-cols-12 gap-x-10 gap-y-6">
+		<div className={icFormGridClass}>
 			{task.data[ids.inspectionMethod] && (
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label>روش بازرسی:</label>
 					<Input
 						defaultValue={
@@ -83,7 +84,7 @@ export function PhasePage() {
 			)}
 
 			{task.data[ids.caseType] && (
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<div>نوع درخواست:</div>
 					<Input
 						defaultValue={caseType[task.data[ids.caseType] as CaseType]}
@@ -93,7 +94,7 @@ export function PhasePage() {
 			)}
 
 			{task.data[ids.assignees] && (
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label>مشتری:</label>
 					<Input
 						defaultValue={task.data[ids.assignees][AssigneeType.Customer].name}
@@ -105,7 +106,7 @@ export function PhasePage() {
 			<Seperator className="mt-5" />
 
 			{task.data[ids.buyer] && (
-				<div className="col-span-3 col-start-1 space-y-2">
+				<div className={icFormFieldClass}>
 					<label>خریدار:</label>
 					<Input defaultValue={task.data[ids.buyer].name} disabled />
 				</div>
@@ -157,7 +158,7 @@ export function PhasePage() {
 
 			<Seperator className="my-5" />
 
-			<div className="col-span-3 col-start-1 space-y-2">
+			<div className={icFormFieldClass}>
 				<label htmlFor={ids.certificateDraftPreviewStatus}>وضعیت:</label>
 				<Controller
 					control={control}
