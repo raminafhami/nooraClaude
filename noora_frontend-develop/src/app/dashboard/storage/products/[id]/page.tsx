@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import GetAllProductById from "@/api/products/getAllProductById";
+import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
 import { Button } from "@/components/ui/button";
 import { DynamicLink } from "@/components/ui/dynamic-link";
 
@@ -13,9 +14,14 @@ import DeleteProduct from "./_components/modal/DeleteProduct";
 import { ProductPage } from "./_components/ProductPage";
 
 export default function ProductDetailPage() {
+	const { identity } = useLoggedInUser();
 	const [product, setProduct] = useState<any>();
 	const [loading, setLoading] = useState(true);
 	const [deleteModal, setDeleteActionModal] = useState<boolean>(false);
+	const operational = Boolean(product?.operationalKey) ||
+		product?.category?.key === "operational-inspection" ||
+		product?.category?.name === "بازرسی عملیاتی";
+	const canRemove = !operational || identity.groups.some((role) => role === "super-admin" || role === "ceo");
 
 	const params = useParams();
 
@@ -40,11 +46,12 @@ export default function ProductDetailPage() {
 			dir="rtl"
 			className="mx-auto my-6 max-w-[1440px] rounded-[2rem] border border-white bg-gradient-to-br from-[#e9eaef] via-[#f7f7f9] to-[#edeef2] p-3 text-slate-900 shadow-[0_18px_60px_-38px_#475569] sm:p-6 lg:p-8"
 		>
-			{deleteModal && (
+			{deleteModal && canRemove && (
 				<DeleteProduct
 					setShow={setDeleteActionModal}
 					isShow={deleteModal}
 					data={product}
+					archive={operational}
 				/>
 			)}
 			<header className="relative isolate overflow-hidden rounded-3xl border border-white bg-[#ececf0] shadow-sm">
@@ -80,7 +87,7 @@ export default function ProductDetailPage() {
 									: "اطلاعات کالا در دسترس نیست")}
 						</h1>
 					</div>
-					{product && (
+					{product && !product.archivedAt && canRemove && (
 						<Button
 							type="button"
 							variant="outline"
@@ -89,7 +96,7 @@ export default function ProductDetailPage() {
 							onClick={() => setDeleteActionModal(true)}
 						>
 							<Trash2 size={14} aria-hidden="true" />
-							حذف کالا
+							{operational ? "بایگانی کالا" : "حذف کالا"}
 						</Button>
 					)}
 				</div>

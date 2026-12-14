@@ -4,6 +4,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   Min,
 } from 'class-validator';
 
@@ -20,6 +21,11 @@ export class CreateProductDto {
   @IsNotEmpty()
   @IsString()
   categoryId: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/)
+  operationalKey?: string;
 
   @IsNotEmpty()
   @IsNumber()

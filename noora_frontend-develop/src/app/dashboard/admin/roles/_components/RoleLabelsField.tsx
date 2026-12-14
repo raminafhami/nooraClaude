@@ -50,7 +50,7 @@ export function RoleLabelsField({
 		const seen = new Set(value);
 		return [...new Set(suggestions)]
 			.map((label) => normalizeLabel(label))
-			.filter((label): label is string => Boolean(label) && !seen.has(label))
+			.filter((label): label is string => label !== null && !seen.has(label))
 			.filter((label) => label !== SYSTEM_ROLE_LABEL || canToggleSystem);
 	}, [suggestions, value, canToggleSystem]);
 

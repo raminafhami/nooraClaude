@@ -12,6 +12,7 @@ export type RequiredPermission<
 > = {
   subject: Subjects;
   action: PermissionAction;
+  orGroups?: readonly string[];
   subjectHook?:
     | AnyClass<SubjectBeforeFilterHook<Subject, Request>>
     | SubjectBeforeFilterTuple<Subject, Request>;

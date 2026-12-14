@@ -9,7 +9,7 @@ import { CreateUserDto } from '../dto/create-user.dto';
 import { UpdateUserDto } from '../dto/update-user.dto';
 import { HashingService } from '../../iam/hashing-and-encryption/hashing.service';
 import { IamModule } from '../../iam/iam.module';
-import { Model } from 'mongoose';
+import { Model, Types, isValidObjectId } from 'mongoose';
 import { ConfigType } from '@nestjs/config';
 import {
   LoginTypes,
@@ -48,7 +48,25 @@ export class UsersService extends CrudService<UserDocument> {
     return this.userModel.exists(query);
   }
   async create(userDto: CreateUserDto) {
-    return this.userModel.create(userDto);
+    return this.userModel.create(await this.withInternalBranch(userDto, userDto.type));
+  }
+
+  async withInternalBranch<T extends { branchId?: string }>(dto: T, userType: string): Promise<T> {
+    if (userType !== UserTypes.PERSONNEL && userType !== UserTypes.REGULAR) return dto;
+    if (dto.branchId && !isValidObjectId(dto.branchId)) {
+      throw new BadRequestException('شناسهٔ شعبه نامعتبر است.');
+    }
+    const branches = this.userModel.db.collection('usergroups');
+    const matches = await branches.find({
+      type: 'branch',
+      ...(dto.branchId
+        ? { _id: new Types.ObjectId(dto.branchId) }
+        : { $or: [{ name: 'central' }, { 'metadata.isCentralBranch': true }] }),
+    }).limit(2).toArray();
+    if (matches.length !== 1) {
+      throw new BadRequestException(dto.branchId ? 'شعبه پیدا نشد.' : 'شعبهٔ مرکزی یکتا پیکربندی نشده است.');
+    }
+    return { ...dto, branchId: String(matches[0]._id) };
   }
   async register(registerDto: RegisterDto) {
     try {

@@ -93,19 +93,12 @@ export default function ProductAction({
 				!formAttribute?.unit?.trim()
 			) {
 				toast.warning("لطفا واحد را وارد کنید!");
-			} else if (formAttribute?.mode === "-" && !formAttribute?.branchId) {
-				toast.warning("لطفا نام شعبه را وارد کنید!");
+			} else if (formAttribute?.mode === "-" && formAttribute?.branchId?.type !== "personnel") {
+				toast.warning("لطفاً یکی از پرسنل را انتخاب کنید.");
 			} else {
 				if (formAttribute?.mode === "-") {
 					const response = await PostNewProductsTransfer({
-						branchId:
-							formAttribute?.branchId.type === "personnel"
-								? undefined
-								: formAttribute?.branchId.id,
-						userId:
-							formAttribute?.branchId.type === "personnel"
-								? formAttribute?.branchId.id
-								: undefined,
+						userId: formAttribute.branchId.id,
 						id: formAttribute?.productId,
 						qty: +formAttribute?.quantity,
 						description: formAttribute.description,

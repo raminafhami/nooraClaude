@@ -11,6 +11,7 @@ import {
   ProductHistorySchema,
 } from './schemas/product-history.schema';
 import { QueueModule } from '../queue/queue.module';
+import { SamplingInventoryService } from './sampling-inventory.service';
 
 @Module({
   imports: [
@@ -26,6 +27,8 @@ import { QueueModule } from '../queue/queue.module';
     ProductHistoryService,
     ProductRepositoryImpl,
     ProductHistoryRepositoryImpl,
+    SamplingInventoryService,
   ],
+  exports: [SamplingInventoryService],
 })
 export class ProductModule {}

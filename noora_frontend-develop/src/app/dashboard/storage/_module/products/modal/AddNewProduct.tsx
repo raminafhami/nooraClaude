@@ -5,6 +5,7 @@ import GetAllProductById from "@/api/products/getAllProductById";
 import GetAllProductsCategory from "@/api/products/getAllProductsCategory";
 import PostNewProducts from "@/api/products/postNewProducts";
 import PutNewProducts from "@/api/products/putNewProducts";
+import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
 import { useTableStore } from "@/cache/store/tableStore";
 import { Button } from "@/components/ui/button";
 import { Loading } from "@/ui/Loader";
@@ -22,6 +23,7 @@ type CounterChoice = "with" | "without" | undefined;
 interface FormAttribuiteProps {
 	name?: string;
 	categoryId?: string;
+	operationalKey?: string;
 	endIndex?: number;
 	startIndex?: number;
 	alertThreshold?: number;
@@ -35,6 +37,10 @@ const fieldClass =
 const selectClass =
 	"group relative mx-[1rem] mb-[1rem] w-[300px] text-ellipsis rounded rounded-2xl border-2 border-white bg-white px-2 py-2 pl-[2.8rem] pr-[2rem] text-[.9rem] placeholder-gray-400 focus:border-blue-500 focus:text-black focus:outline-0";
 
+function isOperational(category?: { key?: string; name?: string }) {
+	return category?.key === "operational-inspection" || category?.name === "بازرسی عملیاتی";
+}
+
 export default function AddNewProduct({
 	isShow,
 	setShow,
@@ -42,11 +48,15 @@ export default function AddNewProduct({
 	isEdit,
 }: AddNewProductProps) {
 	const { setTableData } = useTableStore();
+	const { identity } = useLoggedInUser();
+	const canManageOperational = identity.groups.some((role) => role === "super-admin" || role === "ceo");
 
 	const [loading, setLoading] = useState<boolean>(false);
 	const [category, setCategories] = useState<any>();
 	const [product, setProduct] = useState<any>();
 	const [formAttribuite, setFormAttribuite] = useState<FormAttribuiteProps>();
+	const selectedCategory = category?.find((item: { id: string }) => item.id === formAttribuite?.categoryId);
+	const operational = isOperational(selectedCategory ?? product?.category);
 
 	const useCounter = formAttribuite?.counterChoice === "with";
 	const withoutCounter = formAttribuite?.counterChoice === "without";
@@ -60,11 +70,19 @@ export default function AddNewProduct({
 			if (!formAttribuite?.categoryId || formAttribuite.categoryId === "undefined") {
 				return handleInvalidForm("دسته بندی را وارد کنید!");
 			}
+			const operationalKey = operational ? formAttribuite.operationalKey?.trim() : undefined;
+			if ((operational || isOperational(product?.category)) && !canManageOperational) {
+				return handleInvalidForm("مدیریت اقلام عملیاتی فقط برای مدیر ارشد سیستم و مدیرعامل مجاز است.");
+			}
+			if (operational && !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(operationalKey ?? "")) {
+				return handleInvalidForm("کلید انگلیسی یکتا را وارد کنید، مانند sampling-form.");
+			}
 
 			if (isEdit) {
 				const res = await PutNewProducts({
 					name: formAttribuite?.name,
 					categoryId: formAttribuite?.categoryId,
+					operationalKey,
 					id: isEdit,
 					alertThreshold: formAttribuite?.alertThreshold,
 				});
@@ -114,6 +132,7 @@ export default function AddNewProduct({
 						? {
 								name: formAttribuite.name,
 								categoryId: formAttribuite.categoryId,
+								operationalKey,
 								alertThreshold: formAttribuite.alertThreshold,
 								useCounter: true,
 								startIndex: formAttribuite.startIndex,
@@ -122,6 +141,7 @@ export default function AddNewProduct({
 						: {
 								name: formAttribuite.name,
 								categoryId: formAttribuite.categoryId,
+								operationalKey,
 								alertThreshold: formAttribuite.alertThreshold,
 								useCounter: false,
 								quantity: formAttribuite.quantity,
@@ -198,6 +218,7 @@ export default function AddNewProduct({
 				...prev,
 				name: product.name,
 				categoryId: product.category?.id,
+				operationalKey: product.operationalKey,
 				startIndex: product.startIndex,
 				endIndex: product.endIndex,
 				alertThreshold: product.alertThreshold || undefined,
@@ -251,6 +272,7 @@ export default function AddNewProduct({
 													<option
 														key={cat.id}
 														value={cat.id}
+														disabled={isOperational(cat) && !canManageOperational}
 														selected={
 															formAttribuite?.categoryId &&
 															formAttribuite?.categoryId === cat.id
@@ -277,6 +299,22 @@ export default function AddNewProduct({
 											className={fieldClass}
 											placeholder={"نام"}
 										/>
+										{operational && (
+											<label className="mx-4">
+												کلید ثابت انگلیسی
+												<input
+													className={fieldClass}
+													dir="ltr"
+													placeholder="sampling-form"
+													readOnly={Boolean(product?.operationalKey) || !canManageOperational}
+													value={formAttribuite?.operationalKey ?? ""}
+													onChange={(event) => setFormAttribuite((prev) => ({
+														...prev,
+														operationalKey: event.target.value,
+													}))}
+												/>
+											</label>
+										)}
 
 										{!isEdit && (
 											<>

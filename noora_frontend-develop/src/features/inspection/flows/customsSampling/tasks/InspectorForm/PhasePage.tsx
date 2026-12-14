@@ -6,8 +6,7 @@ import ReactSelect from "react-select";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import GetProductHistoryByCategory from "@/api/products/getProductHistoryByCategory";
-import PutProductsHistory from "@/api/products/putProductHistory";
+import getSamplingInventory from "@/api/products/getSamplingInventory";
 import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
 import { getBuyerById } from "@/buyers/services/getBuyerById";
 import { Button } from "@/components/ui/button";
@@ -91,7 +90,6 @@ interface OptionType {
 //   { value: "فروشگاه (بازار)", label: "فروشگاه (بازار)" },
 // ];
 
-const packingType: Array<{ value: string; label: string }> = [];
 
 const inspectorStatus = [
 	{ value: "finish", label: "تایید" },
@@ -167,6 +165,9 @@ export function PhasePage() {
 	const [codesData, setCodesData] = useState<
 		Array<{ productId: string; ProductName: string; unUsedCodes: number[] }>
 	>([]);
+	const packingType = codesData
+		.filter((item) => item.unUsedCodes.length)
+		.map((item) => ({ value: `${item.productId}:${item.unUsedCodes.join(",")}`, label: item.ProductName }));
 
 	const [selectedPacking, setSelectedPaking] = useState<
 		Array<Array<{ value?: string; label?: string }>>
@@ -238,7 +239,6 @@ export function PhasePage() {
 		setValue("Place", data?.Place);
 		setValue("SellerName", data?.SellerName);
 
-		getSamplingData();
 	}, []);
 
 	useEffect(() => {
@@ -292,66 +292,25 @@ export function PhasePage() {
 		}
 	}
 
-	async function getSamplingData() {
+	useEffect(() => {
+		let cancelled = false;
+		setCodesData([]);
 		setLoading(true);
-		try {
-			let res = await GetProductHistoryByCategory({
-				branchId: identity?.branchId as string,
-				categoryName: "بازرسی عملیاتی",
+		getSamplingInventory(data?.SamplerId)
+			.then((items) => {
+				if (cancelled) return;
+				setCodesData(items.map(({ productId, productName, unUsedCodes }) => ({
+					productId, ProductName: productName, unUsedCodes,
+				})));
+			})
+			.catch(() => {
+				if (!cancelled) toast.error("دریافت اقلام تخصیص‌یافته به نمونه‌بردار انجام نشد.");
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
 			});
-			if (res) {
-				res?.forEach((data) => {
-					// Check if an entry with the same productId already exists in packingType
-					const isDuplicate = packingType.some(
-						(entry) => entry.value.split(":")[0] === data?.productId,
-					);
-
-					// If it's not a duplicate, push the new entry to packingType
-					if (!isDuplicate) {
-						packingType.push({
-							value: `${data?.productId}:${data?.unUsedCodes?.toString()}`,
-							label: `${data?.productName}`,
-						});
-					}
-				});
-
-				let arr: Array<{
-					productId: string;
-					ProductName: string;
-					unUsedCodes: number[];
-				}> = [];
-
-				res?.forEach((data) => {
-					// Check if an entry with the same productId already exists in arr
-					const existingEntryIndex = arr.findIndex(
-						(entry) => entry.productId === data?.productId,
-					);
-
-					// If the entry does not exist, push it to arr
-					if (existingEntryIndex === -1) {
-						arr.push({
-							productId: data?.productId,
-							ProductName: data?.productName,
-							unUsedCodes: data?.unUsedCodes,
-						});
-					} else {
-						// If the entry exists, update its unUsedCodes array
-						arr[existingEntryIndex].unUsedCodes = [
-							...arr[existingEntryIndex].unUsedCodes,
-							...data?.unUsedCodes,
-						];
-					}
-				});
-
-				setCodesData(arr);
-
-				setLoading(false);
-			}
-		} catch (e) {
-			setLoading(false);
-			toast.error("دریافت مهار با خطا روبه رو شد!");
-		}
-	}
+		return () => { cancelled = true; };
+	}, [data?.SamplerId]);
 
 	useEffect(() => {
 		dispatch({
@@ -461,41 +420,7 @@ export function PhasePage() {
 							inspectionFee = serviceType.price * samplesCount;
 						}
 
-						let packingTypes = data?.ProductsData?.map(
-							(item: any) => item?.PackingType,
-						);
-
-						let hasPackingType =
-							Array.isArray(packingTypes) &&
-							packingTypes.some((val) => Array.isArray(val) && val.length > 0);
-
-						let parsedData = [];
-
-						if (hasPackingType) {
-							parsedData =
-								data?.ProductsData?.flatMap((item: any) =>
-									item?.PackingType?.flatMap((entry: any) => ({
-										usedCodes: entry?.codes?.map(Number) || [],
-										productId: entry?.productId || "string",
-									})),
-								) || [];
-						}
-
-						let finalData = parsedData?.filter(
-							(item) => item !== null && item !== undefined,
-						);
-
-						try {
-							let res = await PutProductsHistory({
-								historyItems: finalData,
-							});
-							if (res) {
-								toast.success("کد ها با موفقیت ثبت شد!");
-							}
-						} catch (e) {
-							console.error(e);
-							throw new Error("خطا در ثبت کد ");
-						}
+						// Warehouse serials are consumed by the server when the task is completed.
 
 						// create income
 						const category = await getFinancialCategories({
@@ -1204,7 +1129,7 @@ export function PhasePage() {
 																				!selectedSample
 																					?.flatMap((i: any) => i)
 																					?.some((item: any) =>
-																						item?.codes?.includes(
+																						item?.productId === ids && item?.codes?.includes(
 																							option?.value,
 																						),
 																					),

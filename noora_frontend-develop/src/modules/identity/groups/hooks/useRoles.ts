@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { PagedResult } from "@/models";
 
@@ -13,49 +13,54 @@ import {
 import { UserGroupType } from "../models/GroupType";
 import { getGroups } from "../services/getGroups";
 
-interface UseGroupsReturn<T> {
+interface UseRolesReturn<T> {
   isLoading: boolean;
   error: string | undefined;
   groups: T | undefined;
+  reload: () => void;
 }
 
 export function useRoles(
-  options?: GroupBaseQuery
-): UseGroupsReturn<UserGroup[]>;
+  options: GroupPagedQuery
+): UseRolesReturn<PagedResult<UserGroup>>;
 
 export function useRoles(
-  options?: GroupPagedQuery
-): UseGroupsReturn<PagedResult<UserGroup>>;
+  options?: GroupBaseQuery & { page?: never }
+): UseRolesReturn<UserGroup[]>;
 
 export function useRoles(
   options?: GroupQuery
-): UseGroupsReturn<UserGroup[] | PagedResult<UserGroup>> & {
-  reload: () => void;
-} {
+): UseRolesReturn<UserGroup[] | PagedResult<UserGroup>> {
   const [isLoading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>();
   const [groups, setGroups] = useState<UserGroup[] | PagedResult<UserGroup>>();
   const [tick, setTick] = useState(0);
+  const reload = useCallback(() => setTick((n) => n + 1), []);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
         setLoading(true);
         setError(undefined);
-        setGroups(
-          await getGroups(UserGroupType.Role, {
-            sort: { parentId: "asc", title: "asc" },
-            ...(options ?? {}),
-          })
-        );
-      } catch (err) {
-        setError("Something weng wrong...");
-        setGroups(undefined);
+        const result = await getGroups(UserGroupType.Role, {
+          sort: { parentId: "asc", title: "asc" },
+          ...options,
+        });
+        if (!cancelled) setGroups(result);
+      } catch {
+        if (!cancelled) {
+          setError("دریافت نقش‌ها انجام نشد.");
+          setGroups(undefined);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [options, tick]);
 
-  return { isLoading, error, groups, reload: () => setTick((n) => n + 1) };
+  return { isLoading, error, groups, reload };
 }

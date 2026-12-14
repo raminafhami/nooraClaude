@@ -39,6 +39,7 @@ import { userTaskKeys } from 'src/common/utils/utils';
 import { Server, Socket } from 'socket.io';
 import { WsException } from '@nestjs/websockets';
 import { AuthenticationService } from '../iam/authentication/authentication.service';
+import { SamplingInventoryService } from '../product/sampling-inventory.service';
 
 @Injectable()
 export class TasksService {
@@ -54,6 +55,7 @@ export class TasksService {
     private processInstanceService: ProcessInstanceService,
     private appConfigService: AppConfigService,
     private authService: AuthenticationService,
+    private samplingInventory: SamplingInventoryService,
   ) {}
 
   private static readonly SUPER_ADMIN_GROUP = 'super-admin';
@@ -262,11 +264,33 @@ export class TasksService {
             }
           }
           // mark current task as complete
+          const inventory = this.samplingInventory.prepare(
+            userTask.processDefinitionKey,
+            taskDetails.key,
+            processInstance.parameters ?? {},
+            taskData.parameters ?? {},
+          );
           await this.execute.makeTaskComplete(
             processInstance,
             taskDetails,
             taskData,
             user.id,
+            inventory?.claims.length
+              ? (values) => this.samplingInventory.complete(
+                  user,
+                  { ...inventory, taskId: String(taskDetails._id) },
+                  (session) => this.processInstanceRepositoryImpl.findOneAndUpdate(
+                    {
+                      _id: processInstance._id,
+                      status: processInstance.status,
+                      stages: { $elemMatch: { _id: taskDetails._id, status: taskDetails.status } },
+                    },
+                    values,
+                    false,
+                    session,
+                  ),
+                )
+              : undefined,
           );
           break;
         case InputStatuses.HOLD:

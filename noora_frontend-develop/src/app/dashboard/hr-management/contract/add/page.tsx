@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { FaAngleRight } from "react-icons/fa6";
 
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { DynamicLink } from "@/components/ui/dynamic-link";
 import { Layout } from "@/ui/Layout";
 
@@ -16,12 +16,13 @@ async function ContractCreatePage() {
 		<Layout.Root>
 			<Layout.Head title="ثبت قرارداد جدید" back={false}>
 				<div className="ms-6 flex grow">
-					<Button asChild variant="outline">
-						<DynamicLink href="/dashboard/hr-management?tab=contracts">
-							<FaAngleRight />
-							<span>بازگشت</span>
-						</DynamicLink>
-					</Button>
+					<DynamicLink
+						className={buttonVariants({ variant: "outline" })}
+						href="/dashboard/hr-management?tab=contracts"
+					>
+						<FaAngleRight />
+						<span>بازگشت</span>
+					</DynamicLink>
 				</div>
 			</Layout.Head>
 			<Layout.Content>

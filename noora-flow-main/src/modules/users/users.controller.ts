@@ -157,6 +157,12 @@ export class UsersController {
     @Param('id') id: string,
     @Body() updateUserDto: UpdateUserDto,
   ) {
+    const previous = await this.usersService.findById(id);
+    if (!previous) throw new NotFoundException('user not exist.');
+    const effectiveType = updateUserDto.type ?? previous.type;
+    if (updateUserDto.branchId !== undefined || !previous.branchId) {
+      updateUserDto = await this.usersService.withInternalBranch(updateUserDto, effectiveType);
+    }
     if (updateUserDto?.password) {
       updateUserDto.password = await this.usersService.hashPassword(
         updateUserDto.password,

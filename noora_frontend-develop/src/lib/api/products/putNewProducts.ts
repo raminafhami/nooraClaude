@@ -3,6 +3,7 @@ import apiClient from "../client";
 interface PutNewProductsProps {
 	name: string;
 	categoryId: string;
+	operationalKey?: string;
 	counter?: number;
 	id: string;
 	alertThreshold?: number;
@@ -11,6 +12,7 @@ interface PutNewProductsProps {
 export default async function PutNewProducts({
 	name,
 	categoryId,
+	operationalKey,
 	counter,
 	id,
 	alertThreshold,
@@ -23,6 +25,7 @@ export default async function PutNewProducts({
 		body: {
 			name,
 			categoryId,
+			operationalKey,
 			counter,
 			alertThreshold: alertThreshold || null,
 		},

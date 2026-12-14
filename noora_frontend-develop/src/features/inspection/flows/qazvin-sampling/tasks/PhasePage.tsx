@@ -6,9 +6,7 @@ import { TariffCodeField } from "@/inspection/dispatcher-category/components/Tar
 import { toast } from "sonner";
 
 import apiClient from "@/api/client";
-import GetAllProducts from "@/api/products/getAllProducts";
-import GetProductHistoryByProductAssignee from "@/api/products/getProductHistoryByProductAssignee";
-import PutProductsHistory from "@/api/products/putProductHistory";
+import getSamplingInventory from "@/api/products/getSamplingInventory";
 import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
 import { Buyer } from "@/buyers/models/Buyer";
 import { getBuyerById } from "@/buyers/services/getBuyerById";
@@ -45,13 +43,10 @@ import {
 	sealTypes,
 	shipmentTypes,
 } from "../data/Ids";
-import {
-	FORM_PRODUCT_NAME,
-	SEAL_PRODUCT_BY_TYPE,
-	qazvinWarehouseProductsFilter,
-	warehouseProductNameMatches,
-} from "../data/warehouseProducts";
+import { FORM_PRODUCT_NAME } from "../data/warehouseProducts";
 import { schema } from "./PhaseSchema";
+
+const sealProductKeys = { label: "label-seal", strap: "strap-seal" } as const;
 
 const setOptions = {
 	shouldDirty: true,
@@ -254,9 +249,6 @@ function PhasePage() {
 	);
 	const [formCodeNote, setFormCodeNote] = useState("");
 	const [prices, setPrices] = useState<EffectiveSamplingPrice[]>([]);
-	const [warehouseProductIds, setWarehouseProductIds] = useState<
-		Record<string, string>
-	>({});
 	const [sealsByType, setSealsByType] = useState<Record<string, SealChoice[]>>(
 		{},
 	);
@@ -301,13 +293,9 @@ function PhasePage() {
 		]);
 	}, [getValues, replaceGoods]);
 
-	const rowSealTypes = Array.from(
-		new Set(
-			(goodsWatch || [])
-				.map((row) => String(row?.sealType || "").trim())
-				.filter(Boolean),
-		),
-	);
+	const selectedSeals = new Set((goodsWatch ?? []).flatMap((row) =>
+		(row.seals ?? []).map((entry: { sealProductId: string; seal: string }) => `${entry.sealProductId}:${entry.seal}`),
+	));
 
 	useEffect(() => {
 		let cancelled = false;
@@ -377,141 +365,37 @@ function PhasePage() {
 
 	useEffect(() => {
 		let cancelled = false;
-
-		(async () => {
-			try {
-				const canonicalNames = [
-					FORM_PRODUCT_NAME,
-					...Object.values(SEAL_PRODUCT_BY_TYPE),
-				];
-				const listed = await GetAllProducts({
-					page: 0,
-					size: 50,
-					filters: qazvinWarehouseProductsFilter(),
-				});
-
-				if (cancelled) return;
-
-				const rows = listed?.result?.data ?? [];
-				const next: Record<string, string> = {};
-				for (const name of canonicalNames) {
-					const match = rows.find((row: { id?: string; name?: string }) =>
-						warehouseProductNameMatches(row.name, name),
-					);
-					if (match?.id) {
-						next[name] = match.id;
-					}
-				}
-				setWarehouseProductIds(next);
-			} catch (err) {
-				if (!cancelled) {
-					setWarehouseProductIds({});
-				}
-			}
-		})();
-
-		return () => {
-			cancelled = true;
-		};
-	}, []);
-
-	useEffect(() => {
-		let cancelled = false;
-
-		(async () => {
-			if (!samplerId) {
-				setFormCodes([]);
-				setFormCodeNote("ابتدا نمونه‌بردار را انتخاب کنید.");
-				setSealsByType({});
-				setSealNote("ابتدا نمونه‌بردار را انتخاب کنید.");
-				return;
-			}
-
-			const formProductId = warehouseProductIds[FORM_PRODUCT_NAME];
-			if (!formProductId) {
-				setFormCodes([]);
-				setFormCodeNote(`کالای «${FORM_PRODUCT_NAME}» در انبار تعریف نشده است.`);
-			} else {
-				try {
-					const formHistory = await GetProductHistoryByProductAssignee({
-						productId: formProductId,
-						assigneeId: samplerId,
-					});
-					const nextFormCodes = (formHistory?.unUsedCodes || [])
-						.map((code) => String(code))
-						.map((code) => ({ value: code, label: code }));
-					if (!cancelled) {
-						setFormCodes(nextFormCodes);
-						setFormCodeNote(
-							nextFormCodes.length
-								? ""
-								: `برای نمونه‌بردار انتخاب‌شده از «${FORM_PRODUCT_NAME}» کد تخصیص نیافته است.`,
-						);
-					}
-				} catch (err) {
-					if (!cancelled) {
-						setFormCodes([]);
-						setFormCodeNote("فهرست کد فرم از انبار دریافت نشد.");
-					}
-				}
-			}
-
-			// Prefetch both seal products for this sampler (userId), not only
-			// types already chosen on rows — so Biglari-style personnel issues appear.
-			const sealTypesToLoad = Array.from(
-				new Set([...Object.keys(SEAL_PRODUCT_BY_TYPE), ...rowSealTypes]),
+		setFormCodes([]);
+		setSealsByType({});
+		setFormCodeNote(samplerId ? "" : "ابتدا نمونه‌بردار را انتخاب کنید.");
+		setSealNote(samplerId ? "" : "ابتدا نمونه‌بردار را انتخاب کنید.");
+		if (!samplerId) return;
+		getSamplingInventory(samplerId).then((items) => {
+			if (cancelled) return;
+			const forms = items.find((item) => item.key === "sampling-form")?.unUsedCodes ?? [];
+			setFormCodes(forms.map((serial) => ({ value: String(serial), label: String(serial) })));
+			setFormCodeNote(forms.length ? "" : "کد فرم استفاده‌نشده‌ای برای این نمونه‌بردار موجود نیست.");
+			const seals = Object.fromEntries(
+				Object.entries(sealProductKeys).map(([type, key]) => {
+					const product = items.find((item) => item.key === key);
+					return [type, product?.unUsedCodes.map((serial) => ({
+						value: `${product.productId}:${serial}`,
+						label: `${product.productName} — ${serial}`,
+						productId: product.productId,
+						code: String(serial),
+					})) ?? []];
+				}),
 			);
-
-			try {
-				const nextByType: Record<string, SealChoice[]> = {};
-				let missingSealProduct = false;
-				for (const typeValue of sealTypesToLoad) {
-					const productName = SEAL_PRODUCT_BY_TYPE[typeValue];
-					const productId = productName
-						? warehouseProductIds[productName]
-						: undefined;
-					if (!productId) {
-						if (productName) missingSealProduct = true;
-						nextByType[typeValue] = [];
-						continue;
-					}
-
-					const row = await GetProductHistoryByProductAssignee({
-						productId,
-						assigneeId: samplerId,
-					});
-					nextByType[typeValue] = (row?.unUsedCodes || []).map((code) => ({
-						value: `${productId}:${code}`,
-						label: `${productName} — ${code}`,
-						productId,
-						code: String(code),
-					}));
-				}
-				if (cancelled) return;
-				setSealsByType(nextByType);
-				const anySeals = Object.values(nextByType).some((list) => list.length);
-				if (missingSealProduct && !anySeals) {
-					setSealNote("کالای پلمپ در انبار تعریف نشده است.");
-				} else {
-					setSealNote(
-						anySeals
-							? ""
-							: "برای این نمونه‌بردار کد استفاده‌نشده‌ای از پلمپ‌های انبار اختصاص نیافته است.",
-					);
-				}
-			} catch (err) {
-				console.error(err);
-				if (!cancelled) {
-					setSealsByType({});
-					setSealNote("فهرست پلمپ انبار دریافت نشد.");
-				}
-			}
-		})();
-
-		return () => {
-			cancelled = true;
-		};
-	}, [samplerId, rowSealTypes.join("|"), warehouseProductIds]);
+			setSealsByType(seals);
+			setSealNote(Object.values(seals).some((items) => items.length) ? "" : "پلمپ استفاده‌نشده‌ای برای این نمونه‌بردار موجود نیست.");
+		}).catch((error) => {
+			if (cancelled) return;
+			const message = error instanceof Error ? error.message : "فهرست کدهای انبار دریافت نشد.";
+			setFormCodeNote(message);
+			setSealNote(message);
+		});
+		return () => { cancelled = true; };
+	}, [samplerId]);
 
 	useEffect(() => {
 		if (hooks.get().length === 0) {
@@ -623,27 +507,7 @@ function PhasePage() {
 						});
 					}
 
-					const usedSeals = new Map<string, number[]>();
-					for (const row of rows) {
-						const entries = Array.isArray(row.seals)
-							? row.seals
-							: [emptySealEntry(row)];
-						for (const entry of entries) {
-							const sealCode = Number(entry.seal);
-							if (entry.sealProductId && Number.isFinite(sealCode)) {
-								const codes = usedSeals.get(entry.sealProductId) || [];
-								if (!codes.includes(sealCode)) codes.push(sealCode);
-								usedSeals.set(entry.sealProductId, codes);
-							}
-						}
-					}
-					if (usedSeals.size) {
-						await PutProductsHistory({
-							historyItems: [...usedSeals.entries()].map(
-								([productId, usedCodes]) => ({ productId, usedCodes }),
-							),
-						});
-					}
+					// The server consumes the selected form and seals in the task completion transaction.
 
 					if (data[QazvinIds.samplerId]) {
 						await addWatcherToInstance(task.instanceId, data[QazvinIds.samplerId]);
@@ -667,6 +531,16 @@ function PhasePage() {
 	}
 
 	async function applySampler(id: string) {
+		if (id !== getValues(QazvinIds.samplerId)) {
+			setFormCodes([]);
+			setSealsByType({});
+			setValue(QazvinIds.formCode, "", setOptions);
+			for (const [index] of (getValues(QazvinIds.goodsRows) ?? []).entries()) {
+				setValue(`${QazvinIds.goodsRows}.${index}.seals`, [emptySealEntry()], setOptions);
+				setValue(`${QazvinIds.goodsRows}.${index}.sealProductId`, "", setOptions);
+				setValue(`${QazvinIds.goodsRows}.${index}.seal`, "", setOptions);
+			}
+		}
 		const sampler = samplers.find((item) => item.id === id);
 		setValue(QazvinIds.samplerId, id, setOptions);
 		setValue(QazvinIds.samplerName, sampler?.fullname || "", setOptions);
@@ -916,6 +790,12 @@ function PhasePage() {
 									items={sealTypes}
 									label="نوع پلمپ"
 									name={`${QazvinIds.goodsRows}.${index}.sealType`}
+									onPick={(type) => {
+										if (type === rowSealType) return;
+										setValue(`${QazvinIds.goodsRows}.${index}.seals`, [emptySealEntry()], setOptions);
+										setValue(`${QazvinIds.goodsRows}.${index}.sealProductId`, "", setOptions);
+										setValue(`${QazvinIds.goodsRows}.${index}.seal`, "", setOptions);
+									}}
 								/>
 								<Controller
 									control={control}
@@ -925,7 +805,7 @@ function PhasePage() {
 											current.sealProductId && current.seal
 												? `${current.sealProductId}:${current.seal}`
 												: "";
-										const sealItems = seals.map((item) => ({
+										const sealItems = seals.filter((item) => !selectedSeals.has(item.value)).map((item) => ({
 											value: item.value,
 											label: item.label,
 										}));

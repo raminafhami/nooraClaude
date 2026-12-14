@@ -25,8 +25,10 @@ import {
 import { ActiveUser } from '../iam/authentication/decorators/active-user.decorator';
 import { ActiveUserData } from '../iam/authentication/interfaces/active-user-data.interface';
 import { PermissionAction, Subjects } from '../iam/authentication/enums';
-import { CheckPermissions } from '../iam/authentication/decorators/permissions.decorator';
+import { CheckPermissions, RequireAuthentication } from '../iam/authentication/decorators/permissions.decorator';
 import { QueueService } from '../queue/queue.service';
+import { OPERATIONAL_PRODUCT_ROLES } from './operational-inventory.constants';
+import { SamplingInventoryService } from './sampling-inventory.service';
 
 @ApiTags('products')
 @ApiBearerAuth('token')
@@ -36,6 +38,7 @@ export class ProductController {
     private readonly productService: ProductService,
     private readonly productHistoryService: ProductHistoryService,
     private readonly queueService: QueueService,
+    private readonly samplingInventory: SamplingInventoryService,
   ) {}
 
   private stockUsesCounter(stock: {
@@ -71,9 +74,19 @@ export class ProductController {
   @CheckPermissions({
     action: PermissionAction.CREATE,
     subject: Subjects.PRODUCT,
+    orGroups: OPERATIONAL_PRODUCT_ROLES,
   })
   @Post()
-  async create(@Body() createProductDto: CreateProductDto) {
+  async create(@Body() createProductDto: CreateProductDto, @ActiveUser() user: ActiveUserData) {
+    const operational = await this.productService.isOperationalCategory(createProductDto.categoryId);
+    if (operational) this.productService.assertCanManageOperational(user);
+    if (operational !== Boolean(createProductDto.operationalKey)) {
+      throw new BadRequestException('کلید انگلیسی یکتا برای کالای بازرسی عملیاتی الزامی است.');
+    }
+    const operationalKey = createProductDto.operationalKey;
+    if (operationalKey && await this.productService.findOne({ operationalKey })) {
+      throw new BadRequestException('این کلید انگلیسی قبلاً استفاده شده است.');
+    }
     const useCounter = createProductDto.useCounter !== false;
 
     if (!useCounter) {
@@ -84,6 +97,7 @@ export class ProductController {
       return this.productService.create({
         name: createProductDto.name,
         categoryId: createProductDto.categoryId,
+        operationalKey,
         alertThreshold: createProductDto.alertThreshold,
         stock: [
           this.buildQuantityStockLot(qty, createProductDto.unit),
@@ -113,6 +127,7 @@ export class ProductController {
     return this.productService.create({
       name: createProductDto.name,
       categoryId: createProductDto.categoryId,
+      operationalKey,
       alertThreshold: createProductDto.alertThreshold,
       stock: [this.buildCounterStockLot(startIndex, endIndex)],
     });
@@ -125,6 +140,9 @@ export class ProductController {
   @Get()
   async findAll(@Query() queryDto: GetQueryDto) {
     queryDto.populate = 'category';
+    queryDto.filters = JSON.stringify({
+      $and: [queryDto.filters ? JSON.parse(queryDto.filters) : {}, { archivedAt: null }],
+    });
     const { data, count } = await this.productService.findAll(queryDto);
 
     return {
@@ -170,6 +188,15 @@ export class ProductController {
     };
   }
 
+  @RequireAuthentication()
+  @Get('sampling-available/:samplerId')
+  async listSamplingInventory(
+    @Param('samplerId') samplerId: string,
+    @ActiveUser() user: ActiveUserData,
+  ) {
+    return this.samplingInventory.listAvailable(user, samplerId);
+  }
+
   @CheckPermissions({
     action: PermissionAction.READ,
     subject: Subjects.PRODUCT,
@@ -186,15 +213,41 @@ export class ProductController {
   @CheckPermissions({
     action: PermissionAction.UPDATE,
     subject: Subjects.PRODUCT,
+    orGroups: OPERATIONAL_PRODUCT_ROLES,
   })
   @Put(':id')
   async update(
     @Param('id') id: string,
     @Body() updateProductDto: UpdateProductDto,
+    @ActiveUser() user: ActiveUserData,
   ) {
-    const newProduct = await this.productService.findByIdAndUpdate(
-      id,
-      updateProductDto,
+    const product = await this.productService.findById(id);
+    if (!product || product.archivedAt) throw new NotFoundException('product not exist');
+    const previousCategoryId = String(product.categoryId);
+    const wasOperational = Boolean(product.operationalKey) ||
+      await this.productService.isOperationalCategory(previousCategoryId);
+    const nextCategoryId = updateProductDto.categoryId ?? previousCategoryId;
+    const operational = nextCategoryId === previousCategoryId
+      ? wasOperational
+      : await this.productService.isOperationalCategory(nextCategoryId);
+    if (wasOperational || operational) this.productService.assertCanManageOperational(user);
+    if (product.operationalKey && updateProductDto.operationalKey !== undefined &&
+        updateProductDto.operationalKey !== product.operationalKey) {
+      throw new BadRequestException('کلید عملیاتی ثبت‌شده قابل تغییر نیست.');
+    }
+    if (product.operationalKey && !operational) {
+      throw new BadRequestException('کالای دارای کلید عملیاتی را بایگانی کنید.');
+    }
+    const key = product.operationalKey ?? updateProductDto.operationalKey;
+    if ((key && !operational) || (operational && !key && !wasOperational)) {
+      throw new BadRequestException('کلید انگلیسی یکتا برای کالای بازرسی عملیاتی الزامی است.');
+    }
+    if (key && key !== product.operationalKey && await this.productService.findOne({ operationalKey: key })) {
+      throw new BadRequestException('این کلید انگلیسی قبلاً استفاده شده است.');
+    }
+    const newProduct = await this.productService.findOneAndUpdate(
+      { _id: id, categoryId: previousCategoryId, operationalKey: product.operationalKey ?? null, archivedAt: null },
+      { ...updateProductDto, operationalKey: key },
     );
     if (!newProduct) {
       throw new NotFoundException('product not exist');
@@ -212,7 +265,7 @@ export class ProductController {
     @Body() addStockItemDto: AddStockItemDto,
   ) {
     const product = await this.productService.findById(id);
-    if (!product) {
+    if (!product || product.archivedAt) {
       throw new NotFoundException('product not exist');
     }
 
@@ -271,9 +324,19 @@ export class ProductController {
   @CheckPermissions({
     action: PermissionAction.DELETE,
     subject: Subjects.PRODUCT,
+    orGroups: OPERATIONAL_PRODUCT_ROLES,
   })
   @Delete(':id')
-  async remove(@Param('id') id: string) {
+  async remove(@Param('id') id: string, @ActiveUser() user: ActiveUserData) {
+    const product = await this.productService.findById(id);
+    if (!product) throw new NotFoundException('product not exist');
+    const operational = Boolean(product.operationalKey) ||
+      await this.productService.isOperationalCategory(String(product.categoryId));
+    if (operational) {
+      this.productService.assertCanManageOperational(user);
+      await this.productService.findByIdAndUpdate(id, { archivedAt: new Date() });
+      return;
+    }
     const history = await this.productHistoryService.findOne(
       { productId: id },
       { _id: 1 },
@@ -338,105 +401,20 @@ export class ProductController {
   @Post(':id/transfer')
   async transferToBranch(
     @Param('id') id: string,
-    @Body() createProductTransferDto: CreateProductTransferDto,
+    @Body() dto: CreateProductTransferDto,
     @ActiveUser() user: ActiveUserData,
   ) {
-    if (!createProductTransferDto.branchId && !createProductTransferDto.userId) {
-      throw new BadRequestException('branchId or userId is required');
-    }
-
-    const existing = await this.productService.findById(id);
-    if (!existing) {
-      throw new NotFoundException('product not exist');
-    }
-    const stockItemBefore = existing.stock.find(
-      (item) => item['id'] == createProductTransferDto.stockId,
-    );
-    if (!stockItemBefore) {
-      throw new NotFoundException('product not exist or out of quantity');
-    }
-
-    const useCounter = createProductTransferDto.useCounter !== false;
-    if (this.stockUsesCounter(stockItemBefore) !== useCounter) {
-      throw new BadRequestException(
-        useCounter
-          ? 'selected stock lot does not use counter'
-          : 'selected stock lot requires counter',
-      );
-    }
-
-    const product = await this.productService.findOneAndUpdate(
-      {
-        _id: id,
-        'stock._id': createProductTransferDto.stockId,
-        'stock.quantity': { $gte: createProductTransferDto.qty },
-      },
-      {
-        $inc: useCounter
-          ? {
-              'stock.$.quantity': -createProductTransferDto.qty,
-              'stock.$.counter': createProductTransferDto.qty,
-            }
-          : {
-              'stock.$.quantity': -createProductTransferDto.qty,
-            },
-      },
-    );
-
-    if (!product) {
-      throw new NotFoundException('product not exist or out of quantity');
-    }
-    const stockItem = product.stock.find(
-      (item) => item['id'] == createProductTransferDto.stockId,
-    );
-
-    let from: number;
-    let to: number;
-    let unUsedCodes: number[];
-    if (useCounter) {
-      from = stockItem.counter - createProductTransferDto.qty;
-      to = stockItem.counter - 1;
-      unUsedCodes = Array.from(
-        { length: createProductTransferDto.qty },
-        (_, i) => i + from,
-      );
-    } else {
-      from = 0;
-      to = 0;
-      unUsedCodes = [];
-    }
-
-    const unitLabel =
-      createProductTransferDto.unit?.trim() || stockItem.unit?.trim();
-    const description = [createProductTransferDto.description, unitLabel]
-      .map((part) => part?.trim())
-      .filter(Boolean)
-      .join(' · ');
-
-    const history = await this.productHistoryService.create({
-      productId: id,
-      branchId: createProductTransferDto.branchId ?? null,
-      userId: createProductTransferDto.userId ?? null,
-      from,
-      to,
-      unUsedCodes,
-      createdBy: user.id,
-      quantity: createProductTransferDto.qty,
-      description: description || undefined,
-    });
-
-    let targetStock: number =
-      product.stock?.reduce((total, elem) => total + elem.quantity, 0) || 0;
-
-    if (product.alertThreshold && targetStock <= product.alertThreshold) {
+    const { histories, product } = await this.transferToPersonnel(id, dto, user, dto.stockId);
+    const total = product.stock.reduce((sum, item) => sum + item.quantity, 0);
+    if (product.alertThreshold && total <= product.alertThreshold) {
+      // Notification failure must not turn a committed stock transfer into a retry.
       await this.queueService.warehouseQuantityAlert({
-        quantity: targetStock,
+        quantity: total,
         userId: user.id,
         productName: product.name,
-      });
+      }).catch(() => undefined);
     }
-
-    return history;
+    return histories[0];
   }
 
   @CheckPermissions({
@@ -446,100 +424,73 @@ export class ProductController {
   @Post(':id/transfer/batch')
   async transferToBranchBatch(
     @Param('id') id: string,
-    @Body() createProductTransferDto: CreateProductTransferBatchDto,
+    @Body() dto: CreateProductTransferBatchDto,
     @ActiveUser() user: ActiveUserData,
   ) {
-    if (!createProductTransferDto.branchId && !createProductTransferDto.userId) {
-      throw new BadRequestException('branchId or userId is required');
+    const { histories } = await this.transferToPersonnel(id, dto, user);
+    return { histories };
+  }
+
+  private async transferToPersonnel(
+    id: string,
+    dto: CreateProductTransferBatchDto,
+    user: ActiveUserData,
+    stockId?: string,
+  ) {
+    await this.productService.assertPersonnelDestination(dto.userId, dto.branchId);
+    if (!Number.isSafeInteger(dto.qty) || dto.qty < 1) {
+      throw new BadRequestException('تعداد خروج باید عدد صحیح مثبت باشد.');
     }
-    const product = await this.productService.findById(id);
-    const useCounter = createProductTransferDto.useCounter !== false;
-    let remainingQuantity = createProductTransferDto.qty;
-    const updateStock = [];
-    product?.stock.forEach((s) => {
-      if (
-        remainingQuantity != 0 &&
-        s.quantity != 0 &&
-        this.stockUsesCounter(s) === useCounter
-      ) {
-        if (s.quantity >= remainingQuantity) {
-          updateStock.push({
-            stockId: s['id'],
-            transferQuantity: remainingQuantity,
-          });
-          remainingQuantity = 0;
-        } else {
-          updateStock.push({
-            stockId: s['id'],
-            transferQuantity: s.quantity,
-          });
-          remainingQuantity = remainingQuantity - s.quantity;
-        }
+    const useCounter = dto.useCounter !== false;
+    let result;
+    await this.productService.model.db.transaction(async (session) => {
+      let product = await this.productService.model.findOne({ _id: id, archivedAt: null }).session(session);
+      if (!product) throw new NotFoundException('product not exist');
+      const lots = product.stock.filter((item) =>
+        (!stockId || String(item['_id']) === stockId) &&
+        this.stockUsesCounter(item) === useCounter && item.quantity > 0,
+      );
+      if (lots.reduce((sum, item) => sum + item.quantity, 0) < dto.qty) {
+        throw new NotFoundException('product not exist or out of quantity');
       }
-    });
-    if (!product || remainingQuantity != 0) {
-      throw new NotFoundException('product not exist or out of quantity');
-    }
 
-    const unitLabel = createProductTransferDto.unit?.trim();
-    const baseDescription = createProductTransferDto.description?.trim();
-
-    const histories = await Promise.all(
-      updateStock.map(async (sItem) => {
-        const product = await this.productService.findOneAndUpdate(
+      const histories = [];
+      let remaining = dto.qty;
+      for (const lot of lots) {
+        if (!remaining) break;
+        const quantity = Math.min(remaining, lot.quantity);
+        const from = useCounter ? lot.counter : 0;
+        const to = useCounter ? from + quantity - 1 : 0;
+        const changes: Record<string, number> = { 'stock.$.quantity': -quantity };
+        if (useCounter) changes['stock.$.counter'] = quantity;
+        product = await this.productService.model.findOneAndUpdate(
           {
             _id: id,
-            'stock._id': sItem.stockId,
+            archivedAt: null,
+            stock: { $elemMatch: { _id: lot['_id'], quantity: { $gte: quantity } } },
           },
-          {
-            $inc: useCounter
-              ? {
-                  'stock.$.quantity': -sItem.transferQuantity,
-                  'stock.$.counter': sItem.transferQuantity,
-                }
-              : {
-                  'stock.$.quantity': -sItem.transferQuantity,
-                },
-          },
+          { $inc: changes },
+          { new: true, session },
         );
-        const stockItem = product.stock.find(
-          (item) => item['id'] == sItem.stockId,
-        );
-        let from: number;
-        let to: number;
-        let unUsedCodes: number[];
-        if (useCounter) {
-          from = stockItem.counter - sItem.transferQuantity;
-          to = stockItem.counter - 1;
-          unUsedCodes = Array.from(
-            { length: sItem.transferQuantity },
-            (_, i) => i + from,
-          );
-        } else {
-          from = 0;
-          to = 0;
-          unUsedCodes = [];
-        }
-        const lotUnit = unitLabel || stockItem.unit?.trim();
-        const description = [baseDescription, lotUnit]
-          .filter(Boolean)
-          .join(' · ');
-        const history = await this.productHistoryService.create({
+        if (!product) throw new BadRequestException('موجودی کالا تغییر کرده است. دوباره تلاش کنید.');
+        const description = [dto.description?.trim(), dto.unit?.trim() || lot.unit?.trim()]
+          .filter(Boolean).join(' · ');
+        histories.push(await this.productHistoryService.createTransfer({
           productId: id,
-          branchId: createProductTransferDto.branchId ?? null,
-          userId: createProductTransferDto.userId ?? null,
+          branchId: null,
+          userId: dto.userId,
           from,
           to,
-          unUsedCodes,
-          quantity: sItem.transferQuantity,
+          unUsedCodes: useCounter ? Array.from({ length: quantity }, (_, offset) => from + offset) : [],
+          quantity,
           description: description || undefined,
           createdBy: user.id,
-        });
-        return history;
-      }),
-    );
-
-    return { histories };
+        }, session));
+        remaining -= quantity;
+      }
+      result = { histories, product };
+    });
+    return result;
   }
 
   @CheckPermissions({
@@ -641,6 +592,13 @@ export class ProductController {
   })
   @Put('history/products')
   async changeHistoryData(@Body() { historyItems }: ChangeHistoryDataDto) {
+    for (const item of historyItems) {
+      const product = await this.productService.findById(item.productId);
+      if (!product || product.operationalKey ||
+          await this.productService.isOperationalCategory(String(product.categoryId))) {
+        throw new BadRequestException('مصرف اقلام عملیاتی فقط هنگام ثبت مرحلهٔ نمونه‌برداری ثبت می‌شود.');
+      }
+    }
     await Promise.all(
       historyItems.map((item) => {
         return this.productHistoryService.updateMany(

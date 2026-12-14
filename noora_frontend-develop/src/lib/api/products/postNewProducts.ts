@@ -3,6 +3,7 @@ import apiClient from "../client";
 interface PostNewProductsProps {
 	name: string;
 	categoryId: string;
+	operationalKey?: string;
 	alertThreshold?: number;
 	/** false = quantity-only initial stock. Default true. */
 	useCounter?: boolean;
@@ -15,6 +16,7 @@ interface PostNewProductsProps {
 export default async function PostNewProducts({
 	name,
 	categoryId,
+	operationalKey,
 	alertThreshold,
 	useCounter,
 	endIndex,
@@ -26,6 +28,7 @@ export default async function PostNewProducts({
 	const body: Record<string, unknown> = {
 		name,
 		categoryId,
+		operationalKey,
 		alertThreshold: alertThreshold || 0,
 	};
 

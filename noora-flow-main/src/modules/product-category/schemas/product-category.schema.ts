@@ -19,6 +19,9 @@ import { Document, HydratedDocument, Schema as SchemaTypes } from 'mongoose';
   },
 })
 export class ProductCategory extends Document {
+  @Prop({ type: String })
+  key?: string;
+
   @Prop({
     type: String,
     required: true,
@@ -29,3 +32,7 @@ export type ProductCategoryDocument = ProductCategory & Document;
 
 export const ProductCategorySchema =
   SchemaFactory.createForClass(ProductCategory);
+ProductCategorySchema.index(
+  { key: 1 },
+  { unique: true, partialFilterExpression: { key: { $type: 'string' } } },
+);

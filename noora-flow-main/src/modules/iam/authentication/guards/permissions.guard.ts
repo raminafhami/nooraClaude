@@ -53,7 +53,10 @@ export class PermissionsGuard implements CanActivate {
     const ability = await this.abilityFactory.createForUser(req.user);
 
     const chekAllPermission = await Promise.all(
-      requiredPermissions.map(async ({ action, subject, subjectHook }) => {
+      requiredPermissions.map(async ({ action, subject, subjectHook, orGroups }) => {
+        if (orGroups?.some((group) => req.user.groups?.includes(group))) {
+          return true;
+        }
         if (subjectHook) {
           const hookData = await this._getHookData(subjectHook, req);
           return this._isAllowedWithHook(ability, action, subject, hookData);

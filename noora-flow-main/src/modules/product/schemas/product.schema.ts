@@ -105,6 +105,12 @@ class Stock {
   },
 })
 export class Product extends Document {
+  @Prop({ type: String })
+  operationalKey?: string;
+
+  @Prop({ type: Date })
+  archivedAt?: Date;
+
   @Prop({
     type: String,
     required: true,
@@ -127,13 +133,17 @@ export class Product extends Document {
 export type ProductDocument = Product & Document;
 
 const ProductSchema = SchemaFactory.createForClass(Product);
+ProductSchema.index(
+  { operationalKey: 1 },
+  { unique: true, partialFilterExpression: { operationalKey: { $type: 'string' } } },
+);
 
 ProductSchema.virtual('category', {
   ref: ProductCategory.name,
   localField: 'categoryId',
   foreignField: '_id',
   options: {
-    projection: '_id name',
+    projection: '_id name key',
   },
   justOne: true,
 });

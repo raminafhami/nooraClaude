@@ -11,12 +11,14 @@ interface DeleteProductProps {
 	isShow: boolean;
 	setShow: (isShow?: any) => void;
 	data: any;
+	archive?: boolean;
 }
 
 export default function DeleteProduct({
 	isShow,
 	setShow,
 	data,
+	archive,
 }: DeleteProductProps) {
 	const [loading, setLoading] = useState<boolean>(false);
 	const router = useRouter();
@@ -46,7 +48,7 @@ export default function DeleteProduct({
 			{
 				<MyModal
 					size="xl"
-					title={`حذف ${data.name}`}
+					title={`${archive ? "بایگانی" : "حذف"} ${data.name}`}
 					content={
 						<>
 							<div className="my-6 flex justify-center gap-x-4">
@@ -57,7 +59,7 @@ export default function DeleteProduct({
 										<Button onClick={() => setShow(false)}>لغو</Button>
 
 										<Button variant="destructive" onClick={() => deleteUser()}>
-											حذف
+											{archive ? "بایگانی" : "حذف"}
 										</Button>
 									</>
 								)}

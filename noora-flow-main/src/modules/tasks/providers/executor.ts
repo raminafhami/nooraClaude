@@ -955,7 +955,13 @@ export class Executor implements OnModuleInit {
    * @param assignee {string} - assginee name/id
    * @returns {undefined}
    */
-  async makeTaskComplete(processInstance, task, taskData?, assignee?) {
+  async makeTaskComplete(
+    processInstance,
+    task,
+    taskData?,
+    assignee?,
+    persist?: (values: Record<string, unknown>) => Promise<any>,
+  ) {
     // if (task.status === Constants.STAGE_STATUSES.COMPLETED || task.status === Constants.STAGE_STATUSES.ON_HOLD) {
     //     this.logger.error(`Task already completed: Parent Instance [${processInstance._id}] -> Task [${task._id}]`);
     //     // this.goToNextStage(processInstance, task.nextStage);
@@ -1076,10 +1082,9 @@ export class Executor implements OnModuleInit {
       'stages.$._flags': task._flags,
       'stages.$.connector': task.connector,
     };
-    const response = await this.processInstanceRepositoryImpl.findOneAndUpdate(
-      condition,
-      setValues,
-    );
+    const response = persist
+      ? await persist(setValues)
+      : await this.processInstanceRepositoryImpl.findOneAndUpdate(condition, setValues);
 
     this.logger.debug(
       `Task updated: Parent Instance [${processInstance._id}] -> Task [${task._id}:${task.subType}] -> Status [${status}]`,

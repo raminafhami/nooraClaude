@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Types, isValidObjectId } from 'mongoose';
+import { ClientSession, Types, isValidObjectId } from 'mongoose';
 import { CrudService } from 'src/shared/crud/service/crud.service';
 import {
   buildAssigneeProductCodesFilter,
@@ -14,6 +14,11 @@ export class ProductHistoryService extends CrudService<ProductHistoryDocument> {
     private readonly productHistoryRepositoryImpl: ProductHistoryRepositoryImpl,
   ) {
     super(productHistoryRepositoryImpl);
+  }
+
+  createTransfer(data: Partial<ProductHistoryDocument>, session: ClientSession) {
+    const history = new this.productHistoryRepositoryImpl.model(data);
+    return history.save({ session });
   }
 
   async getListHistory(productIds: string[], branchId: string) {
@@ -64,12 +69,14 @@ export class ProductHistoryService extends CrudService<ProductHistoryDocument> {
       .find(filter)
       .toArray();
 
-    const unUsedCodes = collectUnusedCodes(histories);
+    const unUsedCodes = collectUnusedCodes(
+      histories.map((row) => ({ unUsedCodes: row.unUsedCodes })),
+    );
 
     const product = await this.productHistoryRepositoryImpl.model.db
       .collection('products')
       .findOne(
-        { _id: { $in: filter.productId.$in } },
+        { _id: new Types.ObjectId(productId) },
         { projection: { name: 1 } },
       );
 

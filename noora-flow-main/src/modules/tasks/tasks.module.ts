@@ -25,6 +25,7 @@ import { ProcessInstancesModule } from '../process-instances/process-instances.m
 import { AppConfigModule } from 'src/config/app/config.module';
 import { TasksGateway } from './tasks.gateway';
 import { IamModule } from '../iam/iam.module';
+import { ProductModule } from '../product/product.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { IamModule } from '../iam/iam.module';
     ProcessInstancesModule,
     AppConfigModule,
     IamModule,
+    ProductModule,
   ],
   exports: [TasksService],
   controllers: [TasksController],

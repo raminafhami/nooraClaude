@@ -1,0 +1,201 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const ts = require('typescript');
+const { Types } = require('mongoose');
+
+function load(file) {
+  const source = fs.readFileSync(path.join(__dirname, file + '.ts'), 'utf8');
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      experimentalDecorators: true,
+    },
+  });
+  const exports = {};
+  const imports = (name) =>
+    name.startsWith('./') ? load(name) : require(name);
+  new Function('require', 'exports', outputText)(imports, exports);
+  return exports;
+}
+
+const { SamplingInventoryService } = load('sampling-inventory.service');
+const samplerId = '100000000000000000000001';
+const formId = new Types.ObjectId('200000000000000000000001');
+const sealId = new Types.ObjectId('200000000000000000000002');
+
+test('Qazvin uses stable keys for the form and both seal variants', () => {
+  const service = new SamplingInventoryService();
+  assert.deepEqual(
+    service.prepare(
+      'QazvinSampling',
+      'QazvinSamplingForm',
+      {},
+      {
+        SamplerId: samplerId,
+        FormCode: '10',
+        GoodsRows: [
+          { sealType: 'label', seals: [{ seal: '11' }] },
+          { sealType: 'strap', seal: '12' },
+        ],
+      },
+    ),
+    {
+      samplerId,
+      claims: [
+        { key: 'sampling-form', code: 10 },
+        { key: 'label-seal', code: 11 },
+        { key: 'strap-seal', code: 12 },
+      ],
+    },
+  );
+});
+
+test('the legacy inspector uses the saved sampler and includes productive control samples', () => {
+  const service = new SamplingInventoryService();
+  const submitted = {
+    SamplerId: 'different',
+    InspectorStatus: 'finish',
+    ProductsData: [
+      {
+        PackingType: [{ productId: String(formId), codes: ['10'] }],
+        ControlSample: [[{ productId: String(sealId), codes: ['11'] }]],
+      },
+    ],
+  };
+  assert.deepEqual(
+    service.prepare(
+      'ProductiveSampling',
+      'InspectorForm',
+      { SamplerId: samplerId },
+      submitted,
+    ),
+    {
+      samplerId,
+      claims: [
+        { productId: String(formId), code: 10 },
+        { productId: String(sealId), code: 11 },
+      ],
+    },
+  );
+  assert.equal(
+    service.prepare(
+      'ProductiveSampling',
+      'InspectorForm',
+      {},
+      { ...submitted, InspectorStatus: 'return' },
+    ),
+    undefined,
+  );
+  assert.equal(
+    service.prepare('Inspection_Case_IC', 'InspectorForm', {}, submitted),
+    undefined,
+  );
+});
+
+function fixture() {
+  const saved = new Set([`${formId}:10`, `${sealId}:11`]);
+  const ledger = new Set();
+  const session = { pending: new Set(saved), ledger: new Set() };
+  const db = {
+    async transaction(work) {
+      session.pending = new Set(saved);
+      session.ledger = new Set(ledger);
+      await work(session);
+      saved.clear();
+      for (const item of session.pending) saved.add(item);
+      for (const item of session.ledger) ledger.add(item);
+    },
+    collection(name) {
+      assert.equal(name, 'samplinginventoryconsumptions');
+      return {
+        insertOne: async (doc, opts) => {
+          assert.equal(opts.session, session);
+          opts.session.ledger.add(doc._id);
+        },
+      };
+    },
+  };
+  const histories = {
+    model: {
+      db,
+      collection: {
+        async updateOne(filter, update, options) {
+          assert.equal(options.session, session);
+          assert.equal(filter.userId.$in[1], samplerId);
+          assert.equal(update.$pull.unUsedCodes, filter.unUsedCodes);
+          return {
+            modifiedCount: Number(
+              session.pending.delete(
+                `${filter.productId.$in[1]}:${filter.unUsedCodes}`,
+              ),
+            ),
+          };
+        },
+      },
+    },
+  };
+  const service = new SamplingInventoryService({}, histories);
+  service.assertSamplerAccess = async (_actor, id) =>
+    assert.equal(id, samplerId);
+  service.listProducts = async (s) => {
+    assert.equal(s, session);
+    return [
+      { _id: formId, operationalKey: 'sampling-form' },
+      { _id: sealId, operationalKey: 'label-seal' },
+    ];
+  };
+  return { service, saved, ledger, session };
+}
+
+test('serial and stage writes share a transaction; a failed stage or unavailable serial rolls back', async () => {
+  const { service, saved, ledger, session } = fixture();
+  const input = {
+    taskId: 'task-one',
+    samplerId,
+    claims: [
+      { key: 'sampling-form', code: 10 },
+      { key: 'label-seal', code: 11 },
+    ],
+  };
+  await assert.rejects(
+    service.complete({}, input, async (s) => {
+      assert.equal(s, session);
+      return null;
+    }),
+    { status: 409 },
+  );
+  assert.equal(saved.size, 2);
+  assert.equal(ledger.size, 0);
+
+  await assert.rejects(
+    service.complete(
+      {},
+      {
+        ...input,
+        claims: [input.claims[0], { key: 'label-seal', code: 999 }],
+      },
+      async () => assert.fail('unavailable serial cannot complete stage'),
+    ),
+    { status: 409 },
+  );
+  assert.equal(saved.size, 2);
+
+  assert.equal(
+    await service.complete({}, input, async (s) => {
+      assert.equal(s, session);
+      return 'completed';
+    }),
+    'completed',
+  );
+  assert.equal(saved.size, 0);
+  assert.equal(ledger.size, 2);
+  await assert.rejects(
+    service.complete({}, input, async () =>
+      assert.fail('consumed serial cannot complete stage'),
+    ),
+    { status: 409 },
+  );
+});

@@ -39,7 +39,7 @@ export async function getGroups(
 
   let pageNo: number;
   let pageSize: number;
-  if (options.page) {
+  if (options.page !== undefined) {
     if (typeof options.page === "number") {
       pageNo = options.page;
       pageSize = 10;
@@ -64,7 +64,7 @@ export async function getGroups(
     }`,
   });
 
-  if (!options.page) {
+  if (options.page === undefined) {
     return parseGroup(response.result.data);
   }
 

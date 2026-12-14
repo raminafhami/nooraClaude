@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { RxCross2 } from "react-icons/rx";
 import { toast } from "sonner";
 
-import { getGroups } from "@/identity/groups/services/getGroups";
 import { getUsers } from "@/identity/users/services/getUsers";
 import searchUserFullname from "@/identity/users/utils/searchUserFullname";
 
@@ -24,23 +23,18 @@ export default function FindBranch({ branch, setBranch }: FindBranchProps) {
 
 	async function getbranch() {
 		try {
-			const [groups, users] = await Promise.all([
-				getGroups(null, {
-					filters: [
-						{ name: "$or", value: [{ type: "group" }, { type: "branch" }] },
-						{ name: "title", type: "search", value: searchedName },
-					],
-				}),
-				getUsers({
+			// Group and branch destinations are paused. Their historical rows remain visible.
+			const users = await getUsers({
 					filters: {
 						...searchUserFullname(searchedName || ""),
+						type: { $in: ["personnel", "regular"] },
+						isActive: true,
 					},
 					pagination: {
 						page: 0,
 						pageSize: 20,
 					},
-				}),
-			]);
+				});
 
 			const personnel = users.items.map((user) => ({
 				id: user.id,
@@ -49,7 +43,7 @@ export default function FindBranch({ branch, setBranch }: FindBranchProps) {
 				type: "personnel" as const,
 			}));
 
-			setUsers([...(groups as unknown as Branch[]), ...personnel]);
+			setUsers(personnel);
 		} catch (err) {
 			toast.error("خطایی رخ داد!");
 		}
