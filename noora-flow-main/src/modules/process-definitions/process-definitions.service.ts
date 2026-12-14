@@ -317,7 +317,7 @@ export class ProcessDefinitionService {
    * @returns {Promise} - CustomError or CustomResponse, e.g. {statusCode: 400, message: "", error: {}}/{statusCode: 200, message: "", result: {}}
    */
   async findAll(query: GetProcessDefinitionDto, user: ActiveUserData) {
-    const condition: any = { $and: [] };
+    const condition: any = { $and: [{ key: { $ne: 'SecretariatOutgoingLetter' } }] };
     let sort = null;
     let filters = null;
     try {
