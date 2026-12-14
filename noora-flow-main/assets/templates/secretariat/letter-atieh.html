@@ -93,7 +93,7 @@
     const hasQr = typeof qrCode !== 'undefined' && Boolean(qrCode);
   %>
   <body>
-    <img class="letterhead" src="/backend/cdn/images/secretariat/letterhead-front.png" alt="" />
+    <img class="letterhead" src="/backend/cdn/images/secretariat/letterhead-front.svg" alt="" />
     <div class="letter-invocation">به نام خدا</div>
     <header class="letter-meta">
       <div>تاریخ: <bdi dir="ltr"><%= toPersianNum(typeof LetterDate !== 'undefined' ? LetterDate : '') %></bdi></div>
@@ -123,8 +123,8 @@
               && typeof signature !== 'undefined' && signature) { %>
               <div class="letter-signature">
                 <div>با تشکر</div>
-                <div><%= ReviewerPosition %></div>
                 <div><%= reviewer.name %></div>
+                <div><%= ReviewerPosition %></div>
                 <img src="<%= signature %>" alt="امضا" />
               </div>
             <% } %>
