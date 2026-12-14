@@ -15,6 +15,7 @@ import { getUserSignature } from "@/hrm/contract/flows/personnel-contract/servic
 import { Assignee } from "@/inspection/models/Assignee";
 import generateTemplate from "@/template-engine/services/generateTemplate";
 
+import { letterTemplates } from "../data/letterTemplates";
 import { ids } from "../models/Ids";
 
 type TemplateData = Partial<{
@@ -57,7 +58,7 @@ function LetterPreviewDialog({
 
 				const content = await generateTemplate({
 					data,
-					name: "secretariat/letter.html",
+					name: letterTemplates.with,
 					output: "xxx",
 					download: true,
 				});

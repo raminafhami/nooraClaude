@@ -9,13 +9,14 @@ export class UserFilesService extends CrudService<UserFileDocument> {
     super(userFileRepositoryImpl);
   }
 
-  async getUserSignature(userId: string) {
+  async getUserSignature(userId: string, format: 'base64' | 'data-url' = 'base64') {
     const file = await this.userFileRepositoryImpl.findOne({
       userId,
       key: 'signature',
       status: 'confirm',
     });
     if (!file) return null;
-    return fs.readFile(file.path, { encoding: 'base64' });
+    const encoded = await fs.readFile(file.path, { encoding: 'base64' });
+    return format === 'data-url' ? `data:${file.mimetype};base64,${encoded}` : encoded;
   }
 }

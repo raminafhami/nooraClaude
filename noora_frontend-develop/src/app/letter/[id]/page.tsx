@@ -1,4 +1,4 @@
-import ky from "ky";
+import ky, { HTTPError } from "ky";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -7,40 +7,47 @@ import { Instance } from "@/felo/instances/models/Instance";
 import { InstanceApi } from "@/felo/instances/models/InstanceApi";
 import { parseInstance } from "@/felo/instances/utils/parseInstance";
 import { routes } from "@/routes";
+import { normalizeLetterEncryptedId } from "@/secretariat/utils/normalizeLetterEncryptedId";
 
 import { LetterWidget } from "./_module/LetterWidget";
 
 const metadata: Metadata = {
-	title: "Inspection",
+	title: "استعلام نامه صادره",
 };
 
-async function InspectionPage({
+async function LetterPage({
 	params: { id },
 }: {
 	params: {
 		id: string;
 	};
 }) {
+	const encryptedId = normalizeLetterEncryptedId(id);
+	if (!encryptedId) notFound();
+
 	const instance: Instance | undefined = await ky
-		.get(`${routes.externalApi}/process-instances/${id}/public`, {
+		.get(`${routes.externalApi}/process-instances/${encryptedId}/public`, {
 			searchParams: {
-				filters: JSON.stringify({
-					processDefinitionKey: { $in: ["Secretariat_Letter_Outgoing"] },
-				}),
 				props: ["Assignees", "LetterDate", "LetterReviewStatus"].join(","),
 			},
 			throwHttpErrors: true,
 		})
 		.json<ApiSuccessResponse<InstanceApi>>()
 		.then((response) => parseInstance(response.result))
-		.catch();
+		.catch((error) => {
+			if (error instanceof HTTPError && error.response.status === 404) return undefined;
+			throw error;
+		});
 
-	if (!instance || instance.parameters["LetterReviewStatus"] !== "forward") {
+	if (
+		instance?.processKey !== "Secretariat_Letter_Outgoing" ||
+		instance.parameters?.["LetterReviewStatus"] !== "forward"
+	) {
 		notFound();
 	}
 
-	return <LetterWidget instance={instance} encryptedId={id} />;
+	return <LetterWidget instance={instance} encryptedId={encryptedId} />;
 }
 
 export { metadata };
-export default InspectionPage;
+export default LetterPage;

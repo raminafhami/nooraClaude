@@ -1,12 +1,10 @@
 import QRCode from "qrcode";
 
-async function getInspectionQrCode(publicUrl: string): Promise<string> {
-	const qrCode = await QRCode.toDataURL(publicUrl, {
-		width: 96,
-		margin: 2,
-	});
-
-	return qrCode;
+function getInspectionQrCode(
+	publicUrl: string,
+	options: QRCode.QRCodeToDataURLOptions = { width: 96, margin: 2 },
+): Promise<string> {
+	return QRCode.toDataURL(publicUrl, options);
 }
 
 export { getInspectionQrCode };

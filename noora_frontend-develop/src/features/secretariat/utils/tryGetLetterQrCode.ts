@@ -11,15 +11,8 @@ async function tryGetLetterQrCode(
 		return null;
 	}
 
-	try {
-		const encryptedId = await getInstanceEncryptedId(instance.id);
-		const publicUrl = getLetterPublicUrl(encryptedId);
-		const qrCode = await getLetterQrCode(publicUrl);
-
-		return qrCode;
-	} catch {
-		return null;
-	}
+	const encryptedId = await getInstanceEncryptedId(instance.id);
+	return getLetterQrCode(getLetterPublicUrl(encryptedId));
 }
 
 export { tryGetLetterQrCode };

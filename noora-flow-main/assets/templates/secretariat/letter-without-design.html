@@ -87,6 +87,16 @@
         page-break-inside: avoid;
       }
 
+      .letter-qr {
+        position: fixed;
+        bottom: 29mm;
+        left: 12mm;
+        z-index: 80;
+        width: 26mm;
+        height: 26mm;
+        image-rendering: pixelated;
+      }
+
       @media print {
         thead {
           display: table-header-group;
@@ -106,21 +116,8 @@
   </head>
 
   <%
-    const digitsEn = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
-    const digitsFa = ["۰", "١", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
-
-    function toPersianNum(text) {
-      let result = '';
-
-      for (let i = 0; i < text.length; i++) {
-        if (/^\d+$/.test(text.charAt(i))) {
-          result += digitsFa[digitsEn.indexOf(text.charAt(i))];
-        } else {
-          result += text.charAt(i);
-        }
-      }
-
-      return result;
+    function toPersianNum(value) {
+      return String(value ?? '').replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[digit]);
     }
   %>
 
@@ -175,11 +172,14 @@
       
           <div class="flex ml-8 mt-8 font-bold justify-end">
             <div class="space-y-1">
-              <div>تاریخ: <%= typeof LetterDate !== 'undefined' && LetterDate ? toPersianNum(LetterDate) : '' %></div>
-              <div>شماره نامه: <%= typeof letterNo !== 'undefined' && letterNo ? toPersianNum(letterNo) : '' %></div>
+              <div>تاریخ: <bdi dir="ltr"><%= typeof LetterDate !== 'undefined' && LetterDate ? toPersianNum(LetterDate) : '' %></bdi></div>
+              <div>شماره نامه: <bdi dir="ltr"><%= typeof letterNo !== 'undefined' && letterNo ? toPersianNum(letterNo) : '' %></bdi></div>
               <div>پیوست: <%= typeof LetterHasAttachments !== 'undefined' && LetterHasAttachments ? 'دارد' : 'ندارد' %></div>
             </div>
           </div>
+          <% if (typeof qrCode !== 'undefined' && qrCode) { %>
+            <img class="letter-qr" src="<%= qrCode %>" alt="رمزینهٔ استعلام نامه" />
+          <% } %>
         </header>
       </div>
 

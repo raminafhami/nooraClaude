@@ -1,7 +1,5 @@
 "use client";
 
-import logo from "/public/images/noorazmalogo.png";
-import moment from "jalali-moment";
 import Image from "next/image";
 
 import revalLogo from "@/assets/images/reval-logo.png";
@@ -9,7 +7,9 @@ import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Instance } from "@/felo/instances/models/Instance";
 
-import { LetterDownloadButton } from "./LetterDownloadButton";
+import { PublicDocumentDownloadButton } from "@/inspection/shared/components/PublicDocumentDownloadButton";
+import { getLetterByEncryptedId } from "@/inspection/shared/services/getLetterByEncryptedId";
+import { CUSTOMER_LOGO } from "@/lib/branding";
 
 function LetterWidget({
 	instance,
@@ -23,9 +23,9 @@ function LetterWidget({
 			<Card className="w-full rounded-none bg-gradient-to-r from-blue-200 to-gray-200 md:max-w-screen-md md:rounded-2xl">
 				<div className="space-y-6 pb-6">
 					<div className="flex items-center gap-x-10 px-10">
-						<Image src={logo} height={240} alt="NAIT" />
+						<Image src={CUSTOMER_LOGO.src} width={120} height={120} alt={CUSTOMER_LOGO.alt} />
 						<div className="text-base/8 xs:text-lg/10">
-							شرکت بازرسی و خدمات آزمایشگاهی نورا آزما بین‌الملل
+							استعلام نامه صادره
 						</div>
 					</div>
 
@@ -70,9 +70,10 @@ function LetterWidget({
 							</div>
 
 							<div className="flex flex-col items-center gap-4 xs:flex-row">
-								<LetterDownloadButton
-									instance={instance}
-									encryptedId={encryptedId}
+								<PublicDocumentDownloadButton
+									filename={`نامه ${instance.caseNo}.pdf`}
+									label="دانلود نامه"
+									getFile={() => getLetterByEncryptedId(encryptedId)}
 								/>
 							</div>
 						</div>

@@ -1,7 +1,7 @@
 import { routes } from "@/routes";
 
 function getLetterPublicUrl(instanceEncryptedId: string): string {
-	return `${routes.app}/letter/${instanceEncryptedId}`;
+	return new URL(`/letter/${instanceEncryptedId}`, routes.app).href;
 }
 
 export { getLetterPublicUrl };

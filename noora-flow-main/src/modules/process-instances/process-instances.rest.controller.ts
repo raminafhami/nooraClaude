@@ -51,6 +51,7 @@ import {
 import { FilesService } from '../files/files.service';
 import * as fs from 'fs/promises';
 import * as ejs from 'ejs';
+import * as QRCode from 'qrcode';
 import { UserFilesService } from '../user-files/user-files.service';
 import * as moment from 'moment-jalaali';
 import { IncomeService } from '../income/income.service';
@@ -891,6 +892,66 @@ export class ProcessInstanceController {
     @Param('processInstanceId') encryptedId: string,
     @Query() { props }: PropDto,
   ) {
+    return this.getPublicInstance(encryptedId, props?.split(','));
+  }
+
+  @Get(':processInstanceId/public/letter')
+  async getPublicLetterPdf(
+    @Param('processInstanceId') encryptedId: string,
+    @Res() res: Response,
+  ) {
+    if (!/^[0-9a-f]{32}:[0-9a-f]{48}$/i.test(encryptedId)) {
+      throw new NotFoundException('letter not found.');
+    }
+
+    const instance = await this.getPublicInstance(encryptedId, [
+      'Assignees',
+      'LetterReviewStatus',
+      'LetterDate',
+      'LetterHasAttachments',
+      'LetterTo',
+      'LetterSubject',
+      'LetterContent',
+      'ReviewerPosition',
+    ]);
+    const parameters = instance.parameters;
+    if (
+      instance.processDefinitionKey !== 'Secretariat_Letter_Outgoing' ||
+      parameters?.LetterReviewStatus !== 'forward'
+    ) {
+      throw new NotFoundException('letter not found.');
+    }
+
+    const reviewer = parameters.Assignees?.reviewer;
+    const publicUrl = new URL(
+      `/letter/${encryptedId}`,
+      process.env.NEXT_PUBLIC_APP_URL || process.env.FRONTEND_URL,
+    );
+    const [qrCode, signature, template] = await Promise.all([
+      QRCode.toDataURL(publicUrl.href, { margin: 4, scale: 6 }),
+      reviewer?.id
+        ? this.userFilesService.getUserSignature(reviewer.id, 'data-url')
+        : undefined,
+      fs.readFile('./assets/templates/secretariat/letter-atieh.html', 'utf8'),
+    ]);
+    const html = ejs.compile(template)({
+      LetterDate: parameters.LetterDate,
+      LetterHasAttachments: parameters.LetterHasAttachments,
+      LetterTo: parameters.LetterTo,
+      LetterSubject: parameters.LetterSubject,
+      LetterContent: parameters.LetterContent,
+      ReviewerPosition: parameters.ReviewerPosition,
+      letterNo: instance.caseNo,
+      reviewer,
+      signature,
+      qrCode,
+    });
+    const pdf = await generatePdfStream(html);
+    res.set({ 'Content-Type': 'application/pdf', 'Cache-Control': 'private, no-store' });
+    return res.send(Buffer.from(pdf));
+  }
+
+  private async getPublicInstance(encryptedId: string, props?: string[]) {
     let id: string;
     try {
       id = this.encryptionService.decrypt(encryptedId);
@@ -903,7 +964,7 @@ export class ProcessInstanceController {
 
     const instance = await this.processInstanceService.findOnePublic(
       id,
-      props?.split(','),
+      props,
     );
     if (!instance) {
       throw new NotFoundException('instance not found.');

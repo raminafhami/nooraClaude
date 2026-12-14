@@ -7,6 +7,7 @@ import { getUserSignature } from "@/hrm/contract/flows/personnel-contract/servic
 import { Assignee } from "@/inspection/models/Assignee";
 import downloadTemplate from "@/template-engine/utils/downloadTemplate";
 
+import { letterTemplates } from "../data/letterTemplates";
 import { ids } from "../models/Ids";
 
 type TemplateData = Partial<{
@@ -40,11 +41,9 @@ function LetterDownloadButton({ values }: { values: TemplateData }) {
 				signature,
 			};
 
-			const templateName = `secretariat/${mode === "with" ? "letter.html" : "letter-without-design.html"}`;
-
 			await downloadTemplate({
 				data,
-				name: templateName,
+				name: letterTemplates[mode],
 				output: "پیش نویس نامه",
 			});
 		} catch (err: any) {

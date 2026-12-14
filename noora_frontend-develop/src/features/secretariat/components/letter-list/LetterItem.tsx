@@ -28,6 +28,7 @@ import {
 import { Instance } from "@/felo/instances/models/Instance";
 import { getInstanceById } from "@/felo/instances/services/getInstanceById";
 import { getUserSignature } from "@/hrm/contract/flows/personnel-contract/services/getUserSignature";
+import { letterTemplates } from "@/secretariat/flows/outgoing-letter/data/letterTemplates";
 import { useLetterContext } from "@/secretariat/hooks/useLetterContext";
 import { tryGetLetterQrCode } from "@/secretariat/utils/tryGetLetterQrCode";
 import downloadTemplate from "@/template-engine/utils/downloadTemplate";
@@ -49,8 +50,6 @@ function LetterItem({
 		try {
 			setIsPending(mode);
 
-			const qrCode = await tryGetLetterQrCode(instance);
-
 			const parameters = await getInstanceById(instance.id, [
 				"Assignees",
 				"LetterDate",
@@ -64,13 +63,13 @@ function LetterItem({
 				"LetterReviewStatus",
 			]).then((instance) => instance.parameters ?? {});
 
-			const letterNo = isConfirmed ? instance.caseNo : undefined;
-			const reviewer = isConfirmed
-				? parameters["Assignees"].reviewer
-				: undefined;
+			const isFinal = parameters["LetterReviewStatus"] === "forward";
+			const qrCode = await tryGetLetterQrCode({ id: instance.id, parameters });
+			const letterNo = isFinal ? instance.caseNo : undefined;
+			const reviewer = isFinal ? parameters["Assignees"]?.reviewer : undefined;
 			const signature =
-				isConfirmed && parameters["Assignees"].reviewer?.id
-					? await getUserSignature(parameters["Assignees"].reviewer.id)
+				reviewer?.id
+					? await getUserSignature(reviewer.id)
 					: undefined;
 
 			const data = {
@@ -89,12 +88,10 @@ function LetterItem({
 				qrCode,
 			};
 
-			const templateName = `secretariat/${mode === "with" ? "letter.html" : "letter-without-design.html"}`;
-
 			await downloadTemplate({
 				data,
-				name: templateName,
-				output: isConfirmed ? `نامه ${instance.caseNo}` : "پیش نویس نامه",
+				name: letterTemplates[mode],
+				output: isFinal ? `نامه ${instance.caseNo}` : "پیش نویس نامه",
 			});
 		} catch (err) {
 			console.error(err);
@@ -114,7 +111,7 @@ function LetterItem({
 			</TableCell>
 			<TableCell>
 				{isConfirmed
-					? instance.parameters["Assignees"].reviewer.name
+					? instance.parameters["Assignees"]?.reviewer?.name ?? "نامشخص"
 					: "نامشخص"}
 			</TableCell>
 			<TableCell>

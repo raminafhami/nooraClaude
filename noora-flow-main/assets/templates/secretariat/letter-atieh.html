@@ -1,0 +1,137 @@
+<!doctype html>
+<html dir="rtl" lang="fa-IR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>نامه صادره</title>
+    <link href="/backend/cdn/fonts/vazirmatn/non-latin/font-face.css" rel="stylesheet" />
+    <style>
+      @page { size: A4; margin: 0; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        color: #172436;
+        font: 10.5pt/1.85 Vazirmatn, sans-serif;
+        print-color-adjust: exact;
+      }
+      .letterhead {
+        position: fixed;
+        inset: 0;
+        width: 210mm;
+        height: 297mm;
+        z-index: 0;
+      }
+      .letter-meta {
+        position: fixed;
+        z-index: 1;
+        top: 35mm;
+        left: 37mm;
+        color: #172436;
+        font-size: 9pt;
+        font-weight: 700;
+      }
+      .letter-qr {
+        position: fixed;
+        z-index: 1;
+        bottom: 29mm;
+        left: 12mm;
+        width: 26mm;
+        height: 26mm;
+        image-rendering: pixelated;
+      }
+      .letter-invocation {
+        position: fixed;
+        z-index: 1;
+        top: 21mm;
+        inset-inline: 0;
+        text-align: center;
+        font-size: 12pt;
+      }
+      .letter-pages {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .letter-pages > thead { display: table-header-group; }
+      .letter-pages > tfoot { display: table-footer-group; }
+      .letter-pages > :is(thead, tbody, tfoot) > tr > td { padding: 0; }
+      .header-space { height: 62mm; }
+      .footer-space { height: 31mm; }
+      .footer-space-with-qr { height: 58mm; }
+      .letter-content { margin: 0 18mm 0 18mm; overflow-wrap: anywhere; }
+      .letter-recipient { font-weight: 700; margin-bottom: 5mm; break-after: avoid; }
+      .letter-body p { margin: 0 0 2mm; }
+      .letter-body table { border-collapse: collapse; max-width: 100%; }
+      .letter-body :is(th, td) { border: 1px solid; padding: 1mm 2mm; }
+      .letter-body :is(img, svg) { max-width: 100%; height: auto; }
+      .letter-signature {
+        break-inside: avoid;
+        margin: 8mm auto 0 5mm;
+        width: 55mm;
+        text-align: center;
+        font-size: 9.5pt;
+        font-weight: 600;
+      }
+      .letter-signature img { display: block; width: 48mm; height: 27mm; object-fit: contain; margin: 1mm auto 0; }
+      .automation-label {
+        position: fixed;
+        left: -16px;
+        top: 50%;
+        z-index: 1;
+        transform: translateY(-25%) rotate(-90deg);
+        color: #9ca3af;
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <%
+    function toPersianNum(value) {
+      return String(value ?? '').replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[digit]);
+    }
+    const hasQr = typeof qrCode !== 'undefined' && Boolean(qrCode);
+  %>
+  <body>
+    <img class="letterhead" src="/backend/cdn/images/secretariat/letterhead-front.png" alt="" />
+    <div class="letter-invocation">به نام خدا</div>
+    <header class="letter-meta">
+      <div>تاریخ: <bdi dir="ltr"><%= toPersianNum(typeof LetterDate !== 'undefined' ? LetterDate : '') %></bdi></div>
+      <div>شماره نامه: <bdi dir="ltr"><%= toPersianNum(typeof letterNo !== 'undefined' ? letterNo : '') %></bdi></div>
+      <div>پیوست: <%= typeof LetterHasAttachments !== 'undefined' && LetterHasAttachments ? 'دارد' : 'ندارد' %></div>
+    </header>
+    <% if (hasQr) { %>
+      <img class="letter-qr" src="<%= qrCode %>" alt="رمزینهٔ استعلام نامه" />
+    <% } %>
+    <div class="automation-label">تهیه شده توسط اتوماسیون</div>
+    <table class="letter-pages" role="presentation">
+      <thead><tr><td><div class="header-space"></div></td></tr></thead>
+      <tbody>
+        <tr><td>
+          <main class="letter-content">
+            <% if ((typeof LetterTo !== 'undefined' && LetterTo) || (typeof LetterSubject !== 'undefined' && LetterSubject)) { %>
+              <div class="letter-recipient">
+                <% if (typeof LetterTo !== 'undefined' && LetterTo) { %><div><%= LetterTo %></div><% } %>
+                <% if (typeof LetterSubject !== 'undefined' && LetterSubject) { %><div>موضوع: <%= LetterSubject %></div><% } %>
+              </div>
+            <% } %>
+            <% if (typeof LetterContent !== 'undefined' && LetterContent) { %>
+              <div class="letter-body"><%- LetterContent %></div>
+            <% } %>
+            <% if (typeof ReviewerPosition !== 'undefined' && ReviewerPosition
+              && typeof reviewer !== 'undefined' && reviewer
+              && typeof signature !== 'undefined' && signature) { %>
+              <div class="letter-signature">
+                <div>با تشکر</div>
+                <div><%= ReviewerPosition %></div>
+                <div><%= reviewer.name %></div>
+                <img src="<%= signature %>" alt="امضا" />
+              </div>
+            <% } %>
+          </main>
+        </td></tr>
+      </tbody>
+      <tfoot><tr><td><div class="footer-space<%= hasQr ? ' footer-space-with-qr' : '' %>"></div></td></tr></tfoot>
+    </table>
+  </body>
+</html>

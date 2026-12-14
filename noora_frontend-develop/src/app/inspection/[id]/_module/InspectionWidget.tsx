@@ -9,7 +9,8 @@ import { Separator } from "@/components/ui/separator";
 import { instanceStatus } from "@/felo/instances/enums/InstanceStatus";
 import { Instance } from "@/felo/instances/models/Instance";
 
-import { CertificateDownloadButton } from "./CertificateDownloadButton";
+import { PublicDocumentDownloadButton } from "@/inspection/shared/components/PublicDocumentDownloadButton";
+import { getInspectionCertificateByEncryptedId } from "@/inspection/shared/services/getInspectionCertificateByEncryptedId";
 
 function InspectionWidget({
 	instance,
@@ -95,9 +96,10 @@ function InspectionWidget({
 
 								<div className="flex flex-col items-center gap-4 xs:flex-row">
 									{isCertificateIssued && (
-										<CertificateDownloadButton
-											instance={instance}
-											encryptedId={encryptedId}
+										<PublicDocumentDownloadButton
+											filename={`${instance.caseNo} Certificate`}
+											label="دانلود گواهی"
+											getFile={() => getInspectionCertificateByEncryptedId(encryptedId)}
 										/>
 									)}
 								</div>

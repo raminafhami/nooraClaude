@@ -6,16 +6,16 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { Instance } from "@/felo/instances/models/Instance";
-import { getLetterByEncryptedId } from "@/inspection/shared/services/getLetterByEncryptedId";
 import downloadBlob from "@/utils/downloadBlob";
 
-function LetterDownloadButton({
-	instance,
-	encryptedId,
+function PublicDocumentDownloadButton({
+	filename,
+	label,
+	getFile,
 }: {
-	instance: Instance;
-	encryptedId: string;
+	filename: string;
+	label: string;
+	getFile: () => Promise<Blob>;
 }) {
 	const [isPending, setIsPending] = useState<boolean>(false);
 
@@ -23,20 +23,19 @@ function LetterDownloadButton({
 		try {
 			setIsPending(true);
 
-			const blob = await getLetterByEncryptedId(encryptedId);
-
-			const filename = `${instance.caseNo} Letter`;
+			const blob = await getFile();
 
 			await downloadBlob({
 				blob,
 				filename,
 			});
 		} catch (err) {
+			console.error(err);
 			toast.error("خطای نامشخصی در هنگام دریافت اطلاعات رخ داد.");
 		} finally {
 			setIsPending(false);
 		}
-	}, [encryptedId, instance.caseNo]);
+	}, [filename, getFile]);
 
 	return (
 		<Button
@@ -47,9 +46,9 @@ function LetterDownloadButton({
 			<Spinner loading={isPending} size="xs">
 				<FaDownload />
 			</Spinner>
-			<span>دانلود نامه</span>
+			<span>{label}</span>
 		</Button>
 	);
 }
 
-export { LetterDownloadButton };
+export { PublicDocumentDownloadButton };
