@@ -18,9 +18,10 @@ export default function ProductDetailPage() {
 	const [product, setProduct] = useState<any>();
 	const [loading, setLoading] = useState(true);
 	const [deleteModal, setDeleteActionModal] = useState<boolean>(false);
-	const operational = Boolean(product?.operationalKey) ||
+	const operationalCategory =
 		product?.category?.key === "operational-inspection" ||
 		product?.category?.name === "بازرسی عملیاتی";
+	const operational = Boolean(product?.operationalKey) || operationalCategory;
 	const canRemove = !operational || identity.groups.some((role) => role === "super-admin" || role === "ceo");
 
 	const params = useParams();
@@ -86,6 +87,11 @@ export default function ProductDetailPage() {
 									? "در حال دریافت اطلاعات…"
 									: "اطلاعات کالا در دسترس نیست")}
 						</h1>
+						{operationalCategory && product?.operationalKey && (
+							<p className="mt-3 break-words text-sm text-slate-600">
+								کلید انگلیسی <bdi dir="ltr" className="font-mono">{product.operationalKey}</bdi>
+							</p>
+						)}
 					</div>
 					{product && !product.archivedAt && canRemove && (
 						<Button

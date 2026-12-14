@@ -124,6 +124,13 @@ function ProductList({
 											>
 												{product.name || "-"}
 											</DynamicLink>
+											{product.operationalKey &&
+												(product.category?.key === "operational-inspection" ||
+													product.category?.name === "بازرسی عملیاتی") && (
+													<div className="mt-1 text-xs text-muted-foreground">
+														کلید انگلیسی <bdi dir="ltr" className="font-mono">{product.operationalKey}</bdi>
+													</div>
+												)}
 										</TableCell>
 										<TableCell>{product.category?.name || "-"}</TableCell>
 										<TableCell>
