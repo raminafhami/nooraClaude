@@ -119,11 +119,6 @@ function InspectionWidget({
 			<div className="flex flex-col items-center justify-center gap-4">
 				<div>توسعه داده شده توسط روال</div>
 				<div>
-					<a href="https://reval.ir" target="_blank">
-						REVAL.IR
-					</a>
-				</div>
-				<div>
 					<Image
 						src={revalLogo}
 						alt=""
