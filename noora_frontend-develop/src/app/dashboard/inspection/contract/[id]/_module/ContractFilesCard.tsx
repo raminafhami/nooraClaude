@@ -10,9 +10,8 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { ContractNumber } from "@/contract-number/models/ContractNumber";
+import { CONTRACT_SHARED_FOLDERS } from "@/felo/files/contractSharedFiles";
 import { FilesWidget } from "@/felo/files/components/files-widget/FilesWidget";
-
-const CONTRACT_FOLDER_FILTER = ["contract"];
 
 function ContractFilesCard({ contract }: { contract: ContractNumber }) {
 	return (
@@ -29,7 +28,7 @@ function ContractFilesCard({ contract }: { contract: ContractNumber }) {
 				<FilesWidget
 					instanceId={contract.id}
 					contractId={contract.id}
-					folderFilter={CONTRACT_FOLDER_FILTER}
+					folderFilter={[...CONTRACT_SHARED_FOLDERS]}
 					compact
 				/>
 			</CardContent>

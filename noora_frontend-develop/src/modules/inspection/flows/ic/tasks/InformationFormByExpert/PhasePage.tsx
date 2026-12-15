@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useFormContext } from "react-hook-form";
 import { toast } from "sonner";
@@ -37,7 +37,6 @@ import { Textarea } from "@/form/textarea";
 import BuyerSelect from "@/inspection/flows/_module/BuyerSelect";
 import CustomerSelect from "@/inspection/flows/_module/CustomerSelect";
 import Referrer from "@/inspection/flows/_module/referrer/Referrer";
-import getGoodsInspectionFieldOptions from "@/inspection/goodsInspectionFields/services/getGoodsInspectionFieldOptions";
 import { useInspectionCancellation } from "@/inspection/hooks/useInspectionCancellation";
 import { CaseType, caseType } from "@/inspection/models/CaseType";
 import { cancelInspection } from "@/inspection/services/cancelInspection";
@@ -54,6 +53,7 @@ import { ObjectType } from "@/utils/object/ObjectType";
 
 import { GoodsCustomTariffNosWidget } from "../../components/GoodsCustomTariffNos/GoodsCustomTariffNosWidget";
 import { GoodsDescriptionsWidget } from "../../components/GoodsDescriptions/GoodsDescriptionsWidget";
+import { GoodsFieldFromTariffField } from "../../components/GoodsFieldFromTariff/GoodsFieldFromTariffField";
 import { assigneesTemplate, AssigneeType } from "../../models/Assignee";
 import { Branch } from "../../models/Branch";
 import { ids } from "../../models/Ids";
@@ -387,11 +387,6 @@ export function PhasePage() {
 		}
 	}, [hooks, identity, verifyContractData, openTaskCancelDialog]);
 
-	// The review page, the inspection process and reports read GoodsField from
-	// this list. The old `instanceVersion >= 6` switch referred to the previous
-	// system's definition versions; here the IC definitions start at 1.
-	const goodsFieldsItems = useMemo(() => getGoodsInspectionFieldOptions(), []);
-
 	return (
 		<>
 			<div className={icFormGridClass}>
@@ -673,22 +668,7 @@ export function PhasePage() {
 
 				<GoodsDescriptionsWidget required={isPositiveStatus} />
 
-				<div className={icFormFieldClass}>
-					<label htmlFor={ids.goodsField}>نوع کالاها:</label>
-					<Controller
-						control={control}
-						name={ids.goodsField}
-						render={({ field, fieldState }) => (
-							<>
-								<Select items={goodsFieldsItems} {...field} />
-								<FieldError error={fieldState.error} />
-							</>
-						)}
-						rules={{
-							required: isPositiveStatus && messages.validation.required,
-						}}
-					/>
-				</div>
+				<GoodsFieldFromTariffField required={isPositiveStatus} />
 
 				<Seperator className="mt-5" />
 

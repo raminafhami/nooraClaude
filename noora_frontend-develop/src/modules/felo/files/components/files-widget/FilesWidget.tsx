@@ -9,14 +9,19 @@ import { FileType } from "@/felo/files/models/FileType";
 import { Folder } from "@/felo/files/models/Folder";
 import { cn } from "@/lib/utils";
 
+import {
+	CONTRACT_SHARED_FILE_TYPES,
+	folderForContractSharedType,
+	isContractSharedFileType,
+} from "../../contractSharedFiles";
 import { deleteInstanceFile } from "../../services/deleteFile";
+import { getInstanceFileDefinitions } from "../../services/getFileDefinitions";
 import { getDocuments } from "../../services/getDocuments";
 import { getInstanceFiles } from "../../services/getFiles";
 import { uploadInstanceFile } from "../../services/uploadFile";
+import { parseFileTypes } from "../../utils/parseFileTypes";
+import { parseFolders } from "../../utils/parseFolders";
 import { FolderView } from "./FolderView";
-
-const SHARED_CONTRACT_TYPE = "contract";
-const SHARED_CONTRACT_FOLDER = "contract";
 
 function FilesWidget({
 	instanceId,
@@ -25,9 +30,9 @@ function FilesWidget({
 	compact = false,
 }: {
 	instanceId: string;
-	/** When set, type `contract` is stored/read on the contract document host. */
+	/** When set, contract shared types are stored/read on the contract document host. */
 	contractId?: string | null;
-	/** Limit visible folders (e.g. `["contract"]` on the contract page). */
+	/** Limit visible folders (e.g. contract / addendum / amendment on the contract page). */
 	folderFilter?: string[];
 	/** Smaller layout for side-by-side cards (e.g. next to letters). */
 	compact?: boolean;
@@ -49,27 +54,60 @@ function FilesWidget({
 
 			const {
 				files: instanceFiles,
-				folders: allFolders,
-				fileTypes: types,
+				folders: processFolders,
+				fileTypes: processTypes,
 			} = await getDocuments({ instanceId });
 
+			let types = processTypes;
+			let allFolders = processFolders;
 			let mergedFiles = instanceFiles;
+
 			if (sharedContractId && sharedContractId !== instanceId) {
 				try {
+					const contractDefs =
+						await getInstanceFileDefinitions(sharedContractId);
+					const contractTypes = parseFileTypes(contractDefs.types || {});
+					const contractFolders = parseFolders(
+						contractDefs.folders || {},
+						contractTypes,
+					);
+
+					types = [
+						...processTypes,
+						...contractTypes.filter(
+							(type) => !processTypes.some((existing) => existing.name === type.name),
+						),
+					];
+					allFolders = [
+						...processFolders.filter(
+							(folder) =>
+								!contractFolders.some((shared) => shared.name === folder.name),
+						),
+						...contractFolders,
+					];
+
 					const shared = await getInstanceFiles(
-						{ instanceId: sharedContractId, types: [SHARED_CONTRACT_TYPE] },
+						{
+							instanceId: sharedContractId,
+							types: [...CONTRACT_SHARED_FILE_TYPES],
+						},
 						types,
 					);
-					const withoutLocalContract = instanceFiles.filter(
+					const withoutLocalShared = instanceFiles.filter(
 						(file) =>
-							!file.types.some((type) => type.name === SHARED_CONTRACT_TYPE),
+							!file.types.some((type) => isContractSharedFileType(type.name)),
 					);
 					mergedFiles = [
-						...withoutLocalContract,
-						...shared.map((file) => ({
-							...file,
-							folder: SHARED_CONTRACT_FOLDER,
-						})),
+						...withoutLocalShared,
+						...shared.map((file) => {
+							const sharedType =
+								file.types.find((type) => isContractSharedFileType(type.name))
+									?.name ?? "contract";
+							return {
+								...file,
+								folder: folderForContractSharedType(sharedType),
+							};
+						}),
 					];
 				} catch (err) {
 					console.error(err);
@@ -97,11 +135,11 @@ function FilesWidget({
 
 	async function handleUpload(file: any, folder: string, types: string[]) {
 		try {
-			const usesSharedContract =
-				!!sharedContractId && types.includes(SHARED_CONTRACT_TYPE);
+			const sharedType = types.find((type) => isContractSharedFileType(type));
+			const usesSharedContract = !!sharedContractId && !!sharedType;
 			const targetId = usesSharedContract ? sharedContractId! : instanceId;
 			const targetFolder = usesSharedContract
-				? SHARED_CONTRACT_FOLDER
+				? folderForContractSharedType(sharedType!)
 				: folder;
 
 			const uploadedFile = await uploadInstanceFile({
