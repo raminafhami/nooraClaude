@@ -331,9 +331,8 @@ export const CustomsPreview = ({ data }: { data: FormData }) => {
               </div>
               <div className="pt-2 leading-7">
                 <div>
-                  <span className="font-bold">آدرس دفتر تهران: </span>
-                  زعفرانیه، خیابان پسیان، نبش جامی شرقی، پلاک ۲۸، ساختمان
-                  پیدایش، واحد C شمالی
+                  <span className="font-bold">آدرس دفتر مرکزی: </span>
+                  قزوین، خیابان فلسطین، نبش چهارراه فلسطین، ساختمان ارگ، طبقه ۳، واحد ۶ کدپستی 3413944168
                   <span className="pr-5">
                     <svg
                       height="10"
