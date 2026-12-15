@@ -12,7 +12,6 @@ export const CONTRACT_OPTIONAL_PROCESS_KEYS = new Set([
 	"paymentOrder", // دستور پرداخت
 	"Financial_Invoice_Cancellation", // لغو فاکتور
 	"Inspection_Payment_ReceiptRecord", // ثبت دریافت هزینه بازرسی
-	"DaveTest", // ثبت دریافت هزینه بازرسی (کلید جایگزین)
 	"InvoiceIssuance", // صدور فاکتور
 	"PersonnelContract", // قرارداد پرسنلی
 	// Sampling (all *Sampling keys — also matched by isSamplingProcess)
@@ -42,5 +41,5 @@ export function isContractOptionalProcess(key: string | null | undefined) {
 export function isContractPageStartableProcess(
 	key: string | null | undefined,
 ) {
-	return !!key && !isSamplingProcess(key);
+	return !!key && key !== "DaveTest" && !isSamplingProcess(key);
 }

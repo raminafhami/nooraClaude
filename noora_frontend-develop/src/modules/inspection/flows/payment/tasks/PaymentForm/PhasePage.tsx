@@ -77,6 +77,12 @@ export function PhasePage() {
 	}, [dispatch]);
 
 	useEffect(() => {
+		if (task.instanceVersion < 2 && !actionName) {
+			setValue(ids.actionName, ActionName.Receipt);
+		}
+	}, [actionName, setValue, task.instanceVersion]);
+
+	useEffect(() => {
 		register(ids.assignees);
 	}, [register]);
 
