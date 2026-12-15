@@ -49,6 +49,7 @@
       const digitsEn = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
       const digitsFa = ["۰", "١", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"]
       function toPersianNum(text) {
+        text = String(text ?? '');
         let result = '';
         for (let i = 0; i < text.length; i++) {
           if (/^\d+$/.test(text.charAt(i))) {
@@ -78,7 +79,7 @@
             فرم نامه پذیرش بازرسی قبل از حمل
           </p>
           <p class="my-5">
-            ریاست محترم <%= BankName %> شعبه <%= toPersianNum(BankBranch) %>
+            ریاست محترم <%= BankName || '…' %> شعبه <%= toPersianNum(BankBranch) || '…' %>
           </p>
           <div class="text-justify">
             <p class="indent-12">
