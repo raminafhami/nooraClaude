@@ -876,15 +876,13 @@ export class ProcessInstanceService {
       _id: processInstanceId,
     });
     if (!processInstance) return null;
-    const data = processInstance.processVariables
-      .filter((v) => variables.includes(v.key))
-      .map((variable) => {
-        const value = _.get(processInstance, `parameters.${variable.key}`);
-        return {
-          key: variable.key,
-          val: value,
-        };
-      });
+    // Read requested keys from parameters directly. Filtering only through
+    // processVariables omitted stored values (e.g. bank letter fields) and
+    // made EJS templates throw — blank/error "نامه پذیرش" preview.
+    const data = (variables || []).map((key) => ({
+      key,
+      val: _.get(processInstance, `parameters.${key}`),
+    }));
     data.push({ key: 'caseNo', val: processInstance.caseNo });
     return data.reduce((acc, cur) => ({ ...acc, [cur.key]: cur.val }), {});
   }

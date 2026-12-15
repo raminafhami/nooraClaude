@@ -67,23 +67,24 @@ export const BankLetterDisplay = memo(
 
 		const downloadWord = () => {
 			const outputFilename = `${instance.caseNo} Bank Letter`;
+			const goodsDescriptions =
+				typeof instance.parameters[ids.goodsDescriptions] === "string"
+					? instance.parameters[ids.goodsDescriptions]
+					: "";
+			const goodsCustomTariffNos =
+				typeof instance.parameters[ids.goodsCustomTariffNos] === "string"
+					? instance.parameters[ids.goodsCustomTariffNos]
+					: "";
 
 			const wordBankLetterData = {
 				date: toFarsiNum(new Date().toLocaleDateString("fa-IR")),
 				caseNo: `${toFarsiNum(instance.caseNo)}/۱`,
 				bankName: instance.parameters[ids.bankName],
 				bankBranch: toFarsiNum(instance.parameters[ids.bankBranch]),
-				goodsDescriptions: instance.parameters[ids.goodsDescriptions]
-					.split(",")
-					.join("، "),
-				goodsCustomTariffNos: instance.parameters[ids.goodsCustomTariffNos]
-					.split(",")
-					.join("، "),
-				goodsLength:
-					instance.parameters[ids.goodsDescriptions].split(",").length > 1
-						? " های"
-						: "",
-				buyer: instance.parameters[ids.buyer].name,
+				goodsDescriptions: goodsDescriptions.split(",").join("، "),
+				goodsCustomTariffNos: goodsCustomTariffNos.split(",").join("، "),
+				goodsLength: goodsDescriptions.split(",").length > 1 ? " های" : "",
+				buyer: instance.parameters[ids.buyer]?.name || "",
 				proformaDate: instance.parameters[ids.proformaDate],
 				proformaNo: instance.parameters[ids.proformaNo],
 				registrationOrderNo: instance.parameters[ids.registrationOrderNo],
