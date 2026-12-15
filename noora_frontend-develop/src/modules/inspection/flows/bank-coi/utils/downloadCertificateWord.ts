@@ -15,7 +15,7 @@ function downloadCertificateWord(instance: Instance) {
 			instance.parameters[ids.certificateIssueDate]?.replaceAll("/", "-") ||
 			"-",
 		CertificateIssueNo: instance.parameters[ids.certificateIssueNo]
-			? `NAIT${instance.parameters[ids.certificateIssueNo]}`
+			? `apk${instance.parameters[ids.certificateIssueNo]}`
 			: "-",
 		Consignee: instance.parameters[ids.consignee],
 		CountryOfOrigin: instance.parameters[ids.countryOfOrigin],

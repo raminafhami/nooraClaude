@@ -29,7 +29,7 @@ function CoverLetterList() {
 				ids.certificateIssueDate
 			]?.replaceAll("/", "-"),
 			CertificateIssueNo: instance.parameters[ids.certificateIssueNo]
-				? `NAIT${instance.parameters[ids.certificateIssueNo]}`
+				? `apk${instance.parameters[ids.certificateIssueNo]}`
 				: undefined,
 			CustomName: customs.find(
 				(x) => x.value === instance.parameters[ids.customName],

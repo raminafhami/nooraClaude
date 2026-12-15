@@ -226,7 +226,7 @@ export const consumerSubIndustries = [
 export const activityProject = [
   {
     _id: new Types.ObjectId('6701313e7d85eab881b3a44d'),
-    name: 'فعالیت های مربوط به خریداران نورا آزما بین الملل',
+    name: 'فعالیت های مربوط به خریداران آتیه پژوهان کیفیت',
     statuses: [
       { name: 'برنامه ریزی شده', order: 1 },
       { name: 'لغو شده', order: 2 },

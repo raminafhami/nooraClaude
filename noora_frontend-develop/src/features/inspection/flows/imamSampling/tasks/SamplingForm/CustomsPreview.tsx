@@ -18,7 +18,7 @@ export const CustomsPreview = ({ data }: { data: FormData }) => {
                   <Image src={logo} alt="logo" width={80} height={80} />
                 </div>
                 <div className="text-center mb-5">
-                  <div className="text-lg">نورا آزما بین الملل</div>
+                  <div className="text-lg">آتیه پژوهان کیفیت</div>
                   <div>بازرسی و خدمات آزمایشگاهی</div>
                 </div>
                 <div className="flex flex-col gap-2">
@@ -112,7 +112,7 @@ export const CustomsPreview = ({ data }: { data: FormData }) => {
                             product.PackingType?.includes("seal")
                               ? product.SealNo
                                 ? `پلمپ:  ${product?.SealNo.split(",")
-                                    .map((seal) => "NAIT" + seal)
+                                    .map((seal) => "apk" + seal)
                                     .join(",")}`
                                 : ""
                               : "",
@@ -122,7 +122,7 @@ export const CustomsPreview = ({ data }: { data: FormData }) => {
                                 ? `برچسب امنیتی ۴*۲۱: ${product?.BigLabelNo.split(
                                     ","
                                   )
-                                    .map((BigLabel) => "NAIT" + BigLabel)
+                                    .map((BigLabel) => "apk" + BigLabel)
                                     .join(",")}`
                                 : ""
                               : "",
@@ -132,7 +132,7 @@ export const CustomsPreview = ({ data }: { data: FormData }) => {
                                 ? `برچسب امنیتی ۳*۱۰: ${product?.SmallLabelNo.split(
                                     ","
                                   )
-                                    .map((SmallLabel) => "NAIT" + SmallLabel)
+                                    .map((SmallLabel) => "apk" + SmallLabel)
                                     .join(",")}`
                                 : ""
                               : "",

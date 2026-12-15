@@ -388,7 +388,7 @@ export class AppModule implements OnModuleInit {
             //         // </body>
             //         // </html>`,
             //         isUserEmail:false,
-            //         subject:`گزارش هفتگی نورا آزمابین الملل`,
+            //         subject:`گزارش هفتگی آتیه پژوهان کیفیت`,
             //         to: ['arefeh.yousefi98@gmail.com'],
             //         // to: ['ceo@naitco.ir' , 'cpo.mgr@naitco.ir'],
             //       }
@@ -422,7 +422,7 @@ export class AppModule implements OnModuleInit {
                 files: null,
                 html: file.html,
                 isUserEmail: false,
-                subject: `گزارش هفتگی نورا آزمابین الملل`,
+                subject: `گزارش هفتگی آتیه پژوهان کیفیت`,
                 to: [
                   'ceo@naitco.ir',
                   'cpo.mgr@naitco.ir',

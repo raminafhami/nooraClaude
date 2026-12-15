@@ -28,7 +28,7 @@ export const ProductionPreview = ({
 								<Image src={logo} alt="logo" width={80} height={80}></Image>
 							</div>
 							<div className="mb-5 text-center">
-								<div className="text:xl md:text-2xl">نورا آزما بین الملل</div>
+								<div className="text:xl md:text-2xl">آتیه پژوهان کیفیت</div>
 								<div className="text:lg md:text-lg">
 									بازرسی و خدمات آزمایشگاهی
 								</div>
@@ -183,7 +183,7 @@ export const ProductionPreview = ({
 
 														const codes = entries
 															.flatMap((entry) => entry?.codes || [])
-															.map((code) => `NAIT${code}`)
+															.map((code) => `apk${code}`)
 															.join(", ");
 
 														return ` ${codes}`;
@@ -239,7 +239,7 @@ export const ProductionPreview = ({
 
 														const codes = entries
 															.flatMap((entry) => entry?.codes || [])
-															.map((code) => `NAIT${code}`)
+															.map((code) => `apk${code}`)
 															.join(", ");
 
 														return `${productName}: ${codes}`;

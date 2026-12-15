@@ -94,7 +94,7 @@ export function PhasePage() {
 					await checkCoordinatorAndCustomerBalance(task);
 
 					const counter = await getIndicatorCounterByKey("ic-certificate");
-					data[ids.certificateIssueNo] = `NAIT${counter}`;
+					data[ids.certificateIssueNo] = `apk${counter}`;
 					data[ids.certificateIssueDate] = moment().format("jYYYY/jMM/jDD");
 				}
 			});

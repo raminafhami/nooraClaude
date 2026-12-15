@@ -4,7 +4,7 @@ import { LedgerAccount } from "../models/LedgerAccount";
 
 const bankAccounts: LedgerAccount[] = [
 	{
-		title: "سپه / نورا (171800185402)",
+		title: "سپه / آتیه (171800185402)",
 		description: (
 			<span className="rtl:text-right" dir="ltr">
 				5892 1070 4402 2476
@@ -20,7 +20,7 @@ const bankAccounts: LedgerAccount[] = [
 		visible: false,
 	},
 	{
-		title: "ملی / هومن علایی (0226892601006)",
+		title: "ملی / علیرضا قارونی (0226892601006)",
 		description: (
 			<span className="rtl:text-right" dir="ltr">
 				6037 9971 7092 9177
@@ -36,7 +36,7 @@ const bankAccounts: LedgerAccount[] = [
 		dlCode: "004",
 	},
 	{
-		title: "تجارت / نورا (2904059288)",
+		title: "تجارت / آتیه (2904059288)",
 		description: (
 			<span className="rtl:text-right" dir="ltr">
 				5859 8370 0911 9658
@@ -46,12 +46,12 @@ const bankAccounts: LedgerAccount[] = [
 		dlCode: "007",
 	},
 	{
-		title: "تجارت / نورا (2904357033)",
+		title: "تجارت / آتیه (2904357033)",
 		slCode: "111005",
 		dlCode: "008",
 	},
 	{
-		title: "پاسارگاد / هومن علائی (216/8000/14020257/1)",
+		title: "پاسارگاد / علیرضا قارونی (216/8000/14020257/1)",
 		description: (
 			<span className="rtl:text-right" dir="ltr">
 				5022 2913 1000 3338
@@ -71,7 +71,7 @@ const bankAccounts: LedgerAccount[] = [
 		dlCode: "016",
 	},
 	{
-		title: "توسعه تعاون / نورا (313.311.7117546.1)",
+		title: "توسعه تعاون / آتیه (313.311.7117546.1)",
 		description: (
 			<span className="rtl:text-right" dir="ltr">
 				5029 0870 0163 9031

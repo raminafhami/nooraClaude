@@ -124,7 +124,7 @@ export class EmailService extends CrudService<EmailDocument> {
       const emailResult = await this.systemMailerService.sendMail({
         ...emailOptions,
         from: {
-          name: 'Noora Azma',
+          name: 'Atieh Pazhouhan Keyfiat',
           address: 'automation@naitco.ir',
         },
       });

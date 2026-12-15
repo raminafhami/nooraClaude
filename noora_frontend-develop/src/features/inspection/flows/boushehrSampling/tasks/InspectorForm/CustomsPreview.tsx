@@ -22,7 +22,7 @@ export const CustomsPreview = ({ data }: { data: FormData }) => {
                   <Image src={logo} alt="logo" width={80} height={80}></Image>
                 </div>
                 <div className="text-center mb-5">
-                  <div className="text-lg">نورا آزما بین الملل</div>
+                  <div className="text-lg">آتیه پژوهان کیفیت</div>
                   <div>بازرسی و خدمات آزمایشگاهی</div>
                 </div>
                 <div className="flex flex-col gap-2">
@@ -133,7 +133,7 @@ export const CustomsPreview = ({ data }: { data: FormData }) => {
 
                             const codes = entries
                               .flatMap((entry) => entry?.codes || [])
-                              .map((code) => `NAIT${code}`)
+                              .map((code) => `apk${code}`)
                               .join(", ");
 
                             return ` ${codes}`;

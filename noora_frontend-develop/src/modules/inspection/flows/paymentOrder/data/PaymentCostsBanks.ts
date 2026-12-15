@@ -22,7 +22,7 @@ export const PaymentCostsBanks: SelectItem<PaymentCostsBanksProps>[] = [
     value: PaymentCostsBanksProps.golnar,
   },
   {
-    label: "ملی - 0226892601006 - هومن علایی",
+    label: "ملی - 0226892601006 - علیرضا قارونی",
     value: PaymentCostsBanksProps.momtaz,
   },
   {
@@ -38,7 +38,7 @@ export const PaymentCostsBanks: SelectItem<PaymentCostsBanksProps>[] = [
     value: PaymentCostsBanksProps.tejaratShort,
   },
   {
-    label: "پاسارگاد هومن علایی - 216/8000/14020257/1",
+    label: "پاسارگاد علیرضا قارونی - 216/8000/14020257/1",
     value: PaymentCostsBanksProps.pasargadHooman,
   },
   {

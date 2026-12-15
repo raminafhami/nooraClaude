@@ -27,7 +27,7 @@ const PDFGenerator: React.FC<Props> = ({
     .replace(/[/ :]/g, "-");
 
   const { toPDF, targetRef } = usePDF({
-    filename: `NAIT${fileName ? `-${fileName}` : ""}-${
+    filename: `apk${fileName ? `-${fileName}` : ""}-${
       caseNo ? `${caseNo}-` : ""
     }${formattedDate}.pdf`,
   });
