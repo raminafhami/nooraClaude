@@ -43,7 +43,6 @@ import { banks } from "@/data/banks";
 import { customs } from "@/data/customs";
 import { updateInstanceData } from "@/felo/instances/services/updateInstanceData";
 import { useInspectionContext } from "@/inspection/context/InspectionContext";
-import { goodsInspectionFieldOptions } from "@/inspection/data/goodsInspectionFields";
 import { tariffCodesStringSchema } from "@/inspection/dispatcher-category/utils/tariffCode";
 import { cn } from "@/lib/utils";
 import { messages } from "@/messages";
@@ -55,6 +54,7 @@ import { getObjectKeys } from "@/utils/object/getObjectKeys";
 
 import { GoodsCustomTariffNosWidget } from "../../../components/GoodsCustomTariffNos/GoodsCustomTariffNosWidget";
 import { GoodsDescriptionsWidget } from "../../../components/GoodsDescriptions/GoodsDescriptionsWidget";
+import { GoodsFieldFromTariffField } from "../../../components/GoodsFieldFromTariff/GoodsFieldFromTariffField";
 import { ids } from "../../../models/Ids";
 import {
 	InspectionMethod,
@@ -414,38 +414,6 @@ function GeneralEditForm() {
               )}
             />
 
-            <FormField
-              control={control}
-              name={ids.goodsField}
-              render={({ field }) => (
-                <FormItem className="col-span-full xs:col-span-9 sm:col-span-7 md:col-span-5 xl:col-span-3 !col-start-1">
-                  <FormLabel>
-                    نوع کالاها <span className="text-xs">(Field of Goods)</span>
-                    :
-                  </FormLabel>
-                  <FormControl>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {goodsInspectionFieldOptions.map((x) => (
-                          <SelectItem
-                            key={x.value}
-                            value={x.value}
-                            visible={x.visible || x.value === field.value}
-                          >
-                            {x.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
             <Seperator className="mt-5" />
 
             <FormField
@@ -798,6 +766,11 @@ function GeneralEditForm() {
             <Seperator className="mt-5" />
 
             <GoodsCustomTariffNosWidget />
+
+            <GoodsFieldFromTariffField
+              label="نوع کالاها (Field of Goods):"
+              className="col-span-full xs:col-span-9 sm:col-span-7 md:col-span-5 xl:col-span-3 !col-start-1"
+            />
 
             <GoodsDescriptionsWidget />
 
