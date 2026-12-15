@@ -3,7 +3,8 @@ import { useRef, useState } from "react";
 import { getBuyerById } from "@/buyers/services/getBuyerById";
 import { Button } from "@/components/ui/button";
 import { getInstances } from "@/felo/instances/services/getInstances";
-import { MaskInput } from "@/form/MaskInput";
+import { Input } from "@/form/Input";
+import { convertPersianNumbersToEnglish } from "@/hrm/schedules/utils/convertPersianNumbersToEnglish";
 import getUserById from "@/identity/users/services/getUserById";
 import { CaseType } from "@/inspection/models/CaseType";
 import { InspectionType } from "@/inspection/models/InspectionType";
@@ -40,7 +41,11 @@ export default function CaseFormAdd({
 	const addBtn = useRef<HTMLButtonElement>(null);
 
 	async function handleSubmit() {
-		if (!caseNo) {
+		const requestNo = convertPersianNumbersToEnglish(caseNo.trim()).replace(
+			/[٠-٩]/g,
+			(digit) => String(digit.charCodeAt(0) - "٠".charCodeAt(0)),
+		);
+		if (!requestNo) {
 			return;
 		}
 
@@ -48,16 +53,20 @@ export default function CaseFormAdd({
 		setError(null);
 
 		try {
+			if (!/^\d+$/.test(requestNo)) {
+				throw new Error("شماره درخواست بازرسی را به‌صورت عددی وارد کنید.");
+			}
+
 			if (!actionName) {
 				throw new Error("عملیات مورد نظر را در ابتدای فرم مشخص نمایید.");
 			}
 
-			const duplicateCaseById = caseNos.indexOf(caseNo) !== -1;
+			const duplicateCaseById = caseNos.includes(requestNo);
 			if (duplicateCaseById) {
 				throw new Error("شماره درخواست مورد نظر در جدول زیر موجود است.");
 			}
 
-			const instance = await fetchInstance(caseNo);
+			const instance = await fetchInstance(requestNo);
 
 			if (
 				actionName === ActionName.Invoice &&
@@ -129,14 +138,14 @@ export default function CaseFormAdd({
 		<div className="col-span-3 col-start-1">
 			<label htmlFor="caseNo">شماره درخواست:</label>
 			<div className="mt-2 flex gap-x-2">
-				<MaskInput
+				<Input
 					className="rounded-lg text-right"
 					dir="ltr"
 					id="caseNo"
-					mask={/^\d+$/}
+					inputMode="numeric"
 					ref={caseNoInp}
 					value={caseNo}
-					onMutate={(v) => setCaseNo(v)}
+					onChange={(event) => setCaseNo(event.target.value)}
 					onKeyDown={(e) => {
 						if (e.key === "Enter") {
 							e.preventDefault();
@@ -266,7 +275,7 @@ async function prepareCaseData(
 		data[instanceIds.paymentStatus] !== InvoicePaymentStatus.Unpaid &&
 		data[instanceIds.paymentStatus] !== InvoicePaymentStatus.PartiallyPaid
 	) {
-		throw new Error("درخواست مورد نظر در مرحله مجاز جهت ثبت وصول نمی باشد.");
+		throw new Error("ثبت وصول برای پرونده‌ای با وضعیت «پرداخت نشده» یا «ناقص پرداخت شده» امکان‌پذیر است.");
 	}
 
 	// buyer
