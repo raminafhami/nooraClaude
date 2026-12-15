@@ -28,7 +28,13 @@ async function LetterPage({
 	const instance: Instance | undefined = await ky
 		.get(`${routes.externalApi}/process-instances/${encryptedId}/public`, {
 			searchParams: {
-				props: ["Assignees", "LetterDate", "LetterReviewStatus"].join(","),
+				props: [
+					"Assignees",
+					"LetterDate",
+					"LetterReviewStatus",
+					"LetterTo",
+					"ReviewerPosition",
+				].join(","),
 			},
 			throwHttpErrors: true,
 		})
