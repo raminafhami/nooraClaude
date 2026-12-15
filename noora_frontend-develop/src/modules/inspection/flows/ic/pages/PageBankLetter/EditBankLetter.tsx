@@ -21,10 +21,7 @@ interface FormData {
 	[ids.bankName]: string;
 	[ids.registrationOrderDate]: string;
 }
-interface Props {
-	onUpdate?: () => void;
-}
-export const EditBankLetter = function EditBankLetter({ onUpdate }: Props) {
+export const EditBankLetter = function EditBankLetter() {
 	const { instance, onInstanceUpdate } = useInspectionContext();
 	const {
 		control,
@@ -52,7 +49,6 @@ export const EditBankLetter = function EditBankLetter({ onUpdate }: Props) {
 				[ids.registrationOrderDate]: data[ids.registrationOrderDate],
 			});
 			onInstanceUpdate(data);
-			onUpdate && onUpdate();
 		} catch (e: unknown) {
 			toast.error("خطایی رخ داد!");
 		} finally {
@@ -76,7 +72,7 @@ export const EditBankLetter = function EditBankLetter({ onUpdate }: Props) {
 				<Label>تغییر اطلاعات</Label>
 				<form
 					onSubmit={handleSubmit(onSubmit)}
-					className="ml-10 mt-6 rounded-2xl bg-gray-100 p-4"
+					className="mt-6 rounded-2xl bg-gray-100 p-4"
 				>
 					<div className="my-4">
 						<Label>

@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useState } from "react";
+import { memo, ReactNode, useEffect, useState } from "react";
 
 import { AlertDescription } from "@/components/ui/alert";
 import { DestructiveAlert } from "@/components/ui/alert/destructive-alert";
@@ -36,94 +36,77 @@ const keysAndLabels = [...templateKeysAndLabels, ...panelOnlyKeysAndLabels];
 export const bankLetterKeys = keysAndLabels.map((x) => x.key);
 
 function isMissing(value: unknown): boolean {
-	return value === undefined || value === null || value === "";
+	return value == null || (typeof value === "string" && value.trim() === "");
 }
 
-export const PageBankLetter = memo(function PageBankLetter(): React.ReactNode {
+export const PageBankLetter = memo(function PageBankLetter({
+	editor = <EditBankLetter />,
+}: {
+	editor?: ReactNode;
+}): ReactNode {
 	const { instance, onInstanceUpdate } = useInspectionContext();
+	const { id, parameters } = instance;
 
-	const [isLoading, setLoading] = useState<boolean>(false);
-	const [error, setError] = useState<React.ReactNode | null>(null);
-	const [missingLabels, setMissingLabels] = useState<string[]>([]);
+	const [isLoading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
+		let active = true;
 		(async () => {
-			let data: any = instance.parameters || {};
-
-			const incompleteData: string[] = [];
-			const updateData: any = {};
-
+			setLoading(true);
+			setError(null);
 			try {
-				setLoading(true);
-				setError(null);
-
-				const needsFetch = keysAndLabels.some((x) => data[x.key] === undefined);
-				if (needsFetch) {
-					data = await getInstanceById(
-						instance.id,
-						keysAndLabels.map((x) => x.key),
-					).then((next) => ({
-						...(instance.parameters || {}),
-						...(next.parameters || {}),
-					}));
+				const result = await getInstanceById(id, bankLetterKeys);
+				if (active && result.parameters) {
+					onInstanceUpdate(result.parameters);
 				}
-
-				keysAndLabels.forEach((item) => {
-					if (data[item.key] !== undefined) {
-						updateData[item.key] = data[item.key];
-					}
-				});
-
-				templateKeysAndLabels.forEach((item) => {
-					if (item.label && isMissing(data[item.key])) {
-						incompleteData.push(item.label);
-					}
-				});
-
-				if (Object.keys(updateData).length !== 0) {
-					onInstanceUpdate(updateData);
+			} catch (err) {
+				if (active) {
+					console.error(err);
+					setError("اطلاعات پرونده برای ویرایش نامه دریافت نشد.");
 				}
-
-				setMissingLabels(incompleteData);
-			} catch (err: any) {
-				console.error(err);
-				setError(err.message || "Something went wrong.");
 			} finally {
-				setLoading(false);
+				if (active) setLoading(false);
 			}
 		})();
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
+		return () => {
+			active = false;
+		};
+	}, [id, onInstanceUpdate]);
 
 	const hasBankIdentity =
-		!isMissing(instance.parameters?.[ids.bankName]) &&
-		!isMissing(instance.parameters?.[ids.bankBranch]);
+		!isMissing(parameters?.[ids.bankName]) &&
+		!isMissing(parameters?.[ids.bankBranch]);
+	const missingLabels = templateKeysAndLabels.flatMap(({ key, label }) =>
+		label && isMissing(parameters?.[key]) ? [label] : [],
+	);
+
+	if (isLoading) return <Loading size="sm">در حال دریافت اطلاعات...</Loading>;
 
 	return (
-		<>
-			{isLoading ? (
-				<Loading size="sm">در حال دریافت اطلاعات...</Loading>
-			) : error ? (
+		<div className="space-y-6">
+			{error ? (
 				<DestructiveAlert>
 					<AlertDescription>{error}</AlertDescription>
 				</DestructiveAlert>
-			) : !hasBankIdentity ? (
-				<EditBankLetter />
 			) : (
-				<div className="space-y-6">
-					{missingLabels.length > 0 && (
-						<DestructiveAlert>
-							<AlertDescription>
-								{`برخی فیلدهای نامه ناقص است (${missingLabels.join("، ")}). در صورت خطا در پیش‌نمایش، از پنل ویرایش تکمیل کنید.`}
-							</AlertDescription>
-						</DestructiveAlert>
-					)}
-					{/* Vertical stack: EditBankLetter is w-full and must not crush the preview. */}
-					<div className="space-y-12">
-						<BankLetterDisplay />
-					</div>
-				</div>
+				missingLabels.length > 0 && (
+					<p className="text-sm text-muted-foreground">
+						{`اطلاعات تکمیل‌نشدهٔ نامه (${missingLabels.join("، ")})`}
+					</p>
+				)
 			)}
-		</>
+			<div className="grid min-w-0 items-start gap-8 2xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+				<div className="min-w-0 space-y-3">
+					<BankLetterDisplay canExport={!error && hasBankIdentity} />
+					{!error && !hasBankIdentity && (
+						<p className="text-sm text-muted-foreground">
+							برای دانلود و چاپ، نام بانک و شعبه را ثبت کنید.
+						</p>
+					)}
+				</div>
+				{!error && editor}
+			</div>
+		</div>
 	);
 });
