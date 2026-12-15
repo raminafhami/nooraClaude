@@ -12,11 +12,11 @@ import { ids } from "../../models/Ids";
 import { BankLetterDisplay } from "./BankLetterDisplay";
 import { EditBankLetter } from "./EditBankLetter";
 
-const keysAndLabels: { key: string; label?: string }[] = [
+/** Fields needed to render the acceptance-letter HTML template. */
+const templateKeysAndLabels: { key: string; label?: string }[] = [
 	{ key: ids.buyer, label: "خریدار" },
 	{ key: ids.bankBranch, label: "شعبه بانک" },
 	{ key: ids.bankName, label: "بانک" },
-	{ key: ids.customName, label: "گمرک" },
 	{ key: ids.goodsCustomTariffNos, label: "شماره تعرفه گمرکی کالاها" },
 	{ key: ids.goodsDescriptions, label: "شرح کالاها" },
 	{ key: ids.inspectionMethod },
@@ -26,13 +26,25 @@ const keysAndLabels: { key: string; label?: string }[] = [
 	{ key: ids.registrationOrderNo, label: "شماره ثبت سفارش" },
 ];
 
+/** Extra fields shown in the edit panel; must not block letter preview. */
+const panelOnlyKeysAndLabels: { key: string; label?: string }[] = [
+	{ key: ids.customName, label: "گمرک" },
+];
+
+const keysAndLabels = [...templateKeysAndLabels, ...panelOnlyKeysAndLabels];
+
 export const bankLetterKeys = keysAndLabels.map((x) => x.key);
+
+function isMissing(value: unknown): boolean {
+	return value === undefined || value === null || value === "";
+}
 
 export const PageBankLetter = memo(function PageBankLetter(): React.ReactNode {
 	const { instance, onInstanceUpdate } = useInspectionContext();
 
 	const [isLoading, setLoading] = useState<boolean>(false);
 	const [error, setError] = useState<React.ReactNode | null>(null);
+	const [missingLabels, setMissingLabels] = useState<string[]>([]);
 
 	useEffect(() => {
 		(async () => {
@@ -42,35 +54,37 @@ export const PageBankLetter = memo(function PageBankLetter(): React.ReactNode {
 			const updateData: any = {};
 
 			try {
-				if (
-					keysAndLabels.filter((x) => data[x.key] === undefined).length !== 0
-				) {
-					setLoading(true);
-					setError(null);
+				setLoading(true);
+				setError(null);
 
+				const needsFetch = keysAndLabels.some((x) => data[x.key] === undefined);
+				if (needsFetch) {
 					data = await getInstanceById(
 						instance.id,
 						keysAndLabels.map((x) => x.key),
-					).then((instance) => instance.parameters || {});
-
-					keysAndLabels.forEach((item) => {
-						if (data[item.key] === undefined && item.label) {
-							incompleteData.push(item.label);
-						} else {
-							updateData[item.key] = data[item.key];
-						}
-					});
+					).then((next) => ({
+						...(instance.parameters || {}),
+						...(next.parameters || {}),
+					}));
 				}
+
+				keysAndLabels.forEach((item) => {
+					if (data[item.key] !== undefined) {
+						updateData[item.key] = data[item.key];
+					}
+				});
+
+				templateKeysAndLabels.forEach((item) => {
+					if (item.label && isMissing(data[item.key])) {
+						incompleteData.push(item.label);
+					}
+				});
 
 				if (Object.keys(updateData).length !== 0) {
 					onInstanceUpdate(updateData);
 				}
 
-				if (incompleteData.length !== 0) {
-					throw new Error(
-						`فیلدهای مقابل تکمیل نشده اند: ${incompleteData.join("، ")}`,
-					);
-				}
+				setMissingLabels(incompleteData);
 			} catch (err: any) {
 				console.error(err);
 				setError(err.message || "Something went wrong.");
@@ -81,6 +95,10 @@ export const PageBankLetter = memo(function PageBankLetter(): React.ReactNode {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
+	const hasBankIdentity =
+		!isMissing(instance.parameters?.[ids.bankName]) &&
+		!isMissing(instance.parameters?.[ids.bankBranch]);
+
 	return (
 		<>
 			{isLoading ? (
@@ -89,15 +107,21 @@ export const PageBankLetter = memo(function PageBankLetter(): React.ReactNode {
 				<DestructiveAlert>
 					<AlertDescription>{error}</AlertDescription>
 				</DestructiveAlert>
-			) : !instance.parameters[ids.bankName] ||
-			  !instance.parameters[ids.bankBranch] ? (
-				// <Alert intent="info">نامه بانک برای این درخواست تعریف نشده است.</Alert>
+			) : !hasBankIdentity ? (
 				<EditBankLetter />
 			) : (
-				// Vertical/stacked layout (not bare `flex`): EditBankLetter is `w-full`
-				// and previously crushed the letter preview + download buttons in a row.
-				<div className="space-y-12">
-					<BankLetterDisplay />
+				<div className="space-y-6">
+					{missingLabels.length > 0 && (
+						<DestructiveAlert>
+							<AlertDescription>
+								{`برخی فیلدهای نامه ناقص است (${missingLabels.join("، ")}). در صورت خطا در پیش‌نمایش، از پنل ویرایش تکمیل کنید.`}
+							</AlertDescription>
+						</DestructiveAlert>
+					)}
+					{/* Vertical stack: EditBankLetter is w-full and must not crush the preview. */}
+					<div className="space-y-12">
+						<BankLetterDisplay />
+					</div>
 				</div>
 			)}
 		</>

@@ -288,6 +288,9 @@ export class FilesController {
       `./assets/templates/${queryParam.template}`,
       'utf8',
     );
+    if (!variablesData) {
+      return '';
+    }
     const html = ejs.compile(template)(variablesData);
     if (queryParam.download == '1') {
       const file = (await generatePdfStream(html)) as any;
@@ -297,6 +300,7 @@ export class FilesController {
       });
       return new StreamableFile(file);
     } else {
+      res.set({ 'Content-Type': 'text/html; charset=utf-8' });
       return new HtmlResponse(html);
     }
   }
