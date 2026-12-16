@@ -1,4 +1,5 @@
 <!-- prettier-ignore -->
+<% const formatDate = (value) => String(value ?? '').replaceAll('/', '-') || '-'; %>
 <html dir="ltr" lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -23,6 +24,7 @@
       }
 
       .template .page {
+        position: relative;
         overflow: hidden;
         display: block;
         margin: 0 auto;
@@ -49,6 +51,7 @@
   <body>
     <div class="template">
       <div class="page pl-[0.5cm] pr-8 pt-[0.5cm] pb-[2.5cm] text-[10px]/[14px]" data-size="A4">
+        <img src="/backend/cdn/images/atieh-logo.png" alt="Atieh Pajhouhan Keyfiat" style="position:absolute;top:18px;right:28px;width:62px;height:auto" />
         <div>
           <div class="flex">
             <div class="w-24 font-bold">CERTIFICATE NO.</div>
@@ -61,7 +64,7 @@
             <div class="w-24 font-bold">ISSUE DATE</div>
             <div class="mx-3 font-bold">:</div>
             <div class="grow">
-              <%= CertificateIssueDate?.replaceAll('/', '-') || '-' %>
+              <%= formatDate(CertificateIssueDate) %>
             </div>
           </div>
           <div class="flex">
@@ -85,7 +88,7 @@
           <div class="flex">
             <div class="basis-44 shrink-0 font-bold">P/I DATE</div>
             <div class="mx-3 font-bold">:</div>
-            <div class="grow"><%= ProformaDate.replaceAll('/', '-') %></div>
+            <div class="grow"><%= formatDate(ProformaDate) %></div>
           </div>
 
           <div class="my-2"></div>
@@ -93,15 +96,15 @@
           <div class="flex">
             <div class="basis-44 shrink-0 font-bold">SAMPLING DATE</div>
             <div class="mx-3 font-bold">:</div>
-            <div class="grow"><%= SamplingDate.replaceAll('/', '-') %></div>
+            <div class="grow"><%= formatDate(SamplingDate) %></div>
           </div>
 
           <div class="flex">
             <div class="basis-44 shrink-0 font-bold">TEST DATE</div>
             <div class="mx-3 font-bold">:</div>
             <div class="grow">
-              <%= `${TestDateStart.replaceAll('/', '-')} to
-              ${TestDateEnd.replaceAll('/', '-')}` %>
+              <%= `${formatDate(TestDateStart)} to
+              ${formatDate(TestDateEnd)}` %>
             </div>
           </div>
 
@@ -109,7 +112,7 @@
             <div class="basis-44 shrink-0 font-bold">TEST ISSUANCE DATE</div>
             <div class="mx-3 font-bold">:</div>
             <div class="grow">
-              <%= TestIssuanceDate.replaceAll('/', '-') %>
+              <%= formatDate(TestIssuanceDate) %>
             </div>
           </div>
 
@@ -117,7 +120,7 @@
             <div class="basis-44 shrink-0 font-bold">LOADING DATE</div>
             <div class="mx-3 font-bold">:</div>
             <div class="grow">
-              <%= LoadingDate.replaceAll('/', '-') %>
+              <%= formatDate(LoadingDate) %>
             </div>
           </div>
 
@@ -125,8 +128,8 @@
             <div class="basis-44 shrink-0 font-bold">INSPECTION DATE</div>
             <div class="mx-3 font-bold">:</div>
             <div class="grow">
-              <%= `${InspectionDateStart.replaceAll('/', '-')} to
-              ${InspectionDateEnd.replaceAll('/', '-')}` %>
+              <%= `${formatDate(InspectionDateStart)} to
+              ${formatDate(InspectionDateEnd)}` %>
             </div>
           </div>
 
@@ -271,7 +274,7 @@
                 </tr>
               </thead>
               <tbody>
-                <% Goods.map((x, i) => { %>
+                <% (Array.isArray(Goods) ? Goods : []).forEach((x, i) => { %>
                 <tr>
                   <td class="px-1 border-2 border-black text-center">
                     <%= i + 1 %>
@@ -280,22 +283,22 @@
                     <%= x.qty %>
                   </td>
                   <td class="px-1 border-2 border-black text-center">
+                    <%= x.packingOrUnit %>
+                  </td>
+                  <td class="px-1 border-2 border-black text-center">
                     <%= x.netWeight %>
                   </td>
                   <td class="px-1 border-2 border-black text-center">
                     <%= x.grossWeight %>
                   </td>
                   <td class="px-1 border-2 border-black text-center">
-                    <%= x.packingOrUnit %>
+                    <span style="white-space:pre-line"><%= x.description ?? "" %></span>
                   </td>
                   <td class="px-1 border-2 border-black text-center">
-                    <%- x.description.replaceAll('\n', '<br />') %>
+                    <span style="white-space:pre-line"><%= x.customTariffNoOrHsCode ?? "" %></span>
                   </td>
                   <td class="px-1 border-2 border-black text-center">
-                    <%- x.customTariffNoOrHsCode.replaceAll('\n', '<br />') %>
-                  </td>
-                  <td class="px-1 border-2 border-black text-center">
-                    <%- x.document.replaceAll('\n', '<br />') %>
+                    <span style="white-space:pre-line"><%= x.document ?? "" %></span>
                   </td>
                 </tr>
                 <% }); %>
@@ -303,8 +306,8 @@
             </table>
           </div>
           <div>
-            Original/Authenticated copy of Test Report dated <%= `${TestDateStart.replaceAll('/', '-')} to
-            ${TestDateEnd.replaceAll('/', '-')}` %>, MD/SD dated <%= TestIssuanceDate.replaceAll('/', '-') %>/ (Effective Date and
+            Original/Authenticated copy of Test Report dated <%= `${formatDate(TestDateStart)} to
+            ${formatDate(TestDateEnd)}` %>, MD/SD dated <%= formatDate(TestIssuanceDate) %>/ (Effective Date and
             Term) and its Annexes are attached.
           </div>
 
@@ -319,7 +322,7 @@
           <div class="flex">
             <div class="basis-44 shrink-0 font-bold">B/L DATE</div>
             <div class="mx-3 font-bold">:</div>
-            <div class="grow"><%= BillOfLadingDate.replaceAll('/', '-') %></div>
+            <div class="grow"><%= formatDate(BillOfLadingDate) %></div>
           </div>
 
           <div class="flex">
@@ -347,8 +350,8 @@
           <div class="font-bold">REMARK:</div>
           <div class="font-bold text-justify">
             <%= `Place and date of inspection Located in ${InspectionPlace} on
-            ${InspectionDateStart.replaceAll('/', '-')} to
-            ${InspectionDateEnd.replaceAll('/', '-')} and the sample was
+            ${formatDate(InspectionDateStart)} to
+            ${formatDate(InspectionDateEnd)} and the sample was
             tested in the laboratory of the ${LabName}.
             Concluded that the goods are in conformity with international
             standards. Furthermore, we confirm that the test report is
@@ -373,11 +376,14 @@
           </div>
           <div class="font-bold">STAMP & SIGNATURE</div>
           <div class="font-bold">NAME AND POSITION: ALIREZA GHAROUNI, ceo</div>
-          <div class="font-bold">DATE OF ISSUE: <%= CertificateIssueDate?.replaceAll('/', '-') || '-' %></div>
+          <div class="font-bold">DATE OF ISSUE: <%= formatDate(CertificateIssueDate) %></div>
 
           <div class="my-4"></div>
 
           <div class="font-bold">FILE NO: <%= caseNo %></div>
+          <% if (typeof qrCode === "string" && qrCode.startsWith("data:image/png;base64,")) { %>
+            <img src="<%= qrCode %>" alt="Certificate verification QR code" style="position:absolute;right:22px;bottom:22px;width:76px;height:76px" />
+          <% } %>
         </div>
       </div>
     </div>

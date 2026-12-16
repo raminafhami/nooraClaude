@@ -30,6 +30,7 @@ async function InspectionPage({
 							"Inspection_Case_IC",
 							"Inspection_Case_LC",
 							"Inspection_Case_Bank_COI",
+							"Inspection_Case_COI",
 						],
 					},
 				}),

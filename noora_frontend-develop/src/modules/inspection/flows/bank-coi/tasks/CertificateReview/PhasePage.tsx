@@ -14,7 +14,6 @@ import { FieldError } from "@/form/FieldError";
 import { Textarea } from "@/form/textarea";
 import { getIndicatorCounterByKey } from "@/indicator/services/getIndicatorCounterByKey";
 import Referrer from "@/inspection/flows/_module/referrer/Referrer";
-import { checkCoordinatorAndCustomerBalance } from "@/inspection/services/checkCoordinatorAndCustomerBalance";
 import { messages } from "@/messages";
 import Select from "@/ui/Select/Select";
 import { Seperator } from "@/ui/Seperator";
@@ -78,7 +77,6 @@ export function PhasePage() {
 		if (hooks.get().length === 0) {
 			hooks.registerHook("pre-submit", async ({ task, data }) => {
 				if (data[ids.certificateReviewStatus] === ReviewStatus.Confirm) {
-					await checkCoordinatorAndCustomerBalance(task);
 
 					data[ids.certificateIssueDate] = moment().format("YYYY-MM-DD");
 					data[ids.certificateIssueNo] =

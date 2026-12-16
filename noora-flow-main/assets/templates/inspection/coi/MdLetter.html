@@ -1,9 +1,10 @@
+<% const formatDate = (value) => String(value ?? '').replaceAll('/', '-') || '-'; %>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DECLERATION OF CONFORMITY (MD/SD)</title>
+    <title>DECLARATION OF CONFORMITY (MD/SD)</title>
     <link href="/backend/cdn/fonts/vazirmatn/non-latin/font-face.css" rel="stylesheet" />
     <script src="/backend/cdn/js/tailwindcss/tailwindcss-v3.4.5.min.js"></script>
     <style>
@@ -22,6 +23,7 @@
       }
 
       .template .page {
+        position: relative;
         overflow: hidden;
         display: block;
         margin: 0 auto;
@@ -49,14 +51,15 @@
   <body>
     <div class="template">
       <div class="page" data-size="A4">
+        <img src="/backend/cdn/images/atieh-logo.png" alt="Atieh Pajhouhan Keyfiat" style="position:absolute;top:18px;right:28px;width:62px;height:auto" />
         <div class="flex px-20 py-8 text-sm/5 flex-col">
           <div class="flex mt-32 ms-auto me-8 gap-x-2">
             <span class="font-bold">Date: </span>
-            <span><%= TestDateEnd.replaceAll('/', '-') %></span>
+            <span><%= formatDate(TestDateEnd) %></span>
           </div>
 
           <div class="mt-8 mb-3 text-lg font-bold text-center">
-            DECLERATION OF CONFORMITY (MD/SD)
+            DECLARATION OF CONFORMITY (MD/SD)
           </div>
 
           <div class="ps-4 py-6">
@@ -69,7 +72,7 @@
             <div class="flex">
               <div class="w-48 font-bold shrink-0">P/I DATE</div>
               <div class="mx-3">:</div>
-              <div class="grow text-left"><%= ProformaDate.replaceAll('/', '-') %></div>
+              <div class="grow text-left"><%= formatDate(ProformaDate) %></div>
             </div>
 
             <div class="my-4"></div>

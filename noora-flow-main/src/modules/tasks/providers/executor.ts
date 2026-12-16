@@ -346,17 +346,25 @@ export class Executor implements OnModuleInit {
    */
   // todo task change new
   async parallelHandler(processInstance, gateway, userId?: string) {
+    // Both incoming COI paths are alternatives. This gateway starts the two
+    // certificate tasks; their separate downstream gateway joins them.
+    if (
+      processInstance.processDefinitionKey === 'Inspection_Case_COI' &&
+      gateway.key === 'Gateway_0he9taa'
+    ) {
+      await this.iterateNextStages(processInstance, gateway.nextStages, userId);
+      return;
+    }
+
     const sourceStages = processInstance.stages.filter((stage) =>
       stage.nextStages.includes(gateway.key),
     );
-    console.log({ sourceStages });
 
     const completedStages = sourceStages.filter(
       (stage) =>
         stage.status === Constants.STAGE_STATUSES.COMPLETED ||
         stage.status === Constants.STAGE_STATUSES.ERROR,
     );
-    console.log({ completedStages });
 
     if (sourceStages.length === completedStages.length) {
       for (const stageKey of gateway.nextStages) {
