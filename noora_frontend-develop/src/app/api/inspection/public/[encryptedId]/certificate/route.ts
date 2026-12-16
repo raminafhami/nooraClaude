@@ -10,6 +10,10 @@ import {
 	BANK_COI_CERTIFICATE_TEMPLATE,
 } from "@/inspection/flows/bank-coi/consts";
 import {
+	COI_CERTIFICATE_KEYS,
+	COI_CERTIFICATE_TEMPLATE,
+} from "@/inspection/flows/coi/consts";
+import {
 	IC_CERTIFICATE_KEYS,
 	IC_CERTIFICATE_TEMPLATE,
 } from "@/inspection/flows/ic/consts";
@@ -35,6 +39,10 @@ const CERTIFICATE_GENERATOR_REGISTRY: Record<
 		keys: BANK_COI_CERTIFICATE_KEYS,
 		template: BANK_COI_CERTIFICATE_TEMPLATE,
 	},
+	Inspection_Case_COI: {
+		keys: COI_CERTIFICATE_KEYS,
+		template: COI_CERTIFICATE_TEMPLATE,
+	},
 };
 
 const GET = async (
@@ -52,6 +60,7 @@ const GET = async (
 								"Inspection_Case_IC",
 								"Inspection_Case_LC",
 								"Inspection_Case_Bank_COI",
+								"Inspection_Case_COI",
 							],
 						},
 					}),
@@ -102,6 +111,14 @@ const GET = async (
 			)
 			.json<ApiSuccessResponse<InstanceApi>>()
 			.then((response) => parseInstance(response.result));
+
+		if (
+			instance.processKey === "Inspection_Case_COI" &&
+			(!instanceWithData.parameters?.CertificateIssueNo ||
+				!instanceWithData.parameters?.CertificateIssueDate)
+		) {
+			return NextResponse.json({ message: "Certificate was not issued." }, { status: 404 });
+		}
 
 		const publicUrl = getInspectionPublicUrl(params.encryptedId);
 		const qrCode = await getInspectionQrCode(publicUrl);

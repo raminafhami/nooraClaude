@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import logo from "@/assets/images/noorazmalogo.png";
 import { Button } from "@/components/ui/button";
 import {
 	firstTaskRoute,
@@ -205,7 +204,13 @@ export function ContractPreview({
               </div> */}
           <div className="flex justify-between items-center px-12">
             <div>
-              <Image className="w-[3cm]" src={logo} alt="Logo" />
+              <Image
+                className="h-[4.59cm] w-[3cm] object-contain"
+                width={113}
+                height={173}
+                src="/images/header-logo.png"
+                alt="آتیه پژوهان کیفیت"
+              />
             </div>
             <div className="text-center pb-4">قرارداد کار مدت موقت</div>
             <div>
@@ -349,7 +354,13 @@ export function ContractPreview({
               </div> */}
           <div className="flex justify-between items-center px-12">
             <div>
-              <Image className="w-[3cm]" src={logo} alt="Logo" />
+              <Image
+                className="h-[4.59cm] w-[3cm] object-contain"
+                width={113}
+                height={173}
+                src="/images/header-logo.png"
+                alt="آتیه پژوهان کیفیت"
+              />
             </div>
             <div>
               <div>تاریخ: {toFarsiNum(contractDetails?.signDate)}</div>

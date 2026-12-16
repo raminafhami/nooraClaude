@@ -201,7 +201,9 @@ function InstanceCreateForm({
 				const isFeasibility = processKey === "Inspection_Feasibility";
 				const proformaFields = pickContractProforma(contractNumber);
 
-				if (selectedTemplate.process.useCN && buyer) {
+				const copyParties =
+					selectedTemplate.process.useCN || processKey === "Inspection_Case_COI";
+				if (copyParties && buyer) {
 					const parsedBuyer = parseBuyer(buyer);
 					parameters.Buyer = parsedBuyer;
 					if (
@@ -211,7 +213,7 @@ function InstanceCreateForm({
 						parameters.BuyerNameEn = parsedBuyer.nameEn;
 					}
 				}
-				if (selectedTemplate.process.useCN && customer) {
+				if (copyParties && customer) {
 					parameters.Assignees = { customer: parseUserLookup(customer) };
 				}
 				if (
@@ -294,13 +296,17 @@ function InstanceCreateForm({
 				parameters.CaseType = "official";
 			}
 
+			const starterGroup =
+				selectedTemplate.group?.name ??
+				selectedTemplate.process.starters.groups.at(0) ??
+				null;
 			const createdInstance = await createInstance({
 				processId: selectedTemplate.process.id,
 				parameters: {
 					ownerGroup:
-						(selectedTemplate.group?.name ||
-							selectedTemplate.process.starters.groups.at(0)) ??
-						null,
+						processKey === "Inspection_Case_COI" && starterGroup === "coi-manager"
+							? "coi-admin"
+							: starterGroup,
 					...parameters,
 				},
 				cnId: contractNumber?.id,

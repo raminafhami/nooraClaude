@@ -25,6 +25,8 @@ function CoverLetterList() {
 		() => ({
 			CaseNo: instance.caseNo,
 			BuyerName: instance.parameters[ids.buyer]?.nameEn,
+			BuyerNameFa: instance.parameters[ids.buyer]?.name,
+			LabName: instance.parameters[ids.labName],
 			CertificateIssueDate: instance.parameters[
 				ids.certificateIssueDate
 			]?.replaceAll("/", "-"),
@@ -82,10 +84,7 @@ function CoverLetterList() {
 						className="flex size-8 rounded-full"
 						size="icon"
 						onClick={() => {
-							const data = {
-								...commonData,
-								LabName: instance.parameters[ids.labName],
-							};
+							const data = { ...commonData };
 
 							replaceUndefined(data);
 
@@ -159,10 +158,7 @@ function CoverLetterList() {
 						className="flex size-8 rounded-full"
 						size="icon"
 						onClick={() => {
-							const data = {
-								...commonData,
-								BuyerNameFa: instance.parameters[ids.buyer]?.name,
-							};
+							const data = { ...commonData };
 
 							replaceUndefined(data);
 

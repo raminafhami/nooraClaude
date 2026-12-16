@@ -2,7 +2,6 @@ import moment from "jalali-moment";
 import Image from "next/image";
 import React from "react";
 
-import logo from "@/assets/images/nait-logo.png";
 
 import { FormData } from "./PhasePage";
 
@@ -15,7 +14,13 @@ export const CustomsPreview = ({ data }: { data: FormData }) => {
             <div className="m-5 mb-1">
               <div className="flex justify-between">
                 <div className="pb-2">
-                  <Image src={logo} alt="logo" width={80} height={80} />
+                  <Image
+                    src="/images/header-logo.png"
+                    alt="آتیه پژوهان کیفیت"
+                    className="object-contain"
+                    width={80}
+                    height={80}
+                  />
                 </div>
                 <div className="text-center mb-5">
                   <div className="text-lg">آتیه پژوهان کیفیت</div>

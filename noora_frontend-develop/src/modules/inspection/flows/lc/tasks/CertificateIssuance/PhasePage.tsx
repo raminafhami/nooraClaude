@@ -17,7 +17,6 @@ import { Textarea } from "@/form/textarea";
 import { getIndicatorCounterByKey } from "@/indicator/services/getIndicatorCounterByKey";
 import Referrer from "@/inspection/flows/_module/referrer/Referrer";
 import { CaseType, caseType } from "@/inspection/models/CaseType";
-import { checkCoordinatorAndCustomerBalance } from "@/inspection/services/checkCoordinatorAndCustomerBalance";
 import { messages } from "@/messages";
 import Select from "@/ui/Select/Select";
 import { Seperator } from "@/ui/Seperator";
@@ -91,7 +90,6 @@ export function PhasePage() {
 					data[ids.certificateIssuanceStatus] ===
 					CertificateReviewStatus.Confirm
 				) {
-					await checkCoordinatorAndCustomerBalance(task);
 
 					const counter = await getIndicatorCounterByKey("ic-certificate");
 					data[ids.certificateIssueNo] = `apk${counter}`;
