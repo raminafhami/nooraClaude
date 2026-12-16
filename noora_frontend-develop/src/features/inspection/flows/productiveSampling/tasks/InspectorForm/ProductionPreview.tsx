@@ -2,7 +2,6 @@ import moment from "jalali-moment";
 import Image from "next/image";
 import React from "react";
 
-import logo from "@/assets/images/nait-logo.png";
 import { Task } from "@/felo/tasks/models/Task";
 
 import { Ids } from "../../data/Ids";
@@ -25,7 +24,13 @@ export const ProductionPreview = ({
 					<div className="m-5 mb-1">
 						<div className="flex justify-between">
 							<div className="pb-2">
-								<Image src={logo} alt="logo" width={80} height={80}></Image>
+								<Image
+								  src="/images/header-logo.png"
+								  alt="آتیه پژوهان کیفیت"
+								  className="object-contain"
+								  width={80}
+								  height={80}
+								/>
 							</div>
 							<div className="mb-5 text-center">
 								<div className="text:xl md:text-2xl">آتیه پژوهان کیفیت</div>

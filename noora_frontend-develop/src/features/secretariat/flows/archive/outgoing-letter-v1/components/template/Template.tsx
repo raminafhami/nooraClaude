@@ -101,7 +101,7 @@ export function Template({ date, no, isFile }: Props) {
             <div className="text-center font-bold">
               <div>با تشکر</div>
               <div>مدیرعامل</div>
-              <div>جواد مرادی</div>
+              <div>علیرضا قارونی</div>
             </div>
           </div>
           {/* 
