@@ -64,15 +64,35 @@
       .letter-body table { border-collapse: collapse; max-width: 100%; }
       .letter-body :is(th, td) { border: 1px solid; padding: 1mm 2mm; }
       .letter-body :is(img, svg) { max-width: 100%; height: auto; }
+      .letter-signature-artwork {
+        display: flex;
+        width: min(100%, 70mm);
+        align-items: center;
+        justify-content: center;
+        gap: 4mm;
+        margin: 2mm auto 0;
+      }
+      .letter-signature-artwork .handwritten-signature {
+        display: block;
+        width: 35mm;
+        height: 20mm;
+        object-fit: contain;
+        flex: 0 1 auto;
+      }
+      .letter-signature-artwork .company-seal {
+        display: block;
+        width: 30mm;
+        height: auto;
+        flex: 0 1 auto;
+      }
       .letter-signature {
         break-inside: avoid;
         margin: 8mm auto 0 5mm;
-        width: 55mm;
+        width: 70mm;
         text-align: center;
         font-size: 9.5pt;
         font-weight: 600;
       }
-      .letter-signature img { display: block; width: 48mm; height: 27mm; object-fit: contain; margin: 1mm auto 0; }
       .automation-label {
         position: fixed;
         left: -16px;
@@ -125,7 +145,10 @@
                 <div>با تشکر</div>
                 <div><%= reviewer.name %></div>
                 <div><%= ReviewerPosition %></div>
-                <div style="display:flex;align-items:center;justify-content:center;gap:2mm"><img src="<%= signature %>" alt="امضا" /><img src="/backend/cdn/images/atieh-letter-seal.jpg" alt="مهر شرکت" style="width:24mm!important;height:13mm!important;object-fit:contain;margin:0!important;flex-shrink:0" /></div>
+                <div class="letter-signature-artwork">
+                  <img class="handwritten-signature" src="<%= signature %>" alt="امضا" />
+                  <img class="company-seal" src="/backend/cdn/images/atieh-letter-seal.png" alt="مهر شرکت" />
+                </div>
               </div>
             <% } %>
           </main>

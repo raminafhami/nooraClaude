@@ -2856,10 +2856,12 @@
                 <div>FILE NO: <%= caseNo %></div>
 
                 <% if (typeof withSignature !== 'undefined' && withSignature) { %>
-                <div class="absolute mt-2 ml-8 text-[12px]" style="font-family: 'Segoe Script';">
-                  <div>On be half of</div>
-                  <div>Alireza Gharouni</div>
-                <img src="/backend/cdn/images/atieh-certificate-seal.jpg" alt="مهر شرکت" style="width:25mm;height:14mm;object-fit:contain;position:absolute;left:33mm;top:-3mm" />
+                <div class="mt-2 text-[12px]" style="display:flex;align-items:center;gap:4mm;font-family:'Segoe Script'">
+                  <div>
+                    <div>On behalf of</div>
+                    <div>Alireza Gharouni</div>
+                  </div>
+                  <img src="/backend/cdn/images/atieh-certificate-seal.png" alt="مهر شرکت" style="width:32mm;height:auto;display:block;flex:none" />
                 </div>
                 <% } %>
               </div>
