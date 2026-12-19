@@ -6,6 +6,7 @@ interface Props {
   name: string;
   output: string;
   data: object;
+  instanceId?: string;
 }
 
 async function downloadTemplate(props: Props) {

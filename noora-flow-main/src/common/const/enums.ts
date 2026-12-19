@@ -83,6 +83,12 @@ export enum BankCodes {
 }
 
 export enum currencies {
+  Dirham = 'dirham',
+  Pound = 'pound',
+  Lira = 'lira',
+  Yen = 'yen',
+  Rupee = 'rupee',
+  Ruble = 'ruble',
   Euro = 'euro',
   Dollar = 'dollar',
   Yuan = 'yuan',

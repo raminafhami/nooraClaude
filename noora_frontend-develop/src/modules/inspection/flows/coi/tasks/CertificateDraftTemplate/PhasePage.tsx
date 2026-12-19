@@ -114,6 +114,8 @@ export function PhasePage() {
 		};
 
 		docxGenerator({
+			instanceId: task.instanceId,
+			withCompanySeal: false,
 			docxPath: "/docx/inspection/coi/Certificate.docx",
 			outPutFileName: `${task.caseNo} Certificate${
 				task.data[ids.certificateIssueNo] ? "" : ` (Draft)`

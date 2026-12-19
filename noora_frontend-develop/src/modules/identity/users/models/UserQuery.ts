@@ -23,6 +23,6 @@ export type UserQuerySort = {
 
 export type UserQuerySortParam = keyof User | (string & {});
 
-export type UserQueryPopulate = "groups" | "userFiles";
+export type UserQueryPopulate = "groups" | "userFiles" | "branchId" | "personnel";
 
 export type UserQueryProjection = keyof Exclude<UserApi, "id"> | (string & {});

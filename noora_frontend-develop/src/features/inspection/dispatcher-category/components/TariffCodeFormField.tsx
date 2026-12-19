@@ -2,7 +2,7 @@
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { validateTariffCodesValue } from "../utils/tariffCode";
+import { splitTariffCodes, validateTariffCodesValue, validateTariffCoverage } from "../utils/tariffCode";
 import { TariffCodeStringField } from "./TariffCodeField";
 
 export function TariffCodeFormField({
@@ -20,8 +20,10 @@ export function TariffCodeFormField({
 			name={name}
 			defaultValue=""
 			rules={{
-				validate: (value) =>
-					validateTariffCodesValue(value, { required }),
+				validate: async (value) => {
+					const format = validateTariffCodesValue(value, { required });
+					return format === true ? validateTariffCoverage(splitTariffCodes(value)) : format;
+				},
 			}}
 			render={({ field, fieldState }) => (
 				<>

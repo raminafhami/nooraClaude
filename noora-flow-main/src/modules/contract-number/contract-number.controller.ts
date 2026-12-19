@@ -108,6 +108,7 @@ export class ContractNumberController {
     const parameters: Record<string, unknown> = { ...changes };
 
     if (inspection) {
+      await this.contractNumberService.validateInspectionTariffs(inspection);
       if (!changes.customerId) {
         throw new BadRequestException('مشتری قرارداد را انتخاب کنید.');
       }

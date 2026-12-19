@@ -135,6 +135,12 @@ function TariffLookupItem({
 			{result === null && (
 				<p className="mt-2 text-xs text-muted-foreground">استعلام انجام نشد.</p>
 			)}
+			{result && compact && result.existInYourDomainCode && (
+				<p className="mt-2 text-xs">
+					{[...new Set(result.categories.filter((group) => group.activeForCompany)
+						.map((group) => group.inspectionDomain || group.domainCode))].join("، ")}
+				</p>
+			)}
 			{result && !compact && (
 				<div className="mt-2 min-w-0 border-t pt-2">
 					<TariffLookupResult result={result} />

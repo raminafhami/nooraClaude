@@ -99,6 +99,7 @@ function PageReport() {
 		};
 
 		const payload = {
+			instanceId: instance.id,
 			name: "inspection/sampling/productive/Report.html",
 			output: `${instance.caseNo} Report`,
 			data,

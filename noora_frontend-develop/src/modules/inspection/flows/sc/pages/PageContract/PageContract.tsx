@@ -149,6 +149,8 @@ export const PageContract = memo(function PageContract(): React.ReactNode {
 		};
 
 		docxGenerator({
+			instanceId: instance.id,
+			withCompanySeal: false,
 			docxPath: "/docx/inspection/sc/Contract.docx",
 			outPutFileName: `${instance.caseNo} Supervision Contract`,
 			data: contractData,

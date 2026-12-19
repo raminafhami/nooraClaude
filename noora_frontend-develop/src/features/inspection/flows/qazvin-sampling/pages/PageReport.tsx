@@ -88,6 +88,7 @@ function PageReport() {
 		}
 
 		return {
+			instanceId: instance.id,
 			name: legacy
 				? "inspection/sampling/qazvin/Report.html"
 				: "inspection/sampling/qazvin/ReportV2.html",

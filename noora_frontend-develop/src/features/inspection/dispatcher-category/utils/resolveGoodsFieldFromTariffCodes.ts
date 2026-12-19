@@ -46,59 +46,27 @@ function matchGoodsFieldId(inspectionDomain: string): ResolvedGoodsField | null 
 	return null;
 }
 
-/**
- * Resolve IC GoodsField from HS tariff codes via dispatcher-category lookup.
- * Prefers company-domain categories (`activeForCompany`), then any category
- * whose `inspectionDomain` matches a known goods-inspection field title.
- */
+/** Derive every distinct company group, in tariff order. */
 async function resolveGoodsFieldFromTariffCodes(
 	value?: string | null,
-): Promise<ResolvedGoodsField | null> {
+): Promise<ResolvedGoodsField[]> {
 	const codes = splitTariffCodes(value);
-	if (!codes.length) return null;
-
-	const lookups = await Promise.all(
-		codes.map(async (code) => {
-			try {
-				return await getDispatcherCategoryByCode(code);
-			} catch {
-				return null;
-			}
-		}),
-	);
-
-	const preferredDomains: string[] = [];
-	const fallbackDomains: string[] = [];
-
-	for (const lookup of lookups) {
-		if (!lookup) continue;
-		for (const category of lookup.categories) {
+	const lookups = await Promise.all(codes.map(getDispatcherCategoryByCode));
+	const groups = new Map<string, ResolvedGoodsField>();
+	for (const { categories } of lookups) {
+		for (const category of categories) {
 			const domain = category.inspectionDomain?.trim();
-			if (!domain) continue;
-			if (category.activeForCompany) {
-				preferredDomains.push(domain);
-			} else {
-				fallbackDomains.push(domain);
+			if (!category.activeForCompany || !domain) continue;
+			if (!groups.has(category.domainCode)) {
+				groups.set(category.domainCode, matchGoodsFieldId(domain) ?? {
+					id: "",
+					title: domain,
+					inspectionDomain: domain,
+				});
 			}
 		}
 	}
-
-	for (const domain of [...preferredDomains, ...fallbackDomains]) {
-		const matched = matchGoodsFieldId(domain);
-		if (matched) return matched;
-	}
-
-	// No static GoodsField match — still surface the domain text for display.
-	const firstDomain = preferredDomains[0] || fallbackDomains[0];
-	if (firstDomain) {
-		return {
-			id: "",
-			title: firstDomain,
-			inspectionDomain: firstDomain,
-		};
-	}
-
-	return null;
+	return [...groups.values()];
 }
 
 export { resolveGoodsFieldFromTariffCodes };

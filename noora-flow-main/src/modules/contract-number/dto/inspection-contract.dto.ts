@@ -12,7 +12,9 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-const currencies = ['rial', 'dollar', 'euro', 'yuan'];
+import { currencies as Currency } from 'src/common/const/enums';
+
+const currencies = Object.values(Currency);
 const decimal = /^\d{1,16}(\.\d{1,6})?$/;
 
 export class InspectionContractServiceDto {

@@ -61,6 +61,8 @@ export const ReportDisplay = memo(function ReportDisplay(): JSX.Element {
 		};
 
 		docxGenerator({
+			instanceId: instance.id,
+			withCompanySeal: true,
 			docxPath: "/docx/inspection/sc/Report.docx",
 			outPutFileName: `Report`,
 			data: ReportData,

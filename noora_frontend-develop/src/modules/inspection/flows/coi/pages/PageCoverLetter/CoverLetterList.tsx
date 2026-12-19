@@ -65,6 +65,8 @@ function CoverLetterList() {
 							replaceUndefined(data);
 
 							docxGenerator({
+								instanceId: instance.id,
+								withCompanySeal: true,
 								docxPath:
 									"/docx/inspection/coi/CoverLetterSourceManufacturer.docx",
 								outPutFileName: `${instance.caseNo} Cover Letter Source (Manufacturer)`,
@@ -89,6 +91,8 @@ function CoverLetterList() {
 							replaceUndefined(data);
 
 							docxGenerator({
+								instanceId: instance.id,
+								withCompanySeal: true,
 								docxPath: "/docx/inspection/coi/CoverLetterSourceLab.docx",
 								outPutFileName: `${instance.caseNo} Cover Letter Source (Lab)`,
 								data,
@@ -114,6 +118,8 @@ function CoverLetterList() {
 							replaceUndefined(data);
 
 							docxGenerator({
+								instanceId: instance.id,
+								withCompanySeal: true,
 								docxPath: "/docx/inspection/coi/CoverLetterDestination.docx",
 								outPutFileName: `${instance.caseNo} Cover Letter Destination`,
 								data,
@@ -140,6 +146,8 @@ function CoverLetterList() {
 							replaceUndefined(data);
 
 							docxGenerator({
+								instanceId: instance.id,
+								withCompanySeal: true,
 								docxPath: "/docx/inspection/coi/CoverLetterTechnicalSpec.docx",
 								outPutFileName: `${instance.caseNo} Cover Letter Technical Spec`,
 								data,
@@ -163,6 +171,8 @@ function CoverLetterList() {
 							replaceUndefined(data);
 
 							docxGenerator({
+								instanceId: instance.id,
+								withCompanySeal: true,
 								docxPath: "/docx/inspection/coi/CoverLetterDocs.docx",
 								outPutFileName: `${instance.caseNo} Cover Letter Docs`,
 								data,

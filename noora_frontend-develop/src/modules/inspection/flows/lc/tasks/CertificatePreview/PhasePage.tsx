@@ -128,6 +128,8 @@ export function PhasePage() {
 				: "/docx/inspection/lc/CertificateV6+.docx";
 
 		docxGenerator({
+			instanceId: task.instanceId,
+			withCompanySeal: false,
 			docxPath: templatePath,
 			outPutFileName: `${task.caseNo} Certificate (Draft)`,
 			data: certificateData,

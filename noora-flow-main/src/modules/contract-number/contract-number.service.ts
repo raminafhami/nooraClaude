@@ -11,6 +11,8 @@ import { CreateContractNumberDto } from './dto/create-contract-number.dto';
 import { BuyerCodeRepositoryImpl } from './repository/buyer-code.repository';
 import * as moment from 'moment-jalaali';
 
+import { DispatcherCategoryService } from '../dispatcher-category/dispatcher-category.service';
+
 @Injectable()
 export class ContractNumberService
   extends CrudService<ContractNumberDocument>
@@ -20,6 +22,7 @@ export class ContractNumberService
     private contractNumberRepositoryImpl: ContractNumberRepositoryImpl,
     private buyerCodeRepositoryImpl: BuyerCodeRepositoryImpl,
     private indicatorService: IndicatorService,
+    private readonly dispatcherCategories: DispatcherCategoryService,
   ) {
     super(contractNumberRepositoryImpl);
   }
@@ -78,7 +81,12 @@ export class ContractNumberService
     }
   }
 
+  async validateInspectionTariffs(inspection: unknown) {
+    await this.dispatcherCategories.assertTariffCoverage(inspection);
+  }
+
   async createCN(createContractNumberDto: any) {
+    await this.validateInspectionTariffs(createContractNumberDto?.inspection);
     await this.assertUniqueReferenceNo(
       createContractNumberDto?.inspection?.referenceNo,
     );

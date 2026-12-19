@@ -1,3 +1,4 @@
+import { getCurrencyLabel } from "@/enums/Currency";
 import React from "react";
 import { IoIosRemoveCircle } from "react-icons/io";
 
@@ -120,13 +121,7 @@ const PaymentByParts = ({
                   ?.replace(/[^\d]/g, "")
                   ?.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}{" "}
                 {`${
-                  currency === "dollar"
-                    ? "دلار"
-                    : currency === "euro"
-                    ? "یورو"
-                    : currency === "rial"
-                    ? "ریال"
-                    : "یوان"
+                  getCurrencyLabel(currency)
                 }`}
               </Badge>
             </div>

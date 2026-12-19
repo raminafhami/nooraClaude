@@ -374,7 +374,11 @@
           <div class="font-bold underline underline-offset-2">
             ATIEH PAZHOUHAN KEYFIAT INTERNATIONAL INSPECTION & TESTING CO.
           </div>
-          <div class="font-bold">STAMP & SIGNATURE</div>
+          <div class="font-bold" style="position:relative">STAMP & SIGNATURE
+            <% if (typeof withSignature !== 'undefined' && withSignature) { %>
+              <img src="/backend/cdn/images/atieh-certificate-seal.jpg" alt="مهر شرکت" style="width:25mm;height:14mm;object-fit:contain;position:absolute;left:55mm;top:-2mm" />
+            <% } %>
+          </div>
           <div class="font-bold">NAME AND POSITION: ALIREZA GHAROUNI, ceo</div>
           <div class="font-bold">DATE OF ISSUE: <%= formatDate(CertificateIssueDate) %></div>
 

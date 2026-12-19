@@ -31,8 +31,11 @@ import { InspectionCostsModule } from '../inspection-costs/inspection-costs.modu
 import { AppConfigModule } from 'src/config/app/config.module';
 import { EncryptionService } from '../iam/hashing-and-encryption/encryption.service';
 
+import { DispatcherCategoryModule } from '../dispatcher-category/dispatcher-category.module';
+
 @Module({
   imports: [
+    DispatcherCategoryModule,
     MongooseModule.forFeature([
       { name: ProcessInstance.name, schema: ProcessInstanceSchema },
       { name: ProcessDefinition.name, schema: ProcessDefinitionSchema },

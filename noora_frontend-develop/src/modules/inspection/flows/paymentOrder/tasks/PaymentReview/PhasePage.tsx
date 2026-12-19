@@ -1,5 +1,6 @@
 "use client";
 
+import { getCurrencyLabel } from "@/enums/Currency";
 import "num2persian";
 
 import moment from "jalali-moment";
@@ -224,13 +225,7 @@ export function PhasePage() {
 							/>
 							{fields[Ids.currency] && (
 								<span className="absolute left-[1rem] top-[2.3rem] text-[1rem] text-gray-400">
-									{fields[Ids.currency] === "dollar"
-										? "دلار"
-										: fields[Ids.currency] === "euro"
-											? "یورو"
-											: fields[Ids.currency] === "rial"
-												? "ریال"
-												: "یوان"}
+									{getCurrencyLabel(fields[Ids.currency])}
 								</span>
 							)}
 						</div>
@@ -673,13 +668,7 @@ export function PhasePage() {
 																						",",
 																					)) +
 																			`${
-																				item.currency === "dollar"
-																					? " دلار"
-																					: item.currency === "euro"
-																						? " یورو"
-																						: item.currency === "rial"
-																							? " ریال"
-																							: " یوان"
+																				getCurrencyLabel(item.currency)
 																			}`
 																		: "-"}
 																</TableCell>

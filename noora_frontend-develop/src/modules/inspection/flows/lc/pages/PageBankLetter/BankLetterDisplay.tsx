@@ -59,6 +59,8 @@ export const BankLetterDisplay = memo(
 			};
 
 			docxGenerator({
+				instanceId: instance.id,
+				withCompanySeal: true,
 				docxPath: "/docx/inspection/lc/BankLetter.docx",
 				outPutFileName: "BankLetter",
 				data: wordBankLetterData,

@@ -4,6 +4,7 @@ interface GenerateTemplateDto {
   name: string;
   output: string;
   data: object;
+  instanceId?: string;
   download: boolean;
 }
 
@@ -11,6 +12,7 @@ interface GenerateTemplateApi {
   templateName: string;
   outputFileName: string;
   data: object;
+  instanceId?: string;
   download: boolean;
 }
 
@@ -27,6 +29,7 @@ async function generateTemplate(
     templateName: details.name,
     outputFileName: details.output,
     data: details.data,
+    instanceId: details.instanceId,
     download: details.download,
   };
 

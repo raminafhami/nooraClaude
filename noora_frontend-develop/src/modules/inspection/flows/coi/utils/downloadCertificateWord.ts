@@ -21,6 +21,8 @@ export function downloadCoiCertificateWord(instance: Instance) {
 	const goods = (parameters.Goods ?? []) as Goods;
 
 	docxGenerator({
+		instanceId: instance.id,
+		withCompanySeal: Boolean(instance.parameters?.CertificateIssueNo && instance.parameters?.CertificateIssueDate),
 		docxPath: "/docx/inspection/coi/Certificate.docx",
 		outPutFileName: `${instance.caseNo} Certificate${issueNo ? "" : " (Draft)"}`,
 		data: {

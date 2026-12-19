@@ -10,14 +10,20 @@ type GetDispatcherCategoryByCodeReturn = {
 	existInYourDomainCode: boolean;
 };
 
-async function getDispatcherCategoryByCode(
+const inFlight = new Map<string, Promise<GetDispatcherCategoryByCodeReturn>>();
+
+function getDispatcherCategoryByCode(
 	code: string,
 ): Promise<GetDispatcherCategoryByCodeReturn> {
-	const response = await apiClient.get<GetDispatcherCategoryByCodeReturn>({
-		url: `dispatcher-category/code/${code}`,
-	});
+	const pending = inFlight.get(code);
+	if (pending) return pending;
 
-	return response.result;
+	const request = apiClient.get<GetDispatcherCategoryByCodeReturn>({
+		url: `dispatcher-category/code/${code}`,
+	}).then(({ result }) => result).finally(() => inFlight.delete(code));
+
+	inFlight.set(code, request);
+	return request;
 }
 
 export type { GetDispatcherCategoryByCodeReturn };

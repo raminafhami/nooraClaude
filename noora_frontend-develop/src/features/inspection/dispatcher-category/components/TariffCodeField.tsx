@@ -120,6 +120,10 @@ export function TariffCodeField({
 			setLookupError(TARIFF_CODE_NOT_FOUND_MESSAGE);
 			return;
 		}
+		if (!result.existInYourDomainCode) {
+			setLookupError(`کد تعرفه ${code} خارج از دامنه شرکت است.`);
+			return;
+		}
 		onChange([...codes, code]);
 		setDraft("");
 		setLookup(undefined);
@@ -141,6 +145,11 @@ export function TariffCodeField({
 						maxLength={8}
 						autoComplete="off"
 						aria-label={label}
+						ref={(input) => input?.setCustomValidity(draft && !(pending !== undefined && lookup?.existInYourDomainCode)
+							? lookup?.existInYourDomainCode === false
+								? "کد تعرفه خارج از دامنه شرکت است. آن را اصلاح یا حذف کنید."
+								: "کد تعرفه واردشده را اضافه یا پاک کنید."
+							: "")}
 						value={draft}
 						onChange={(event) => setDraft(digitsOnly(event.target.value))}
 						onKeyDown={(event) => {

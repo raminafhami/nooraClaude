@@ -50,11 +50,15 @@ import { InvoiceService } from '../invoice/invoice.service';
 import Roles from 'src/config/Constants/roles';
 import { InspectionCostsService } from '../inspection-costs/inspection-costs.service';
 
+import { DispatcherCategoryService } from '../dispatcher-category/dispatcher-category.service';
+import { readTariffCodes, tariffFields } from '../dispatcher-category/tariff-values';
+
 @Injectable()
 export class ProcessInstanceService {
   private readonly logger: Logger = new Logger(ProcessInstanceService.name);
 
   constructor(
+    private readonly dispatcherCategories: DispatcherCategoryService,
     private processInstanceRepositoryImpl: ProcessInstanceRepositoryImpl,
     private processDefinitionRepositoryImpl: ProcessDefinitionRepositoryImpl,
     private compiler: Compiler,
@@ -194,6 +198,27 @@ export class ProcessInstanceService {
    * @param query {object} - Defined query params
    * @returns {Promise} - CustomError or CustomResponse, e.g. {statusCode: 400, message: "", error: {}}/{statusCode: 200, message: "", result: {}}
    */
+  async validateInstanceTariffs(instanceId: string, submitted?: unknown) {
+    const instance = await this.findOne(instanceId, [...tariffFields, 'Goods', 'ProductsData']);
+    const contract = instance.contractId
+      ? await this.contractNumberService.findById(instance.contractId)
+      : null;
+    return this.dispatcherCategories.assertTariffCoverage(
+      instance.parameters,
+      contract?.inspection,
+      submitted,
+    );
+  }
+
+  async setTariffGroups(parameters: Record<string, any>) {
+    if (!readTariffCodes(parameters).length) {
+      delete parameters.TariffGoodsGroups;
+      return;
+    }
+    parameters.TariffGoodsGroups =
+      await this.dispatcherCategories.assertTariffCoverage(parameters);
+  }
+
   async updateInstances(
     processInstanceId: string,
     updateProcessInstanceDto: UpdateProcessInstanceDto,
@@ -214,6 +239,13 @@ export class ProcessInstanceService {
       ...workflow.parameters,
       ...updateProcessInstanceDto.parameters,
     };
+
+    if (updateProcessInstanceDto.parameters &&
+        [...tariffFields, 'Goods', 'ProductsData'].some((key) =>
+          Object.prototype.hasOwnProperty.call(updateProcessInstanceDto.parameters, key),
+        )) {
+      await this.setTariffGroups(updatedProcessInstance);
+    }
 
     let data = null;
     if (query.cascade === 'true') {
@@ -633,6 +665,7 @@ export class ProcessInstanceService {
       ) {
         throw new NotFoundException('contract number does not exist.');
       }
+      await this.contractNumberService.validateInspectionTariffs(contract.inspection);
       contractNo = contract.cn;
       contractId = contract.id;
       if (contract.branchId) {
@@ -643,6 +676,9 @@ export class ProcessInstanceService {
       }
     }
 
+    if (processInstanceBody.parameters) {
+      await this.setTariffGroups(processInstanceBody.parameters);
+    }
     const caseNo = await this.indicatorService.findByKeyAndIncrement(
       workflow.indicator,
     );

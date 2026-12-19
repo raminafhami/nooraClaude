@@ -233,6 +233,18 @@ export class TasksService {
             );
           }
 
+          const parameters = {
+            ...processInstance.parameters,
+            ...taskData.parameters,
+          };
+          await this.processInstanceService.setTariffGroups(parameters);
+          if (parameters.TariffGoodsGroups) {
+            taskData.parameters = {
+              ...taskData.parameters,
+              TariffGoodsGroups: parameters.TariffGoodsGroups,
+            };
+          }
+
           if (taskDetails.subType === Constants.STAGE_SUB_TYPES.END) {
             // mark current task as complete
             await this.execute.makeFlowEnd(

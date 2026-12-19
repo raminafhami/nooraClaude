@@ -28,32 +28,27 @@ const PersonnelContactList = () => {
 
 	useEffect(() => {
 		const loadContacts = async () => {
-			const res = await getUsers({
+			const contacts = getUsers({
 				pagination: { page: 0, pageSize: 10 },
 				populate: ["userFiles"],
-			});
-			const withImage = res.items.filter((x) => x.image);
-			setFirstFourUsers(withImage.slice(0, 4));
+			}).then(({ items }) => {
+				const withImage = items.filter((user) => user.image);
+				setFirstFourUsers(withImage.slice(0, 4));
+				return withImage[0];
+			}).catch(() => undefined);
 
-			try {
-				const ceoGroup = await getGroupByName(null, "ceo");
-				const ceoId = ceoGroup
-					? (
-							await getUsers({
-								filters: { groups: ceoGroup.id },
-								pagination: { page: 0, pageSize: 1 },
-							})
-						).items[0]?.id
-					: undefined;
-				if (ceoId) {
-					setPerssonel(await getUserById(ceoId));
-					return;
-				}
-			} catch (err) {
-				console.error(err);
-			}
+			const chief = getGroupByName(null, "ceo").then(async (group) => {
+				if (!group) return undefined;
+				const { items } = await getUsers({
+					filters: { groups: group.id },
+					pagination: { page: 0, pageSize: 1 },
+					populate: ["userFiles", "branchId", "personnel"],
+				});
+				return items[0];
+			}).catch(() => undefined);
 
-			setPerssonel(withImage[0]);
+			const [fallback, ceo] = await Promise.all([contacts, chief]);
+			setPerssonel(ceo ?? fallback);
 		};
 		loadContacts();
 	}, []);

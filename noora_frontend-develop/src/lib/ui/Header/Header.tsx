@@ -2,12 +2,11 @@
 
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { FaEye } from "react-icons/fa";
 import {
   FaBell,
   FaComments,
-  FaCreditCard,
   FaGear,
   FaHouse,
 } from "react-icons/fa6";
@@ -19,16 +18,7 @@ import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
 import { DynamicLink } from "@/components/ui/dynamic-link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { getEmails } from "@/emails/services/getEmails";
-import { InstanceStatus } from "@/felo/instances/enums/InstanceStatus";
-import { getInstances } from "@/felo/instances/services/getInstances";
-import getActiveUser from "@/identity/users/services/getActiveUser";
-import { InvoicePaymentStatus } from "@/inspection/models/InvoicePaymentStatus";
 
 import BgPicBottom from "../../../../public/images/navIcons/Frame 1984077919 (2).svg";
 import BgPicTop from "../../../../public/images/navIcons/Frame 1984077920 (3).svg";
@@ -37,9 +27,7 @@ import Email from "../../../../public/images/navIcons/Group 121.svg";
 import NotificationAlarm from "../../../../public/images/navIcons/Group 83 (2).svg";
 import Comments from "../../../../public/images/navIcons/Group 84 (3).svg";
 import SignOut from "../../../../public/images/navIcons/Group 86 (2).svg";
-import Wallet from "../../../../public/images/navIcons/Group 90.svg";
 import { useSocket } from "../../socket/useSocket";
-import { Loading } from "../Loader";
 import { getNavItems } from "../Navbar/navService";
 import UpMenu from "../Navbar/UpMenu";
 import { TimeRelative } from "../Time/TimeRelative";
@@ -62,60 +50,6 @@ export function Header({ className = "" }: { className?: string }) {
 	const [showNotificationBox, setShowNotificationBox] =
 		useState<boolean>(false);
 	const notificationRef = useRef<HTMLDivElement>(null);
-	const [userCreditRemain, setUserCreditRemain] = useState<number>(0);
-	const [userDebt, setUserDebt] = useState<number>(0);
-	const [userCreditWithDebt, setUserCreditWithDebt] = useState<number>(0);
-	const [loading, setLoading] = useState<boolean>(true);
-	const GetUserCreditData = useCallback(async () => {
-		setLoading(true);
-		try {
-			const [user, debt] = await Promise.all([
-				getActiveUser(),
-				getInstances({
-					filters: [
-						{ name: "status", value: InstanceStatus.Completed },
-						{
-							name: "processDefinitionKey",
-							value: { $regex: `^Inspection_Case` },
-						},
-						{ name: `parameters.Assignees.customer.id`, value: identity.id },
-						{
-							name: "parameters.InvoicePaymentStatus",
-							value: { $exists: true },
-						},
-						{
-							name: "parameters.InvoicePaymentStatus",
-							// value: {
-							// 	$ne: InvoicePaymentStatus.Paid,
-							// },
-							value: InvoicePaymentStatus.Unpaid,
-						},
-					],
-					props: ["InvoiceTotal"],
-				}).then((instances) => {
-					const debt = instances
-						.map(
-							(instance) => Number(instance.parameters?.["InvoiceTotal"]) || 0,
-						)
-						.reduce((acc, curr) => acc + curr, 0);
-
-					return debt;
-				}),
-			]);
-
-			setUserCreditWithDebt(user.credit - debt);
-			setUserCreditRemain(user.credit);
-			setUserDebt(debt);
-		} catch (e) {
-			console.error(e);
-		} finally {
-			setLoading(false);
-		}
-	}, [identity.id]);
-
-	useEffect(() => {
-		GetUserCreditData();
-	}, [GetUserCreditData]);
 
 	useEffect(() => {
 		if (!notificationsSocket) return;
