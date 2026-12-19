@@ -82,6 +82,27 @@
         background-color: white;
       }
 
+      .letter-signature-artwork {
+        display: flex;
+        width: min(100%, 70mm);
+        align-items: center;
+        justify-content: center;
+        gap: 4mm;
+        margin: 2mm auto 0;
+      }
+      .letter-signature-artwork .handwritten-signature {
+        display: block;
+        width: 35mm;
+        height: 20mm;
+        object-fit: contain;
+        flex: 0 1 auto;
+      }
+      .letter-signature-artwork .company-seal {
+        display: block;
+        width: 30mm;
+        height: auto;
+        flex: 0 1 auto;
+      }
       .letter-signature {
         break-inside: avoid;
         page-break-inside: avoid;
@@ -151,8 +172,9 @@
                   <div>با تشکر</div>
                   <div><%= reviewer.name %></div>
                   <div><%= ReviewerPosition %></div>
-                  <div class="relative mx-auto mt-2 size-40">
-                    <div style="display:flex;align-items:center;justify-content:center;gap:2mm"><img alt="" src="<%= signature %>" /><img src="/backend/cdn/images/atieh-letter-seal.jpg" alt="مهر شرکت" style="width:24mm!important;height:13mm!important;object-fit:contain;margin:0!important;flex-shrink:0" /></div>
+                  <div class="letter-signature-artwork">
+                    <img class="handwritten-signature" src="<%= signature %>" alt="امضا" />
+                    <img class="company-seal" src="/backend/cdn/images/atieh-letter-seal.png" alt="مهر شرکت" />
                   </div>
                 </div>
               </div>
