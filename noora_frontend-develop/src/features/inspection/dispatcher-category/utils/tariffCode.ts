@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getDispatcherCategoryByCode } from "../services/getDispatcherCategoryByCode";
 
 export const TARIFF_CODE_PATTERN = /^\d{8}$/;
 export const TARIFF_CODE_INVALID_MESSAGE = "کد تعرفه گمرکی باید ۸ رقم باشد.";
@@ -32,6 +33,20 @@ export function validateTariffCodesValue(
 		return TARIFF_CODE_INVALID_MESSAGE;
 	}
 	return true;
+}
+
+export async function validateTariffCoverage(codes: string[]): Promise<true | string> {
+	const format = validateTariffCodesValue(codes.join(","));
+	if (format !== true) return format;
+	try {
+		const results = await Promise.all(codes.map(getDispatcherCategoryByCode));
+		const rejected = codes.filter((_, index) => !results[index].existInYourDomainCode);
+		return rejected.length
+			? `کدهای تعرفه خارج از دامنه شرکت: ${rejected.join("، ")}`
+			: true;
+	} catch {
+		return "استعلام تعرفه انجام نشد. دوباره تلاش کنید.";
+	}
 }
 
 /** Zod schema for a comma/newline-separated list of 8-digit HS codes. */

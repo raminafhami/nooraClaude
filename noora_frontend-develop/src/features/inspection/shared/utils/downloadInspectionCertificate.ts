@@ -16,7 +16,7 @@ async function downloadInspectionCertificate(
 		!instance.parameters?.["CertificateIssueDate"];
 
 	const withDesign = !isDraft && !!args.withDesign;
-	const withSignature = !isDraft && !!args.withSignature;
+	const withSignature = !isDraft && args.withSignature !== false;
 
 	const qrCode = !isDraft && args.qrCode ? args.qrCode : undefined;
 
@@ -37,6 +37,7 @@ async function downloadInspectionCertificate(
 	}
 
 	const payload = {
+		instanceId: instance.id,
 		name: args.template,
 		output: outputName,
 		data,

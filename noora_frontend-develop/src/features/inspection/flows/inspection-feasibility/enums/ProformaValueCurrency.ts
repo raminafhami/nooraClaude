@@ -6,6 +6,8 @@ enum ProformaValueCurrency {
 	Yuan = "yuan",
 	Dirham = "dirham",
 	Lira = "lira",
+	Pound = "pound",
+	Yen = "yen",
 	Dinar = "dinar",
 	Dollar = "dollar",
 	Euro = "euro",
@@ -13,7 +15,7 @@ enum ProformaValueCurrency {
 
 const proformaValueCurrencies: Record<
 	ProformaValueCurrency,
-	{ title: string; rate: string }
+	{ title: string; rate?: string }
 > = {
 	[ProformaValueCurrency.Ruble]: {
 		title: "روبل",
@@ -35,6 +37,8 @@ const proformaValueCurrencies: Record<
 		title: "لیر",
 		rate: "0.0225",
 	},
+	[ProformaValueCurrency.Pound]: { title: "پوند" },
+	[ProformaValueCurrency.Yen]: { title: "ین" },
 	[ProformaValueCurrency.Dinar]: {
 		title: "دینار",
 		rate: "2.871",

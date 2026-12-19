@@ -127,6 +127,7 @@ function PhasePage() {
 		[ids.proformaValue]: proformaValue,
 		[ids.proformaValueCurrency]: proformaValueCurrency,
 		[ids.proformaValueInEuro]: proformaValueInEuro,
+		[ids.proformaValueCurrencyRate]: proformaEuroRate,
 		[ids.inspectionFee]: fee,
 		[ids.inspectionFeeCurrency]: currency,
 		[ids.inspectionFeeCurrencyRate]: currencyRate,
@@ -151,21 +152,26 @@ function PhasePage() {
 
 	const [isPending, setIsPending] = useState<boolean>(false);
 
+	const manualProformaRate =
+		proformaValueCurrency === ProformaValueCurrency.Pound ||
+		proformaValueCurrency === ProformaValueCurrency.Yen;
+
 	useEffect(() => {
-		if (!parseFloat(proformaValue) || !proformaValueCurrency) {
-			setValue(ids.proformaValueCurrencyRate, "");
-			setValue(ids.proformaValueInEuro, "");
-			return;
-		}
+		setValue(ids.proformaValueCurrencyRate,
+			proformaValueCurrencies[proformaValueCurrency]?.rate ?? "",
+		);
+	}, [proformaValueCurrency, setValue]);
 
-		const currencyRate = proformaValueCurrencies[proformaValueCurrency].rate;
-
-		setValue(ids.proformaValueCurrencyRate, currencyRate);
+	useEffect(() => {
+		const amount = Number(proformaValue);
+		const rate = Number(proformaEuroRate);
 		setValue(
 			ids.proformaValueInEuro,
-			(parseFloat(proformaValue) * parseFloat(currencyRate)).toFixed(0),
+			Number.isFinite(amount) && amount > 0 && rate > 0
+				? (amount * rate).toFixed(0)
+				: "",
 		);
-	}, [proformaValue, proformaValueCurrency, setValue]);
+	}, [proformaValue, proformaEuroRate, setValue]);
 
 	useEffect(() => {
 		if (!parseFloat(fee) || !currency || !parseInt(currencyRate)) {
@@ -183,6 +189,15 @@ function PhasePage() {
 		hooks.registerHook(
 			"pre-submit",
 			async ({ task, data }: { task: Task; data: FormSchema }) => {
+				const proformaCurrency = data[ids.proformaValueCurrency];
+				if (
+					(proformaCurrency === ProformaValueCurrency.Pound ||
+						proformaCurrency === ProformaValueCurrency.Yen) &&
+					Number(data[ids.proformaValue]) > 0 &&
+					!(Number(data[ids.proformaValueCurrencyRate]) > 0)
+				) {
+					throw new Error("نرخ تبدیل مبلغ پروفرما به یورو را وارد کنید.");
+				}
 				// initialize assignees
 				if (!data[ids.assignees]) {
 					data[ids.assignees] = {};
@@ -525,6 +540,22 @@ function PhasePage() {
 			/>
 
 			<Separator className="col-span-full my-4 h-1" />
+
+			{manualProformaRate && (
+				<FormField
+					control={control}
+					name={ids.proformaValueCurrencyRate}
+					render={({ field }) => (
+						<FormItem className="col-span-full sm:col-span-6">
+							<FormLabel>معادل یک واحد ارز به یورو</FormLabel>
+							<FormControl>
+								<Input {...field} type="number" step="any" min="0" dir="ltr" />
+							</FormControl>
+							<FormMessage />
+						</FormItem>
+					)}
+				/>
+			)}
 
 			<FormField
 				control={control}

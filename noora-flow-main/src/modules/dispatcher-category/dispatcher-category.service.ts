@@ -5,6 +5,8 @@ import { RedisService } from '../redis/redis.service';
 import { DispatcherCategoryDocument } from './schemas/dispatcher-category.schema';
 import { DispatcherCategoryRepositoryImpl } from './repository/dispatcher-category.repository';
 
+import { readTariffCodes } from './tariff-values';
+
 const TARIFF_CODE_PATTERN = /^\d{8}$/;
 
 export type CompanyTariffLookup = {
@@ -92,7 +94,39 @@ export class DispatcherCategoryService extends CrudService<DispatcherCategoryDoc
     return result.length > 0 ? result : [];
   }
 
-  async lookupCompanyTariff(code: string): Promise<CompanyTariffLookup> {
+  async assertTariffCoverage(...inputs: unknown[]) {
+    const codes = [...new Set(inputs.flatMap(readTariffCodes))];
+    if (!codes.length) return [];
+
+    const invalid = codes.filter((code) => !TARIFF_CODE_PATTERN.test(code));
+    if (invalid.length) {
+      throw new BadRequestException(`کد تعرفه باید ۸ رقم باشد: ${invalid.join('، ')}`);
+    }
+
+    const activeCodes = new Set(await this.redisService.getAllDispatcherDomainCodes());
+    const results = await Promise.all(codes.map(async (code) => ({
+      code,
+      ...(await this.lookupCompanyTariff(code, activeCodes)),
+    })));
+    const rejected = results.filter((result) => !result.existInYourDomainCode);
+    if (rejected.length) {
+      throw new BadRequestException(
+        `کدهای تعرفه خارج از دامنه شرکت: ${rejected.map(({ code }) => code).join('، ')}`,
+      );
+    }
+    return results.flatMap(({ code, categories }) =>
+      categories.filter((category) => category.activeForCompany).map((category) => ({
+        code,
+        domainCode: category.domainCode,
+        title: category.inspectionDomain || category.name || category.domainCode,
+      })),
+    );
+  }
+
+  async lookupCompanyTariff(
+    code: string,
+    activeDomainCodes?: Set<string>,
+  ): Promise<CompanyTariffLookup> {
     if (!TARIFF_CODE_PATTERN.test(code)) {
       throw new BadRequestException('کد تعرفه گمرکی باید ۸ رقم باشد.');
     }
@@ -106,7 +140,7 @@ export class DispatcherCategoryService extends CrudService<DispatcherCategoryDoc
         category.type === companyDispatcherType && category.domainCode,
     );
     const activeCodes = matchingCompanyCategories.length
-      ? new Set(await this.redisService.getAllDispatcherDomainCodes())
+      ? activeDomainCodes ?? new Set(await this.redisService.getAllDispatcherDomainCodes())
       : new Set<string>();
     const existInYourDomainCode = matchingCompanyCategories.some((category) =>
       activeCodes.has(category.domainCode),

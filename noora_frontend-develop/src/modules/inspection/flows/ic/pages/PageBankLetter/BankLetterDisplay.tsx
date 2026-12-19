@@ -125,6 +125,8 @@ export const BankLetterDisplay = memo(function BankLetterDisplay({
 		};
 
 		docxGenerator({
+			instanceId: instance.id,
+			withCompanySeal: true,
 			docxPath: `/docx/${templateName}.docx`,
 			outPutFileName: outputFilename,
 			data: wordBankLetterData,

@@ -887,6 +887,16 @@ export class ProcessInstanceController {
     return this.encryptionService.encrypt(instanceId);
   }
 
+  @CheckPermissions({
+    action: PermissionAction.READ,
+    subject: Subjects.PROCESS_INSTANCE,
+  })
+  @Get(':processInstanceId/tariff-coverage')
+  async validateTariffCoverage(@Param('processInstanceId') id: string) {
+    await this.processInstanceService.validateInstanceTariffs(id);
+    return { valid: true };
+  }
+
   @Get(':processInstanceId/public')
   async findOnePublic(
     @Param('processInstanceId') encryptedId: string,

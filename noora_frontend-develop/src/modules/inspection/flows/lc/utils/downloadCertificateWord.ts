@@ -71,6 +71,8 @@ function downloadCertificateWord(instance: Instance) {
 			: "/docx/inspection/lc/CertificateV6+.docx";
 
 	docxGenerator({
+		instanceId: instance.id,
+		withCompanySeal: Boolean(instance.parameters?.CertificateIssueNo && instance.parameters?.CertificateIssueDate),
 		docxPath: templatePath,
 		outPutFileName: `${instance.caseNo} Certificate${
 			instance.parameters[ids.certificateIssueNo] ? "" : ` (Draft)`

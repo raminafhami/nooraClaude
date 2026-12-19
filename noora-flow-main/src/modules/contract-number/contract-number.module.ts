@@ -11,8 +11,11 @@ import { IndicatorModule } from '../indicator/indicator.module';
 import { BuyerCode, BuyerCodeSchema } from './schemas/buyer-code.schema';
 import { BuyerCodeRepositoryImpl } from './repository/buyer-code.repository';
 
+import { DispatcherCategoryModule } from '../dispatcher-category/dispatcher-category.module';
+
 @Module({
   imports: [
+    DispatcherCategoryModule,
     MongooseModule.forFeature([
       { name: ContractNumber.name, schema: ContractNumberSchema },
       { name: BuyerCode.name, schema: BuyerCodeSchema },

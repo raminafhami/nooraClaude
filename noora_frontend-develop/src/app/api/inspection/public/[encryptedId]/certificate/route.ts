@@ -1,4 +1,4 @@
-import ky from "ky";
+import ky, { HTTPError } from "ky";
 import { NextRequest, NextResponse } from "next/server";
 
 import { ApiSuccessResponse } from "@/api/models/ApiResponse";
@@ -144,6 +144,7 @@ const GET = async (
 						typeof generatorData.template === "function"
 							? generatorData.template(instance)
 							: generatorData.template,
+					instanceId: instanceWithData.id,
 					outputFileName: "file",
 					data,
 					download: true,
@@ -159,7 +160,12 @@ const GET = async (
 			status: 200,
 			headers: headers,
 		});
-	} catch {
+	} catch (error) {
+		if (error instanceof HTTPError && error.response.status === 400) {
+			return NextResponse.json({
+				message: "دانلود گواهی به دلیل عدم تأیید دامنه تعرفه ممکن نیست.",
+			}, { status: 400 });
+		}
 		return NextResponse.json(
 			{
 				success: false,

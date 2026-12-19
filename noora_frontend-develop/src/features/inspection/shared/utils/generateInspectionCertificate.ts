@@ -21,6 +21,7 @@ async function generateInspectionCertificate(
 	const data = {
 		caseNo: instance.caseNo,
 		withDesign,
+		withSignature: !isDraft,
 		qrCode,
 		...args.keys.reduce<Record<string, any>>(
 			(obj, curr) => ({ ...obj, [curr]: instance.parameters?.[curr] }),
@@ -34,6 +35,7 @@ async function generateInspectionCertificate(
 	}
 
 	const result = await generateTemplate({
+		instanceId: instance.id,
 		name: args.template,
 		output: outputName,
 		data,

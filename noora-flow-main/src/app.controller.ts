@@ -11,6 +11,8 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { AppService } from './app.service';
+import { DispatcherCategoryService } from './modules/dispatcher-category/dispatcher-category.service';
+import { isTariffDocument } from './modules/dispatcher-category/tariff-values';
 import { ApiConsumes, ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 import * as fs from 'fs/promises';
@@ -44,6 +46,10 @@ class TemplateDto {
   @ApiProperty()
   @IsBoolean()
   download: boolean;
+
+  @IsOptional()
+  @IsString()
+  instanceId?: string;
 }
 
 class UploadTemplateDto {
@@ -60,6 +66,7 @@ class UploadTemplateDto {
 export class AppController {
   constructor(
     private readonly appService: AppService,
+    private readonly dispatcherCategories: DispatcherCategoryService,
     private readonly seederService: SeederService,
     private readonly inspectionFile: FilesService,
     private readonly projectTaskService: ProjectTaskService,
@@ -72,6 +79,17 @@ export class AppController {
     @Res({ passthrough: true }) res: Response,
     @Body() templateDto: TemplateDto,
   ) {
+    if (isTariffDocument(templateDto.templateName)) {
+      if (!templateDto.instanceId) {
+        throw new BadRequestException('برای کنترل تعرفه، شناسه پرونده لازم است.');
+      }
+      await this.processInstanceService.validateInstanceTariffs(
+        templateDto.instanceId,
+        templateDto.data,
+      );
+    } else {
+      await this.dispatcherCategories.assertTariffCoverage(templateDto.data);
+    }
     const template = await fs.readFile(
       `./assets/templates/${templateDto.templateName}`,
       'utf8',

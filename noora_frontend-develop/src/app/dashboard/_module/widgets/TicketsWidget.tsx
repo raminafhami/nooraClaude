@@ -30,7 +30,7 @@ import { Loading } from "@/ui/Loader";
 import { getDynamicUrl } from "@/utils/url/getDynamicUrl";
 
 function TicketsWidget() {
-	const { identity } = useLoggedInUser();
+	const { identity: { id, groups } } = useLoggedInUser();
 	const router = useRouter();
 	const [isLoading, setIsLoading] = useState<boolean>(false);
 	const [tickets, setTickets] = useState<any>();
@@ -42,7 +42,7 @@ function TicketsWidget() {
 			let response = await GetAllTickets({
 				page: 0,
 				size: 5,
-				user: identity,
+				user: { id, groups },
 			});
 
 			setTickets(response.result.data);
@@ -51,7 +51,7 @@ function TicketsWidget() {
 		} finally {
 			setIsLoading(false);
 		}
-	}, [identity]);
+	}, [id, groups]);
 
 	useEffect(() => {
 		loadTickets();

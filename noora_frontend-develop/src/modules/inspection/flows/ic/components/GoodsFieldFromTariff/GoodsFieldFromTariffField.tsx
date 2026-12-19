@@ -28,7 +28,7 @@ export function GoodsFieldFromTariffField({
 }) {
 	const { control, setValue } = useFormContext();
 	const tariffValue = useWatch({ control, name: ids.goodsCustomTariffNos });
-	const [resolved, setResolved] = useState<ResolvedGoodsField | null>(null);
+	const [resolved, setResolved] = useState<ResolvedGoodsField[]>([]);
 	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
@@ -38,7 +38,7 @@ export function GoodsFieldFromTariffField({
 			const codes = String(tariffValue ?? "").trim();
 			if (!codes) {
 				if (!cancelled) {
-					setResolved(null);
+					setResolved([]);
 					setValue(ids.goodsField, "", {
 						shouldDirty: true,
 						shouldValidate: true,
@@ -52,10 +52,15 @@ export function GoodsFieldFromTariffField({
 				const next = await resolveGoodsFieldFromTariffCodes(codes);
 				if (cancelled) return;
 				setResolved(next);
-				setValue(ids.goodsField, next?.id || "", {
+				setValue(ids.goodsField, next.find((group) => group.id)?.id || "", {
 					shouldDirty: true,
 					shouldValidate: true,
 				});
+			} catch {
+				if (!cancelled) {
+					setResolved([]);
+					setValue(ids.goodsField, "", { shouldValidate: true });
+				}
 			} finally {
 				if (!cancelled) setLoading(false);
 			}
@@ -68,7 +73,7 @@ export function GoodsFieldFromTariffField({
 	}, [tariffValue, setValue]);
 
 	const display =
-		resolved?.title ||
+		resolved.map((group) => group.title).join("، ") ||
 		(loading
 			? "در حال تشخیص گروه کالایی…"
 			: "با وارد کردن کد تعرفه مشخص می‌شود");
@@ -83,6 +88,7 @@ export function GoodsFieldFromTariffField({
 					validate: (value) =>
 						!required ||
 						!!value ||
+						resolved.length > 0 ||
 						"گروه کالایی از روی کد تعرفه تشخیص داده نشد.",
 				}}
 				render={({ fieldState }) => (
@@ -105,15 +111,7 @@ export function GoodsFieldFromTariffField({
 								{fieldState.error.message}
 							</p>
 						)}
-						{!loading &&
-							resolved &&
-							!resolved.id &&
-							resolved.inspectionDomain && (
-								<p className="mt-1 text-xs text-amber-700">
-									گروه «{resolved.inspectionDomain}» در فهرست نوع کالاها پیدا
-									نشد؛ کد تعرفه را بررسی کنید.
-								</p>
-							)}
+
 					</>
 				)}
 			/>

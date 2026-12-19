@@ -25,6 +25,7 @@ import * as fs from 'fs/promises';
 import { existsSync } from 'fs';
 import { DocumentQueryDto, ExportQueryDto } from './dto/file-query.dto';
 import { generatePdfStream } from './file.utils';
+import { isTariffDocument } from '../dispatcher-category/tariff-values';
 import type { Response } from 'express';
 import CustomError from 'src/common/providers/custom-error';
 import CustomResponse from 'src/common/providers/custom-response.service';
@@ -250,6 +251,9 @@ export class FilesController {
     if (!queryParam.template) {
       return '';
     }
+    if (isTariffDocument(queryParam.template)) {
+      await this.processInstanceService.validateInstanceTariffs(subFormDto.processInstanceId);
+    }
     const taskData = await this.processInstanceService.getFormValues(
       subFormDto.processInstanceId,
       subFormDto.taskKeys.split(','),
@@ -279,6 +283,9 @@ export class FilesController {
   ) {
     if (!queryParam.template) {
       return '';
+    }
+    if (isTariffDocument(queryParam.template)) {
+      await this.processInstanceService.validateInstanceTariffs(variableDto.processInstanceId);
     }
     const variablesData = await this.processInstanceService.getVariables(
       variableDto.processInstanceId,

@@ -1,5 +1,6 @@
 "use client";
 
+import { GoodsFieldFromTariffField } from "@/inspection/flows/ic/components/GoodsFieldFromTariff/GoodsFieldFromTariffField";
 import { useEffect } from "react";
 import { TariffCodeFormField } from "@/inspection/dispatcher-category/components/TariffCodeFormField";
 import { Controller, useFormContext } from "react-hook-form";
@@ -29,7 +30,6 @@ import { Textarea } from "@/form/textarea";
 import BuyerSelect from "@/inspection/flows/_module/BuyerSelect";
 import CustomerSelect from "@/inspection/flows/_module/CustomerSelect";
 import Referrer from "@/inspection/flows/_module/referrer/Referrer";
-import getGoodsInspectionFieldOptions from "@/inspection/goodsInspectionFields/services/getGoodsInspectionFieldOptions";
 import { useInspectionCancellation } from "@/inspection/hooks/useInspectionCancellation";
 import { CaseType, caseType, caseTypes } from "@/inspection/models/CaseType";
 import { cancelInspection } from "@/inspection/services/cancelInspection";
@@ -463,22 +463,7 @@ export function PhasePage() {
 					/>
 				</div>
 
-				<div className="col-span-3 col-start-1 space-y-2">
-					<label htmlFor={ids.goodsField}>نوع کالاها:</label>
-					<Controller
-						control={control}
-						name={ids.goodsField}
-						render={({ field, fieldState }) => (
-							<>
-								<Select items={getGoodsInspectionFieldOptions()} {...field} />
-								<FieldError error={fieldState.error} />
-							</>
-						)}
-						rules={{
-							required: isPositiveStatus && messages.validation.required,
-						}}
-					/>
-				</div>
+				<GoodsFieldFromTariffField required={false} />
 
 				<Seperator className="mt-5" />
 

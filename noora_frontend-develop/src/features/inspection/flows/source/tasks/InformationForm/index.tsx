@@ -1,5 +1,6 @@
 "use client";
 
+import { GoodsFieldFromTariffField } from "@/inspection/flows/ic/components/GoodsFieldFromTariff/GoodsFieldFromTariffField";
 import { useContext, useEffect } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
@@ -44,7 +45,6 @@ import { getIncomes } from "@/financial/incomes/services/getIncomes";
 import BuyerSelect from "@/inspection/flows/_module/BuyerSelect";
 import CustomerSelect from "@/inspection/flows/_module/CustomerSelect";
 import PreviousTaskReferrer from "@/inspection/flows/_module/referrer/PreviousTaskReferrer";
-import getGoodsInspectionFieldOptions from "@/inspection/goodsInspectionFields/services/getGoodsInspectionFieldOptions";
 import { caseType, CaseType } from "@/inspection/models/CaseType";
 import { PreviousTask } from "@/inspection/models/PreviousTask";
 import { cancelInspection } from "@/inspection/services/cancelInspection";
@@ -92,7 +92,6 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
-const goodsInspectionFieldOptions = getGoodsInspectionFieldOptions();
 
 function PhasePage() {
 	const { identity } = useLoggedInUser();
@@ -500,31 +499,7 @@ function PhasePage() {
 
 			<GoodsDescriptionsWidget required={isPositiveStatus} />
 
-			<FormField
-				control={control}
-				name={ids.goodsField}
-				render={({ field }) => (
-					<FormItem className="col-span-full !col-start-1 xs:col-span-9 sm:col-span-7 md:col-span-5 xl:col-span-3">
-						<FormLabel>نوع کالاها:</FormLabel>
-						<FormControl>
-							<Select value={field.value} onValueChange={field.onChange}>
-								<SelectTrigger>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									{goodsInspectionFieldOptions.map((x) => (
-										<SelectItem key={x.value} value={x.value}>
-											{x.label}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</FormControl>
-						<FormMessage />
-					</FormItem>
-				)}
-				rules={{ required: isPositiveStatus && messages.validation.required }}
-			/>
+			<GoodsFieldFromTariffField required={false} />
 
 			<Separator className="col-span-full h-1" />
 

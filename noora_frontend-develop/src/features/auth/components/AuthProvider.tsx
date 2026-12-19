@@ -3,7 +3,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 
@@ -43,8 +42,6 @@ function AuthProvider({ children }: Readonly<PropsWithChildren>) {
 		() => ({ identity, status, isAuthorized }),
 		[identity, status, isAuthorized],
 	);
-
-	const refreshTokenTimeout = useRef<NodeJS.Timeout>();
 
 	useEffect(() => {
 		(async () => {
@@ -95,22 +92,14 @@ function AuthProvider({ children }: Readonly<PropsWithChildren>) {
 	}, [accessToken]);
 
 	useEffect(() => {
-		(async () => {
-			if (refreshToken && !identity) {
-				refreshTokenTimeout.current = setTimeout(async () => {
-					try {
-						await refreshSession(refreshToken);
-					} catch {
-						clearUniversalSession();
-					}
-				}, 1000);
-			}
-		})();
+		if (accessToken || !refreshToken) return;
 
-		return () => {
-			clearTimeout(refreshTokenTimeout.current);
-		};
-	}, [identity, refreshToken]);
+		let active = true;
+		void refreshSession(refreshToken).catch(() => {
+			if (active) clearUniversalSession();
+		});
+		return () => { active = false; };
+	}, [accessToken, refreshToken]);
 
 	return (
 		<AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
