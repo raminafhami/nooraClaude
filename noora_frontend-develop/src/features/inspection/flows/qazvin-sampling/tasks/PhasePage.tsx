@@ -306,7 +306,9 @@ function PhasePage() {
 	const samplerId = useWatch({ control, name: QazvinIds.samplerId });
 	const buyerId = useWatch({ control, name: QazvinIds.buyerId });
 	const watchedSeals = useWatch({ control, name: QazvinIds.seals });
-	const sealEntries: SealEntry[] = Array.isArray(watchedSeals) ? watchedSeals : [];
+	const sealEntries: SealEntry[] = Array.isArray(watchedSeals)
+		? watchedSeals
+		: [];
 	const samplingPlace = useWatch({ control, name: QazvinIds.samplingPlace });
 	const formCode = useWatch({ control, name: QazvinIds.formCode });
 	const photoStatus = useWatch({ control, name: QazvinIds.photoStatus });
@@ -391,24 +393,6 @@ function PhasePage() {
 					const self = samplerList.find((user) => user.id === identity.id);
 					setValue(QazvinIds.samplerId, identity.id, setOptions);
 					setValue(QazvinIds.samplerName, self?.fullname || "", setOptions);
-					try {
-						const response = await apiClient.get<{
-							personnelCode?: string;
-						}>({
-							url: `/personnel/${identity.id}`,
-						});
-						if (!cancelled) {
-							setValue(
-								QazvinIds.inspectorPersonnelNo,
-								response.result?.personnelCode || "",
-								setOptions,
-							);
-						}
-					} catch {
-						if (!cancelled) {
-							setValue(QazvinIds.inspectorPersonnelNo, "", setOptions);
-						}
-					}
 				}
 			} catch (err) {
 				console.error(err);
@@ -589,33 +573,41 @@ function PhasePage() {
 		);
 	}
 
-	async function applySampler(id: string) {
+	function applySampler(id: string) {
 		if (id !== getValues(QazvinIds.samplerId)) {
 			setFormCodes([]);
 			setSealsByType({});
 			setValue(QazvinIds.formCode, "", setOptions);
 			setSeals([]);
+			setValue(QazvinIds.inspectorPersonnelNo, "", setOptions);
 		}
 		const sampler = samplers.find((item) => item.id === id);
 		setValue(QazvinIds.samplerId, id, setOptions);
 		setValue(QazvinIds.samplerName, sampler?.fullname || "", setOptions);
-		if (!id) {
-			setValue(QazvinIds.inspectorPersonnelNo, "", setOptions);
-			return;
-		}
-		try {
-			const response = await apiClient.get<{ personnelCode?: string }>({
-				url: `/personnel/${id}`,
-			});
-			setValue(
-				QazvinIds.inspectorPersonnelNo,
-				response.result?.personnelCode || "",
-				setOptions,
-			);
-		} catch {
-			setValue(QazvinIds.inspectorPersonnelNo, "", setOptions);
-		}
 	}
+	const buyerRecord = buyers.find((b) => b.id === buyerId);
+	const [personnelCode, setPersonnelCode] = useState("");
+	useEffect(() => {
+		let cancelled = false;
+		setPersonnelCode("");
+		if (!samplerId) return;
+		apiClient
+			.get<{ personnelCode?: string }>({ url: `/personnel/${samplerId}` })
+			.then((response) => {
+				if (cancelled) return;
+				const code = response.result?.personnelCode?.trim();
+				if (code) {
+					setPersonnelCode(code);
+					setValue(QazvinIds.inspectorPersonnelNo, code, setOptions);
+				}
+			})
+			.catch(() => {
+				if (!cancelled) setPersonnelCode("");
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [samplerId, setValue]);
 
 	return (
 		<div className="grid grid-cols-1 gap-y-6 sm:grid-cols-12 sm:gap-x-10">
@@ -659,18 +651,22 @@ function PhasePage() {
 			</div>
 			<input type="hidden" {...register(QazvinIds.buyerId)} />
 			<input type="hidden" {...register(QazvinIds.buyerName)} />
-			<TextInput label="آدرس" name={QazvinIds.buyerAddress} readOnly />
+			<TextInput
+				label="آدرس"
+				name={QazvinIds.buyerAddress}
+				readOnly={!buyerId || !!buyerRecord?.address?.trim()}
+			/>
 			<TextInput
 				label="شناسه ملی"
 				name={QazvinIds.buyerNationalId}
 				dir="ltr"
-				readOnly
+				readOnly={!buyerId || !!buyerRecord?.nationalCode?.trim()}
 			/>
 			<TextInput
 				label="کد اقتصادی"
 				name={QazvinIds.buyerEconomicCode}
 				dir="ltr"
-				readOnly
+				readOnly={!buyerId || !!buyerRecord?.economicCode?.trim()}
 			/>
 
 			<ChoiceField
@@ -802,7 +798,7 @@ function PhasePage() {
 			<TextInput
 				label="شماره پرسنلی بازرس/نمونه‌بردار"
 				name={QazvinIds.inspectorPersonnelNo}
-				readOnly
+				readOnly={!samplerId || !!personnelCode}
 			/>
 
 			<div className="col-span-full space-y-2">
