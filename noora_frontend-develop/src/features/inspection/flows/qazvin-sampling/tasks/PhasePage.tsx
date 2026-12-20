@@ -619,6 +619,34 @@ function PhasePage() {
 				</AlertDescription>
 			</Alert>
 
+			<Controller
+				control={control}
+				name={QazvinIds.samplerId}
+				render={({ field }) => (
+					<div className="col-span-full space-y-2 sm:col-span-6 lg:col-span-3">
+						<label htmlFor={field.name}>
+							نام بازرس/نمونه‌بردار
+							<Star />
+						</label>
+						<Select
+							id={field.name}
+							items={samplers.map((user) => ({
+								value: user.id,
+								label: user.fullname,
+							}))}
+							value={field.value}
+							onMutate={(v) => applySampler(v || "")}
+						/>
+					</div>
+				)}
+			/>
+			<input type="hidden" {...register(QazvinIds.samplerName)} />
+			<TextInput
+				label="کد پرسنلی بازرس/نمونه‌بردار"
+				name={QazvinIds.inspectorPersonnelNo}
+				readOnly
+			/>
+
 			<div className="col-span-full space-y-2 sm:col-span-6">
 				<label htmlFor={QazvinIds.buyerId}>
 					خریدار/صاحب کالا
@@ -766,34 +794,6 @@ function PhasePage() {
 				)}
 			/>
 			<SamplingCaseType />
-
-			<Controller
-				control={control}
-				name={QazvinIds.samplerId}
-				render={({ field }) => (
-					<div className="col-span-full space-y-2 sm:col-span-6 lg:col-span-3">
-						<label htmlFor={field.name}>
-							نام بازرس/نمونه‌بردار
-							<Star />
-						</label>
-						<Select
-							id={field.name}
-							items={samplers.map((user) => ({
-								value: user.id,
-								label: user.fullname,
-							}))}
-							value={field.value}
-							onMutate={(v) => applySampler(v || "")}
-						/>
-					</div>
-				)}
-			/>
-			<input type="hidden" {...register(QazvinIds.samplerName)} />
-			<TextInput
-				label="کد پرسنلی بازرس/نمونه‌بردار"
-				name={QazvinIds.inspectorPersonnelNo}
-				readOnly
-			/>
 
 			<div className="col-span-full space-y-2">
 				<h3 className="text-sm font-semibold">
