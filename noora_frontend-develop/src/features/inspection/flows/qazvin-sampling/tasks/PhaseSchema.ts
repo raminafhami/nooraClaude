@@ -5,6 +5,7 @@ import { tariffCodeItemSchema } from "@/inspection/dispatcher-category/utils/tar
 import { QazvinIds } from "../data/Ids";
 
 const sealEntry = z.object({
+	sealType: z.string().optional(),
 	sealProductId: z.string(),
 	seal: z.string(),
 });

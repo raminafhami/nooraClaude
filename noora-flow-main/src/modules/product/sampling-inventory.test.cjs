@@ -37,7 +37,14 @@ test('Qazvin uses stable keys for the form and both seal variants', () => {
         SamplerId: samplerId,
         FormCode: '10',
         GoodsRows: [
-          { sealType: 'label', seals: [{ seal: '11' }] },
+          {
+            sealType: 'label',
+            seals: [
+              { seal: '11' },
+              { sealType: 'strap', seal: '11' },
+              { sealType: 'label', seal: '13' },
+            ],
+          },
           { sealType: 'strap', seal: '12' },
         ],
       },
@@ -47,6 +54,8 @@ test('Qazvin uses stable keys for the form and both seal variants', () => {
       claims: [
         { key: 'sampling-form', code: 10 },
         { key: 'label-seal', code: 11 },
+        { key: 'strap-seal', code: 11 },
+        { key: 'label-seal', code: 13 },
         { key: 'strap-seal', code: 12 },
       ],
     },

@@ -54,30 +54,32 @@ const setOptions = {
 	shouldValidate: true,
 } as const;
 
-function emptySealEntry(seed?: { sealProductId?: string; seal?: string }) {
-	return {
-		sealProductId: seed?.sealProductId || "",
-		seal: seed?.seal || "",
-	};
-}
+type SealEntry = { sealType: string; sealProductId: string; seal: string };
 
 function sealTypeLabel(value: string) {
 	return sealTypes.find((item) => item.value === value)?.label || value;
 }
 
+function readGoodsSeals(row?: Record<string, any>): SealEntry[] {
+	const entries = Array.isArray(row?.seals) && row.seals.length ? row.seals : row ? [row] : [];
+	return entries.flatMap((entry: Partial<SealEntry>) => {
+		const seal = String(entry?.seal ?? "").trim();
+		return seal ? [{
+			sealType: entry.sealType || row?.sealType || "",
+			sealProductId: entry.sealProductId || "",
+			seal,
+		}] : [];
+	});
+}
+
 function emptyGoodsRow(seed?: Record<string, any>) {
-	const seals =
-		Array.isArray(seed?.seals) && seed.seals.length
-			? seed.seals.map((item: any) => emptySealEntry(item))
-			: seed?.seal || seed?.sealProductId
-				? [emptySealEntry({ seal: seed.seal, sealProductId: seed.sealProductId })]
-				: [emptySealEntry()];
+	const seals = readGoodsSeals(seed);
 	return {
 		description: seed?.description || "",
 		specs: seed?.specs || "",
 		weight: seed?.weight || "",
 		sample: seed?.sample || "",
-		sealType: seed?.sealType || "",
+		sealType: seals[0]?.sealType || "",
 		seals,
 		sealProductId: seals[0]?.sealProductId || "",
 		seal: seals[0]?.seal || "",
@@ -294,8 +296,17 @@ function PhasePage() {
 	}, [getValues, replaceGoods]);
 
 	const selectedSeals = new Set((goodsWatch ?? []).flatMap((row) =>
-		(row.seals ?? []).map((entry: { sealProductId: string; seal: string }) => `${entry.sealProductId}:${entry.seal}`),
+		readGoodsSeals(row).map((entry) => entry.sealType + ":" + entry.seal),
 	));
+
+	function setGoodsSeals(index: number, entries: SealEntry[]) {
+		const row = QazvinIds.goodsRows + "." + index;
+		const first = entries[0];
+		setValue(row + ".seals", entries, setOptions);
+		setValue(row + ".sealType", first?.sealType || "", setOptions);
+		setValue(row + ".sealProductId", first?.sealProductId || "", setOptions);
+		setValue(row + ".seal", first?.seal || "", setOptions);
+	}
 
 	useEffect(() => {
 		let cancelled = false;
@@ -415,31 +426,11 @@ function PhasePage() {
 					}
 
 					const rows = goodsRows
-						.map((row) => {
-							const seals = (
-								Array.isArray(row.seals) ? row.seals : [emptySealEntry(row)]
-							).filter(
-								(entry) =>
-									String(entry.seal || "").trim() ||
-									String(entry.sealProductId || "").trim(),
-							);
-							const normalized = emptyGoodsRow({
-								...row,
-								seals: seals.length ? seals : [emptySealEntry()],
-							});
-							return normalized;
-						})
-						.filter((row) =>
-							Object.entries(row || {}).some(([key, value]) => {
-								if (key === "seals") {
-									return (value as any[])?.some(
-										(entry) =>
-											String(entry?.seal || "").trim() ||
-											String(entry?.sealProductId || "").trim(),
-									);
-								}
-								return String(value || "").trim();
-							}),
+						.map(emptyGoodsRow)
+						.filter((row) => row.seals.length ||
+							Object.entries(row).some(([key, value]) =>
+								key !== "seals" && String(value || "").trim(),
+							),
 						);
 					data[QazvinIds.goodsRows] = rows;
 					const first = rows[0];
@@ -536,9 +527,7 @@ function PhasePage() {
 			setSealsByType({});
 			setValue(QazvinIds.formCode, "", setOptions);
 			for (const [index] of (getValues(QazvinIds.goodsRows) ?? []).entries()) {
-				setValue(`${QazvinIds.goodsRows}.${index}.seals`, [emptySealEntry()], setOptions);
-				setValue(`${QazvinIds.goodsRows}.${index}.sealProductId`, "", setOptions);
-				setValue(`${QazvinIds.goodsRows}.${index}.seal`, "", setOptions);
+				setGoodsSeals(index, []);
 			}
 		}
 		const sampler = samplers.find((item) => item.id === id);
@@ -755,12 +744,7 @@ function PhasePage() {
 					</Button>
 				</div>
 				{goodsFields.map((row, index) => {
-					const current = goodsWatch?.[index] || {};
-					const rowSealType = String(current.sealType || "");
-					const seals = sealsByType[rowSealType] || [];
-					const sealEntries = Array.isArray(current.seals)
-						? current.seals
-						: [emptySealEntry(current)];
+					const sealEntries = readGoodsSeals(goodsWatch?.[index]);
 					return (
 						<div
 							key={row.id}
@@ -785,129 +769,54 @@ function PhasePage() {
 								name={`${QazvinIds.goodsRows}.${index}.sample`}
 							/>
 							<div className="col-span-full grid grid-cols-1 gap-y-4 sm:grid-cols-2 sm:gap-x-6">
-								<ChoiceField
-									className="space-y-2"
-									items={sealTypes}
-									label="نوع پلمپ"
-									name={`${QazvinIds.goodsRows}.${index}.sealType`}
-									onPick={(type) => {
-										if (type === rowSealType) return;
-										setValue(`${QazvinIds.goodsRows}.${index}.seals`, [emptySealEntry()], setOptions);
-										setValue(`${QazvinIds.goodsRows}.${index}.sealProductId`, "", setOptions);
-										setValue(`${QazvinIds.goodsRows}.${index}.seal`, "", setOptions);
-									}}
-								/>
-								<Controller
-									control={control}
-									name={`${QazvinIds.goodsRows}.${index}.seal`}
-									render={({ field }) => {
-										const sealKey =
-											current.sealProductId && current.seal
-												? `${current.sealProductId}:${current.seal}`
-												: "";
-										const sealItems = seals.filter((item) => !selectedSeals.has(item.value)).map((item) => ({
-											value: item.value,
-											label: item.label,
-										}));
-										if (sealKey && !sealItems.some((item) => item.value === sealKey)) {
-											sealItems.unshift({ value: sealKey, label: current.seal });
-										}
-
-										return (
-											<div className="space-y-2">
-												<label htmlFor={field.name}>شماره پلمپ</label>
-												<Select
-													id={field.name}
-													items={sealItems}
-													value={sealKey || field.value || ""}
-													onMutate={(v) => {
-														const choice = seals.find((item) => item.value === v);
-														if (!choice) return;
-														const alreadyAdded = sealEntries.some(
-															(entry: any) =>
-																entry.sealProductId === choice.productId &&
-																entry.seal === choice.code,
-														);
-														const next = alreadyAdded
-															? sealEntries
-															: [
-																	...sealEntries.filter(
-																		(entry: any) =>
-																			String(entry.seal || "").trim() ||
-																			String(entry.sealProductId || "").trim(),
-																	),
-																	{
-																		sealProductId: choice.productId,
-																		seal: choice.code,
-																	},
-																];
-														setValue(
-															`${QazvinIds.goodsRows}.${index}.seals`,
-															next,
-															setOptions,
-														);
-														setValue(
-															`${QazvinIds.goodsRows}.${index}.sealProductId`,
-															"",
-															setOptions,
-														);
-														setValue(
-															`${QazvinIds.goodsRows}.${index}.seal`,
-															"",
-															setOptions,
-														);
-													}}
-												/>
-											</div>
-										);
-									}}
-								/>
-							</div>
-							<div className="col-span-full flex flex-wrap gap-2">
-								{sealEntries
-									.filter(
-										(entry: any) =>
-											String(entry?.seal || "").trim() &&
-											String(entry?.sealProductId || "").trim(),
-									)
-									.map((entry: any, sealIndex: number) => (
-										<div
-											key={`${row.id}-chip-${sealIndex}`}
-											className="inline-flex items-center gap-2 rounded-md border px-2 py-1 text-xs"
-										>
-											<span>
-												{sealTypeLabel(rowSealType)} / {entry.seal}
-											</span>
-											<Button
-												type="button"
-												variant="outline"
-												className="h-6 px-2 text-xs"
-												onClick={() => {
-													const next = sealEntries.filter(
-														(_: any, i: number) => i !== sealIndex,
-													);
-													setValue(
-														`${QazvinIds.goodsRows}.${index}.seals`,
-														next.length ? next : [emptySealEntry()],
-														setOptions,
-													);
-													setValue(
-														`${QazvinIds.goodsRows}.${index}.sealProductId`,
-														next[0]?.sealProductId || "",
-														setOptions,
-													);
-													setValue(
-														`${QazvinIds.goodsRows}.${index}.seal`,
-														next[0]?.seal || "",
-														setOptions,
-													);
+								{sealTypes.map(({ value: sealType, label }) => {
+									const id = row.id + "-seal-" + sealType;
+									const items = (sealsByType[sealType] ?? []).filter(
+										(item) => !selectedSeals.has(sealType + ":" + item.code),
+									);
+									return (
+										<div key={sealType} className="space-y-2">
+											<label htmlFor={id}>افزودن پلمپ {label}</label>
+											<Select
+												id={id}
+												items={items}
+												value=""
+												onMutate={(value) => {
+													const choice = items.find((item) => item.value === value);
+													if (!choice) return;
+													const rows = (getValues(QazvinIds.goodsRows) ?? []) as ReturnType<typeof emptyGoodsRow>[];
+													if (rows.some((item) => readGoodsSeals(item).some(
+														(entry) => entry.sealType === sealType && entry.seal === choice.code,
+													))) return;
+													setGoodsSeals(index, [...readGoodsSeals(rows[index]), {
+														sealType,
+														sealProductId: choice.productId,
+														seal: choice.code,
+													}]);
 												}}
-											>
-												حذف
-											</Button>
+											/>
 										</div>
-									))}
+									);
+								})}
 							</div>
+							<ul className="col-span-full flex flex-wrap gap-2" aria-label="پلمپ‌های انتخاب‌شده">
+								{sealEntries.map((entry) => (
+									<li key={entry.sealType + ":" + entry.seal} className="inline-flex items-center gap-2 rounded-md border px-2 py-1 text-xs">
+										<span>{sealTypeLabel(entry.sealType)} / {entry.seal}</span>
+										<Button
+											type="button"
+											variant="outline"
+											className="h-6 px-2 text-xs"
+											aria-label={"حذف پلمپ " + sealTypeLabel(entry.sealType) + " " + entry.seal}
+											onClick={() => setGoodsSeals(index, sealEntries.filter(
+												(item) => item.sealType !== entry.sealType || item.seal !== entry.seal,
+											))}
+										>
+											حذف
+										</Button>
+									</li>
+								))}
+							</ul>
 							{sealNote ? (
 								<p className="col-span-full text-sm text-muted-foreground">
 									{sealNote}

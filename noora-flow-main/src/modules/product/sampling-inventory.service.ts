@@ -172,8 +172,11 @@ export class SamplingInventoryService {
           Array.isArray(row.seals) && row.seals.length ? row.seals : [row];
         for (const seal of seals) {
           if (seal.seal == null || seal.seal === '') continue;
-          const key = SEAL_KEYS[row.sealType];
-          if (!key) throw new BadRequestException('نوع پلمپ نامعتبر است.');
+          const type = seal.sealType ?? row.sealType;
+          if (type !== 'label' && type !== 'strap') {
+            throw new BadRequestException('نوع پلمپ نامعتبر است.');
+          }
+          const key = SEAL_KEYS[type];
           add({ key }, seal.seal);
         }
       }
