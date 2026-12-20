@@ -12,12 +12,12 @@ const WelcomeBoard = () => {
 
 	return (
 		<div
-			className={`${styles.welcome} flex items-center justify-between gap-4 break-words border px-5 py-5 sm:px-10 lg:px-14`}
+			className={`${styles.welcome} flex items-center justify-between gap-4 break-words border px-5 py-4 sm:px-10 lg:px-14`}
 			style={{
 				backgroundImage: `url(${bg.src})`,
 				backgroundPosition: "top right",
 				backgroundRepeat: "no-repeat",
-				backgroundSize: "250px 150px",
+				backgroundSize: "132px 74px",
 			}}
 		>
 			<div className="flex min-w-0 flex-col justify-center gap-y-2">

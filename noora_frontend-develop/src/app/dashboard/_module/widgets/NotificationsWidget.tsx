@@ -54,7 +54,7 @@ function NotificationsWidget() {
 	}, []);
 	return (
 		<Card className="px-3">
-			<CardHeader orientation="horizontal" className="gap-2 p-3">
+			<CardHeader orientation="horizontal" className="gap-2 px-1 py-1.5">
 				<CardTitle className="flex-wrap gap-2 font-bold">
 					<Bell aria-hidden="true" className="size-5 text-orange-500" />
 					اعلان‌ها
@@ -85,7 +85,7 @@ function NotificationsWidget() {
 												<>
 													<Disclosure.Button
 														className={cn(
-														"relative flex w-full justify-between gap-2 border-b border-t-0 border-white/65 bg-white/20 px-3 py-2 text-right",
+														"relative flex w-full justify-between gap-2 border-b border-t-0 border-white/65 bg-white/20 px-3 py-1 text-right",
 
 															index === notificationsMessages.length - 1 &&
 																!open &&

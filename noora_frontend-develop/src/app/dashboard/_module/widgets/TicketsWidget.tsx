@@ -58,8 +58,8 @@ function TicketsWidget() {
 	}, [loadTickets]);
 
 	return (
-		<Card className="min-h-[21.25rem] overflow-hidden px-3">
-			<CardHeader orientation="horizontal" className="p-3">
+		<Card className="flex flex-col px-3 pb-1.5">
+			<CardHeader orientation="horizontal" className="shrink-0 flex-row items-center justify-between px-1 py-1.5">
 				<CardTitle className="gap-2 font-bold">
 					<Ticket aria-hidden="true" className="size-5 text-orange-500" />
 					تیکت‌ها
@@ -70,24 +70,24 @@ function TicketsWidget() {
 					</DynamicLink>
 				</CardNav>
 			</CardHeader>
-			<CardContent className="p-0">
+			<CardContent className="min-h-0 flex-1 p-0">
 				<Table
-					className="min-w-[34rem] bg-transparent [&_td]:px-3 [&_td]:py-1 [&_td>div]:space-y-0 [&_th]:h-9 [&_th]:px-3 [&_th]:font-bold"
+					className="min-w-[36rem] bg-transparent [&_td]:px-2 [&_td]:py-px [&_td>div]:space-y-0 [&_th]:h-7 [&_th]:px-2 [&_th]:font-bold"
 					slotProps={{
-						wrapper: { className: "pb-3" },
+						wrapper: { className: "h-full" },
 						root: {
-							className: "rounded-xl border-white/60 bg-white/25",
+							className: "max-h-full rounded-xl border-white/60 bg-white/25",
 						},
 					}}
 				>
-					<TableHeader className="bg-slate-200/45">
+					<TableHeader className="sticky top-0 bg-slate-100">
 						<TableRow>
-							<TableHead className="w-20">#</TableHead>
-							<TableHead>موضوع</TableHead>
-							<TableHead className="w-52">ارسال کننده</TableHead>
-							<TableHead className="w-52">مسئول مربوطه</TableHead>
-							<TableHead className="w-36">اولویت</TableHead>
-							<TableHead className="w-36">زمان ایجاد</TableHead>
+							<TableHead className="w-14">#</TableHead>
+							<TableHead className="min-w-40">موضوع</TableHead>
+							<TableHead className="w-[18%]">ارسال کننده</TableHead>
+							<TableHead className="w-[18%]">مسئول مربوطه</TableHead>
+							<TableHead className="w-24">اولویت</TableHead>
+							<TableHead className="w-32">زمان ایجاد</TableHead>
 						</TableRow>
 					</TableHeader>
 					<TableBody className="cursor-pointer text-slate-900 [&_tr]:border-white/75 [&_tr:nth-child(even)]:bg-white/25">
@@ -113,7 +113,7 @@ function TicketsWidget() {
 										{ticket.ticketNo ? ticket.ticketNo : "-"}
 									</TableCell>
 
-									<TableCell>{ticket.subject ? ticket.subject : "-"}</TableCell>
+									<TableCell className="break-words [overflow-wrap:anywhere]">{ticket.subject ? ticket.subject : "-"}</TableCell>
 
 									<TableCell>
 										{ticket.createdBy
@@ -165,8 +165,8 @@ function TicketsWidget() {
 										</div>
 									</TableCell>
 
-									<TableCell className="p-4">
-										<DateTime date={ticket.createdAt} />
+									<TableCell>
+										<DateTime className="leading-[0.9375rem]" date={ticket.createdAt} />
 									</TableCell>
 								</TableRow>
 							))

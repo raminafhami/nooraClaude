@@ -22,7 +22,7 @@ function DashboardClient() {
 						alt=""
 						fill
 						priority
-						sizes="(min-width: 1200px) 49vw, 100vw"
+						sizes="(min-width: 1024px) 45vw, 100vw"
 						className={styles.artwork}
 					/>
 				</div>

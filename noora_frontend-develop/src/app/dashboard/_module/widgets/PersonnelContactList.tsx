@@ -72,8 +72,8 @@ const PersonnelContactList = () => {
 	}, [findPersonnel, searchUser]);
 
 	return (
-		<Card className="px-3 pb-3">
-			<CardHeader orientation="horizontal" className="gap-2 px-1 py-3">
+		<Card className="px-3 pb-1.5">
+			<CardHeader orientation="horizontal" className="gap-2 px-1 py-1.5">
 				<CardTitle className="gap-2 whitespace-normal font-bold">
 					<Users aria-hidden="true" className="size-5 shrink-0 text-orange-500" />
 					فهرست تماس کارکنان
@@ -81,16 +81,16 @@ const PersonnelContactList = () => {
 				<CardNav>
 					<div
 						className="relative flex items-center"
-						style={{ minWidth: `${firstFourUsers.length * 20 + 50}px` }}
+						style={{ minWidth: `${firstFourUsers.length * 27 + 12}px` }}
 					>
 						{firstFourUsers &&
 							firstFourUsers.map((user: User, index) => {
 								return (
 									<div
 										key={user.id}
-										className="absolute h-[55px] w-[55px]"
+										className="absolute size-11"
 										style={{
-											left: `${index * 34}px`,
+											left: `${index * 27}px`,
 											zIndex: firstFourUsers.length + index,
 										}}
 									>
@@ -110,7 +110,7 @@ const PersonnelContactList = () => {
 				</CardNav>
 			</CardHeader>
 			<CardContent className="p-0">
-				<div className="flex w-full flex-col gap-y-3">
+				<div className="flex w-full flex-col gap-y-1.5">
 					<UserLookupSelect
 						placeholder="جستجوی نام پرسنل"
 						type={UserType.Personnel}
@@ -120,9 +120,9 @@ const PersonnelContactList = () => {
 						}}
 					/>
 					{personnel ? (
-						<div className="flex justify-start gap-4 rounded-2xl border border-white/80 bg-white/25 p-2">
+						<div className="flex items-center gap-3 rounded-2xl border border-white/80 bg-white/25 px-2 py-1">
 							{personnel && (
-								<div className="h-[75px] w-[75px]">
+								<div className="size-16 shrink-0">
 									<SvgBorder
 										strokeColor="#E5E7EB"
 										strokeWidth="0.5px"
@@ -135,7 +135,7 @@ const PersonnelContactList = () => {
 								</div>
 							)}
 
-							<div className="flex flex-col gap-y-1">
+							<div className="flex min-w-0 flex-col gap-y-0.5 break-words">
 								<span>
 									{personnel?.fullname}
 									{personnel.branch &&
@@ -151,8 +151,8 @@ const PersonnelContactList = () => {
 							</div>
 						</div>
 					) : (
-						<div className="flex justify-start gap-5 rounded-2xl border border-gray-200 p-2">
-							<div className="h-[75px] w-[75px]">
+						<div className="flex items-center gap-3 rounded-2xl border border-gray-200 px-2 py-1">
+							<div className="size-16 shrink-0">
 								<SvgBorder
 									strokeColor="#E5E7EB"
 									strokeWidth="0.5px"
@@ -160,7 +160,7 @@ const PersonnelContactList = () => {
 								/>
 							</div>
 
-							<div className="flex flex-col gap-y-1">
+							<div className="flex min-w-0 flex-col gap-y-0.5 break-words">
 								<span>-</span>
 								<span>-</span>
 								<span>-</span>

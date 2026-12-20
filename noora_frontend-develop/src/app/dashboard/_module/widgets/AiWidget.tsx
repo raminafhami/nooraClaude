@@ -12,8 +12,8 @@ const AiWidget = () => {
 	};
 
 	return (
-		<div className={`${styles.assistant} flex flex-col items-center justify-center gap-y-3 rounded-2xl border px-7 py-4 text-center`}>
-			<Image src={aiImage} width={40} height={40} alt="" />
+		<div className={`${styles.assistant} flex flex-col items-center justify-center gap-y-2 rounded-2xl border px-5 py-3 text-center`}>
+			<Image src={aiImage} width={36} height={36} alt="" />
 			<div className="text-lg font-bold text-[#111827]">
 				من آماده ام که کمکت کنم
 			</div>
@@ -22,7 +22,7 @@ const AiWidget = () => {
 			</div>
 			<Button
 				onClick={handleAiButton}
-				className="mt-1 h-11 w-full rounded-xl border border-white/90 bg-[#0A263B] text-center text-sm font-bold text-white hover:bg-slate-800"
+				className="h-10 w-full rounded-xl border border-white/90 bg-[#0A263B] text-center text-sm font-bold text-white hover:bg-slate-800"
 			>
 				شروع چت آنلاین
 			</Button>

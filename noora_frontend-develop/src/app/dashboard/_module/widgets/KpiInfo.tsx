@@ -109,19 +109,19 @@ const KpiInfo = () => {
 			: undefined;
 
 	return (
-		<Card className={`${styles.kpi} flex min-h-[13.125rem] flex-col`}>
-			<CardHeader orientation="horizontal" className="gap-2 px-4 pb-0 pt-3">
+		<Card className={`${styles.kpi} flex min-h-[11.25rem] flex-col`}>
+			<CardHeader orientation="horizontal" className="gap-2 px-3 pb-0 pt-2">
 				<CardTitle className="whitespace-normal font-bold">
 					نمودار شاخص عملکرد
 				</CardTitle>
-				<CardNav className="min-w-0">
+				<CardNav className="min-w-0 sm:max-w-[45%]">
 					<Select
 						onValueChange={(value: string) => {
 							setSelectedKpi(kpiList?.find((kpi) => kpi.id === value));
 						}}
 						value={selectedKpi?.id ?? ""}
 					>
-						<SelectTrigger className="h-9 min-w-24 bg-white/50 text-xs">
+						<SelectTrigger className="h-9 min-w-0 bg-white/50 px-2 text-xs">
 							<SelectValue placeholder="انتخاب شاخص" />
 						</SelectTrigger>
 						<SelectContent>
@@ -177,8 +177,8 @@ const KpiChart = ({
 	];
 
 	return (
-		<div className="relative flex w-full max-w-[220px] justify-center">
-			<PieChart width={220} height={146} aria-hidden="true">
+		<div className="relative flex w-full max-w-[198px] justify-center">
+			<PieChart width={198} height={132} aria-hidden="true">
 				<defs>
 					<linearGradient id={gradientId} x1="0%" y1="0%" x2="95%" y2="68%">
 						<stop offset="0%" stopColor="#ffe9d0" />
@@ -191,9 +191,9 @@ const KpiChart = ({
 					endAngle={-22}
 					data={data}
 					cx="50%"
-					cy={107}
-					innerRadius={60}
-					outerRadius={97}
+					cy={96}
+					innerRadius={54}
+					outerRadius={87}
 					stroke="#f9faff"
 				>
 					{data.map((entry, index) => (

@@ -96,9 +96,9 @@ function NotesWidget() {
 	}, []);
 
 	return (
-		<Card className="relative flex h-[21.25rem] flex-col px-3">
+		<Card className="relative flex flex-col px-3">
 			<CardHeader
-				className="shrink-0 p-3"
+				className="shrink-0 flex-row justify-between px-1 py-1.5"
 				orientation="horizontal"
 			>
 				<CardTitle className="gap-2 font-bold">
@@ -121,7 +121,7 @@ function NotesWidget() {
 			</CardHeader>
 			<CardContent
 				className={cn(
-					"min-h-0 grow overflow-y-auto rounded-xl border border-white/80 bg-white/20 p-3",
+					"min-h-0 grow overflow-y-auto rounded-xl border border-white/80 bg-white/20 p-1",
 					!isShow &&
 						"pointer-events-none cursor-not-allowed select-none blur-sm",
 				)}
@@ -134,7 +134,7 @@ function NotesWidget() {
 			</CardContent>
 			<CardFooter
 				className={cn(
-					"w-full shrink-0 px-0 py-3",
+					"w-full shrink-0 px-0 py-1.5",
 					!isShow &&
 						"pointer-events-none cursor-not-allowed select-none blur-sm",
 				)}
@@ -160,7 +160,7 @@ function NotesList({
 
 	return (
 		<>
-			<Accordion className="space-y-3" type="multiple">
+			<Accordion className="space-y-1" type="multiple">
 				{items?.map((item: any, index: number) => (
 					<AccordionItem
 						key={index}
@@ -168,7 +168,7 @@ function NotesList({
 						value={index.toString()}
 					>
 						<AccordionPrimitive.Header asChild>
-							<div className="flex items-start gap-3 p-4">
+							<div className="flex items-start gap-2 px-2 py-1">
 								<div className="flex h-5 items-center">
 									<Checkbox
 										onCheckedChange={(checked) =>
@@ -181,7 +181,7 @@ function NotesList({
 								</div>
 
 								<AccordionPrimitive.Trigger asChild>
-									<div className="grow cursor-pointer">{item.title}</div>
+									<div className="min-w-0 grow cursor-pointer break-words">{item.title}</div>
 								</AccordionPrimitive.Trigger>
 
 								<div className="ms-auto flex h-5 items-center gap-3">
@@ -210,7 +210,7 @@ function NotesList({
 								</div>
 							</div>
 						</AccordionPrimitive.Header>
-						<AccordionContent className="p-4 pt-0">
+						<AccordionContent className="break-words px-2 pb-2 pt-0">
 							{item.description}
 						</AccordionContent>
 					</AccordionItem>
@@ -271,7 +271,7 @@ function NoteCreateForm({
 	return (
 		<Form {...form}>
 			<form
-				className="w-full space-y-2"
+				className="w-full space-y-1.5"
 				onSubmit={handleRhfSubmit(handleSubmit)}
 			>
 				<FormField
@@ -292,7 +292,7 @@ function NoteCreateForm({
 					render={({ field }) => (
 						<FormItem>
 							<FormControl>
-								<Textarea placeholder="توضیحات" className="min-h-12 border-white/80 bg-white/40" {...field} />
+								<Textarea placeholder="توضیحات" className="h-11 min-h-11 max-h-20 border-white/80 bg-white/40 py-1" {...field} />
 							</FormControl>
 						</FormItem>
 					)}
