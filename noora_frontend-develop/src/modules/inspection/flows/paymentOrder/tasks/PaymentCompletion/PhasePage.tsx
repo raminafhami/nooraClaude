@@ -11,7 +11,7 @@ import {
 	isShebaValid,
 	verifyCardNumber,
 } from "persian-tools";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import { useFormContext, UseFormSetValue } from "react-hook-form";
@@ -153,79 +153,27 @@ export function PhasePage() {
 			{ value: "", rate: rate, currency: currency, isDocument: true },
 		]);
 	};
-	// const handleCalcualtePirce = () => {
-	//   let sum = 0;
-	//   inputs.forEach((input: any) => {
-	//     sum += Number(input.value);
-	//   });
-	//   setInputSum(sum);
-	//   if (+fields[Ids.amount] - sum >= 0 && sum <= +fields[Ids.amount]) {
-	//     setValue("RemainingAmount", (+fields[Ids.amount] - sum).toString());
-	//     setValue(
-	//       "PaidAmount",
-	//       inputs?.filter((x: any) => x?.value !== "" && x)
-	//     );
-	//     toast.success("مبلغ پرداختی با موفقیت بروزرسانی شد");
-	//   } else {
-	//     toast.error("مبلغ نهایی اشتباه است!");
-	//   }
-	// };
+	const paymentEntries = useMemo(
+		() => inputs.filter((entry) => Number(entry.value) > 0),
+		[inputs],
+	);
+	const paymentTotal = paymentEntries
+		.filter((entry) => entry.isDocument === true || String(entry.isDocument) === "true")
+		.reduce((total, entry) => total + Number(entry.value), 0);
+	const remainingAmount = Number(fields[Ids.amount]) - paymentTotal;
 
-	const handleCalcualtePirce = () => {
-		let sum = 0;
-		inputs.forEach((input: any) => {
-			sum += input?.isDocument ? Number(input.value) : 0;
-		});
-		setInputSum(sum);
-		let updatedSum = sum;
-		// Initialize updatedItems to store the paid items
-		let updatedItems: any = [];
-
-		// Iterate through each item in tableData and distribute the total paid amount
-		tableData.forEach((item, i) => {
-			const value = item?.total ? parseInt(item?.total) : 0;
-			const paidItem = { ...item, paidAmount: 0, status: "unpaid" }; // Create a copy of the item to avoid mutating the original
-			if (updatedSum > 0) {
-				if (updatedSum === value) {
-					paidItem.paidAmount = value;
-					updatedSum = 0;
-					paidItem.paidAmount === value ? (paidItem.status = "paid") : null;
-				} else if (updatedSum > value) {
-					// If the total paid amount is greater than or equal to the item value
-					paidItem.paidAmount = value;
-					updatedSum -= value;
-					paidItem.paidAmount === value ? (paidItem.status = "paid") : null;
-				} else if (updatedSum < value) {
-					// If the total paid amount is greater than 0 but less than the item value
-					// Pay half of the remaining amount for this item
-					paidItem.paidAmount = updatedSum;
-					updatedSum = 0;
-					paidItem.paidAmount === value ? (paidItem.status = "paid") : null;
-				} else {
-					console.log("error");
-				}
-			}
-			updatedItems.push(paidItem); // Add the paid item to updatedItems
-		});
-
-		// setDocuemntItems(updatedItems);
-		// Update the remaining amount and paid amount in the form
-		if (+fields[Ids.amount] - sum >= 0 && inputSum <= +fields[Ids.amount]) {
-			setValue("RemainingAmount", (+fields[Ids.amount] - sum).toString());
-			setValue(
-				"PaidAmount",
-				inputs?.filter((item: any) => (item?.value?.length > 0 ? item : null)),
-			); // Use updatedItems instead of filtering
-			toast.success("مبلغ پرداختی با موفقیت بروزرسانی شد");
-			return true;
-		} else {
+	const handleCalculatePrice = () => {
+		if (!Number.isFinite(remainingAmount) || remainingAmount < 0) {
 			toast.error("مبلغ نهایی اشتباه است!");
-			return false;
+			return;
 		}
+		setInputSum(paymentTotal);
+		setValue(Ids.remainingAmount, String(remainingAmount));
+		setValue(Ids.paidAmount, paymentEntries);
+		toast.success("مبلغ پرداختی با موفقیت بروزرسانی شد");
 	};
-
 	useEffect(() => {
-		handleCalcualtePirce();
+		handleCalculatePrice();
 	}, []);
 	// async function handleCheckSepidar() {
 	//   setLoading(true);
@@ -373,79 +321,60 @@ export function PhasePage() {
 	}, [inputs]);
 
 	useEffect(() => {
-		hooks.registerHook("submit", ({ task, data }) => {
-			if (data?.RemainingAmount === 0 && data?.ExpertState === "nextStep") {
-				setStageOfInstance(task.instanceId, "paymentOrder-paid");
-			}
-		});
-	});
-
-	useEffect(() => {
 		!watch()?.ExpertState && setValue("ExpertState", "nextStep");
 	}, []);
 
 	useEffect(() => {
-		hooks.removeAll();
-
 		hooks.registerHook("pre-submit", async ({ data, task }) => {
-			if (
-				(data?.PaidAmount?.length === 0 || !data?.PaidAmount) &&
-				data?.ExpertState === "nextStep" &&
-				!handleCalcualtePirce()
-			) {
-				throw new Error("حداقل یک مورد پرداختی را انتخاب نمایید.");
+			if (data[Ids.expertState] !== "nextStep") return;
+			if (paymentTotal <= 0) {
+				throw new Error("حداقل یک مبلغ پرداختی معتبر وارد کنید.");
+			}
+			if (!Number.isFinite(remainingAmount) || remainingAmount < 0) {
+				throw new Error("مبلغ پرداختی از مبلغ دستور پرداخت بیشتر است.");
 			}
 
-			if (
-				+data?.RemainingAmount === 0 &&
-				data?.ExpertState === "nextStep" &&
-				data[Ids.processType] === "beneficiary"
-			) {
+			data[Ids.remainingAmount] = String(remainingAmount);
+			data[Ids.paidAmount] = paymentEntries;
+
+			if (remainingAmount === 0 && data[Ids.processType] === "beneficiary") {
 				const persianDateString = data[Ids.paymentDate];
 				const arabicDateStr = convertPersianToArabicDigits(persianDateString);
 				const formattedDate = moment(arabicDateStr, "jYYYY/jMM/jDD").format(
 					"YYYY-MM-DD",
 				);
-				try {
-					let arr: any = [];
-					tableData?.map((i) => {
-						arr.push({
-							id: i?.id,
+				const costIds = data[Ids.costsIds] ?? [];
+				if (costIds.length) {
+					await updateCostsPaymentVouchers(
+						costIds.map((id: string) => ({
+							id,
 							vouchers: [{ voucherNo: 0, date: formattedDate }],
+						})),
+					);
+					if (currency !== "rial") {
+						await updateInspectionCostsMany({
+							currency,
+							currencyRate: Number(rate.replace(/,/g, "")),
+							inspectionCostIds: costIds,
 						});
-					});
-
-					let res = await updateCostsPaymentVouchers(arr);
-					if (res) {
-						toast.success("فاکتور های مورد انتخاب شده با موفقیت ثبت شدند.");
 					}
-				} catch (err) {
-					console.error(err);
-					toast.error("خطا در ثبت فاکتور های مورد انتخاب شده.");
-					throw new Error("خطا در ثبت فاکتور های مورد انتخاب شده.");
-				}
-
-				try {
-					inputs?.map(async (item, index) => {
-						let res = await updateInspectionCostsMany({
-							currency: currency,
-							currencyRate: +rate?.replace(/,/g, ""),
-							inspectionCostIds: data[Ids.costsIds],
-						});
-						if (res) {
-							index === inputs?.length - 1
-								? toast("نرخ ارزی با موفقیت بروزرسانی شد! ")
-								: "";
-						} else {
-							throw new Error("بروزرسانی نرخ ارزی با خطا روبه رو شد!");
-						}
-					});
-				} catch {
-					throw new Error("بروزرسانی نرخ ارزی با خطا روبه رو شد!");
 				}
 			}
 		});
-	}, [currency, handleCalcualtePirce, hooks, inputs, rate, tableData]);
+
+		hooks.registerHook("submit", async ({ task, data }) => {
+			const status = data[Ids.expertState];
+			if (status === "nextStep" && data[Ids.remainingAmount] === "0") {
+				await setStageOfInstance(task.instanceId, "paymentOrder-paid");
+			} else if (status === "requestMaker") {
+				await setStageOfInstance(task.instanceId, "paymentOrder-request");
+			} else if (status === "manager") {
+				await setStageOfInstance(task.instanceId, "paymentOrder-review");
+			}
+		});
+
+		return () => hooks.removeAll();
+	}, [currency, hooks, inputs, rate, tableData, remainingAmount, paymentTotal, paymentEntries]);
 
 	return (
 		<>
@@ -1101,7 +1030,7 @@ export function PhasePage() {
 											//   JSON.stringify(inputs)
 											// }
 											type="button"
-											onClick={handleCalcualtePirce}
+											onClick={handleCalculatePrice}
 											className="mt-5 w-16 self-end bg-blue-500 px-10 py-6 text-white hover:bg-blue-600"
 										>
 											بروزرسانی

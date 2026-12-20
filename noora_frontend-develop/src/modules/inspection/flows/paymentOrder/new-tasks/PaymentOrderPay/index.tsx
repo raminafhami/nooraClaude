@@ -158,7 +158,7 @@ const PhasePage = () => {
 						task.data[Ids.costsIds]
 					) {
 						const paymentDate = moment(
-							task.data[Ids.paymentDate],
+							data[Ids.paymentDate],
 							"jYYYY/jMM/jDD",
 						).format("YYYY-MM-DD");
 
@@ -195,12 +195,12 @@ const PhasePage = () => {
 		);
 
 		hooks.registerHook("submit", async ({ task, data }) => {
-			if (data[Ids.state] === ReviewStatus.Forward) {
-				setStageOfInstance(task.instanceId, "paymentOrder-paid");
-			} else if (data[Ids.state] === ReviewStatus.ReturnCreator) {
-				setStageOfInstance(task.instanceId, "paymentOrder-request");
-			} else if (data[Ids.state] === ReviewStatus.ReturnManager) {
-				setStageOfInstance(task.instanceId, "paymentOrder-review");
+			if (data[Ids.expertState] === ReviewStatus.Forward) {
+				await setStageOfInstance(task.instanceId, "paymentOrder-paid");
+			} else if (data[Ids.expertState] === ReviewStatus.ReturnCreator) {
+				await setStageOfInstance(task.instanceId, "paymentOrder-request");
+			} else if (data[Ids.expertState] === ReviewStatus.ReturnManager) {
+				await setStageOfInstance(task.instanceId, "paymentOrder-review");
 			}
 		});
 

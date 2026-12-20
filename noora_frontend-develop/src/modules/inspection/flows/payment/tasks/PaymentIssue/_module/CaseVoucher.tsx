@@ -2,19 +2,15 @@
 
 import moment from "jalali-moment";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { useFormContext } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
-import { getInstances } from "@/felo/instances/services/getInstances";
-import { updateInstanceData } from "@/felo/instances/services/updateInstanceData";
 import { useTaskContext } from "@/felo/tasks/hooks/useTaskContext";
 import { VoucherItem } from "@/financial/sepidar/vouchers/models/VoucherItem";
 import createVoucher from "@/financial/sepidar/vouchers/services/createVoucher";
-import { FieldError } from "@/form/FieldError";
 import { Input } from "@/form/Input";
 import { CaseType } from "@/inspection/models/CaseType";
-import { InvoicePaymentRequests } from "@/inspection/models/InvoicePaymentRequest";
-import { messages } from "@/messages";
 import { Loading } from "@/ui/Loader";
 import { Seperator } from "@/ui/Seperator";
 
@@ -22,13 +18,13 @@ import { CaseData } from "../../../models/CaseData";
 import { ids } from "../../../models/Ids";
 import { PaymentType } from "../../../models/PaymentTypes";
 import { FormData } from "../PhasePage";
+import { saveCaseVoucherNumber } from "./saveCaseVoucherNumber";
 
 export default function CaseVoucher() {
 	const { task, save } = useTaskContext();
 	const { data } = task;
 
 	const {
-		formState: { errors },
 		register,
 		setValue,
 		watch,
@@ -40,21 +36,12 @@ export default function CaseVoucher() {
 		[ids.voucherNo]: voucherNo,
 	} = watch();
 
-	const isAutoDisabled = useMemo(() => {
-		let result: boolean = true;
-
-		if (data[ids.caseType] === CaseType.Official) {
-			cases.forEach((caseItem) => {
-				if (caseItem.buyer.sepidarId) {
-					result = false;
-				}
-			});
-		} else {
-			result = !payerSepidarId;
-		}
-
-		return result;
-	}, [cases, data, payerSepidarId]);
+	const isAutoDisabled = useMemo(
+		() => data[ids.caseType] === CaseType.Official
+			? !cases.length || cases.some((item) => !item.buyer.sepidarId)
+			: !payerSepidarId,
+		[cases, data, payerSepidarId],
+	);
 
 	const [isProcessing, setProcessing] = useState<boolean>(false);
 	const [isSendingAuto, setSendingAuto] = useState<boolean>(false);
@@ -128,48 +115,6 @@ export default function CaseVoucher() {
 		];
 	}
 
-	async function updateInspectionCases(voucherNo: string) {
-		const caseIds = cases.map((x) => x.instanceId);
-
-		const instances = await getInstances({
-			filters: [{ name: "_id", value: caseIds }],
-			props: ["InvoicePaymentRequests"],
-		});
-
-		await Promise.all(
-			caseIds.map(async (caseId) => {
-				const instance = instances.find((x) => x.id === caseId);
-
-				if (!instance || !instance.parameters) {
-					throw new Error();
-				}
-
-				const updatedRequests = (
-					instance.parameters[
-						"InvoicePaymentRequests"
-					] as InvoicePaymentRequests
-				).map((request) => {
-					if (request.instanceId !== task.instanceId) {
-						return request;
-					}
-
-					return {
-						...request,
-						payment: {
-							paymentDate:
-								request.payment?.paymentDate ?? data[ids.paymentDate],
-							voucherNo,
-						},
-					};
-				});
-
-				await updateInstanceData(caseId, {
-					InvoicePaymentRequests: updatedRequests,
-				});
-			}),
-		);
-	}
-
 	async function updateInternalState(voucherNo: string) {
 		await save({ [ids.voucherNo]: voucherNo });
 
@@ -223,10 +168,8 @@ export default function CaseVoucher() {
 				items,
 			});
 
-			await Promise.all([
-				updateInspectionCases(voucherNo),
-				updateInternalState(voucherNo),
-			]);
+			await saveCaseVoucherNumber(task, cases, voucherNo);
+			await updateInternalState(voucherNo);
 		} catch (err: any) {
 			console.error(err);
 		} finally {
@@ -236,16 +179,18 @@ export default function CaseVoucher() {
 	}
 
 	async function handleManualSubmit() {
+		const number = voucherNo?.trim();
+		if (!number) return;
+
 		try {
 			setProcessing(true);
 			setSendingManual(true);
 
-			await Promise.all([
-				updateInspectionCases(voucherNo),
-				updateInternalState(voucherNo),
-			]);
+			await saveCaseVoucherNumber(task, cases, number);
+			await updateInternalState(number);
 		} catch (err: any) {
 			console.error(err);
+			toast.error("ثبت شماره سند حسابداری انجام نشد.");
 		} finally {
 			setProcessing(false);
 			setSendingManual(false);
@@ -260,19 +205,19 @@ export default function CaseVoucher() {
 				<label htmlFor={ids.voucherNo}>شماره سند حسابداری:</label>
 				<Input
 					className="mt-2"
-					disabled={isAutoDisabled || isProcessing}
+					disabled={isProcessing}
 					id={ids.voucherNo}
-					{...register(ids.voucherNo, {
-						required: messages.validation.required,
-					})}
+					{...register(ids.voucherNo)}
 				/>
-				<FieldError error={errors[ids.voucherNo]} />
+				<p className="mt-1 text-xs text-muted-foreground">
+					اگر سند حسابداری هنوز صادر نشده، می‌توانید ثبت وصول را بدون شماره سند تکمیل کنید.
+				</p>
 			</div>
 
 			<div className="col-span-3 flex gap-x-2 pt-7">
 				<Button
 					className="flex h-10 items-center gap-x-2"
-					disabled={isProcessing || !voucherNo}
+					disabled={isProcessing || !voucherNo?.trim()}
 					type="button"
 					variant="outline"
 					onClick={handleManualSubmit}

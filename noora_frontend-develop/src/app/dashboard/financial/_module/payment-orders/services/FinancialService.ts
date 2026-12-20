@@ -19,8 +19,7 @@ export default async function FinancialService({
 		"&props=Amount,Title,Description,PaymentDate,Priority,State,ExpertState,AssistantState,UserData,ReviewDes,PayDes,ProcessType,IsCancel,Currency,PaidAmount,UserInformation";
 
 	if (searchAttribute?.user) {
-		filters["parameters.UserData"] =
-			`${searchAttribute?.user.name} ${searchAttribute?.user.name}`;
+		filters["parameters.UserData"] = searchAttribute.user.name;
 	}
 
 	if (searchAttribute?.caseNo) {

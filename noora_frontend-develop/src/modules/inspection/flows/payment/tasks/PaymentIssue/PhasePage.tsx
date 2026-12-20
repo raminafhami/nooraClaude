@@ -31,6 +31,7 @@ import { ids } from "../../models/Ids";
 import { instanceIds } from "../../models/InstanceIds";
 import { PaymentType, paymentType } from "../../models/PaymentTypes";
 import CaseWidget from "./_module/CaseWidget";
+import { saveCaseVoucherNumber } from "./_module/saveCaseVoucherNumber";
 import { schema } from "./PhaseSchema";
 
 export type FormData = z.infer<typeof schema>;
@@ -68,6 +69,12 @@ export function PhasePage() {
 					);
 
 					const actionName = task.data[ids.actionName];
+					const voucherNo = data[ids.voucherNo]?.trim();
+					if ((!actionName || actionName === ActionName.Receipt) && voucherNo) {
+						data[ids.voucherNo] = voucherNo;
+						await saveCaseVoucherNumber(task, data[ids.inspectionCases], voucherNo);
+					}
+
 					if (actionName === ActionName.Invoice) {
 						/* check and update instances */
 						const caseItems: CaseData[] = data[ids.inspectionCases];

@@ -47,6 +47,7 @@ export default function FinancialComponent() {
 	const [searchAttribute, setSearchAttribute] = useState<FinancialSearchProps>(
 		{},
 	);
+	const [appliedSearch, setAppliedSearch] = useState<FinancialSearchProps>({});
 	const [items, setItems] = useState<number>(0);
 	const [currentPage, setCurrentPage] = useState<number>(0);
 	const [size, setSize] = useState<number>(10);
@@ -60,7 +61,7 @@ export default function FinancialComponent() {
 			let res = await FinancialService({
 				page: currentPage,
 				size,
-				searchAttribute,
+				searchAttribute: appliedSearch,
 			});
 			if (res) {
 				setFinancialData(res?.result?.data);
@@ -127,7 +128,7 @@ export default function FinancialComponent() {
 	useEffect(() => {
 		getFinancialData();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [currentPage, size]);
+	}, [currentPage, size, appliedSearch]);
 
 	return (
 		<div className="space-y-10">
@@ -236,6 +237,7 @@ export default function FinancialComponent() {
 								onClick={() => {
 									setCurrentPage(0);
 									setSearchAttribute({});
+									setAppliedSearch({});
 								}}
 							>
 								{loading ? (
@@ -253,7 +255,7 @@ export default function FinancialComponent() {
 								disabled={loading || !searchAttribute}
 								onClick={() => {
 									setCurrentPage(0);
-									getFinancialData();
+									setAppliedSearch({ ...searchAttribute });
 								}}
 							>
 								{loading ? (

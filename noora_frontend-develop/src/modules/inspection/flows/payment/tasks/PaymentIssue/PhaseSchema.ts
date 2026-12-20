@@ -5,7 +5,7 @@ import { ids } from "../../models/Ids";
 
 export const schema = z.object({
   [ids.inspectionCases]: z.array(z.custom<CaseData>()),
-  [ids.voucherNo]: z.string(),
+  [ids.voucherNo]: z.string().trim().optional(),
   [ids.payerSepidarId]: z.string().nullable(),
   [ids.paymentIssueNote]: z.string(),
 });
