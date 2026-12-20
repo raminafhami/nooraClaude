@@ -8,7 +8,7 @@ import { BuyerType } from "@/buyers/enums/BuyerType";
 import { Buyer } from "@/buyers/models/Buyer";
 import { BuyerQueryFilter } from "@/buyers/models/BuyerQuery";
 import { getBuyers } from "@/buyers/services/getBuyers";
-import { searchBuyerName } from "@/buyers/utils/searchBuyerName";
+import { escapeBuyerSearchText, searchBuyerName } from "@/buyers/utils/searchBuyerName";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { usePagination } from "@/components/ui/pagination/usePagination";
@@ -50,11 +50,13 @@ function BuyersPage() {
 				filters.branches = identity.branchId;
 			}
 
-			if (queryFilters.searchTerm) {
+			const term = queryFilters.searchTerm.trim();
+			if (term) {
+				const literal = escapeBuyerSearchText(term);
 				filters.$or = [
-					searchBuyerName(queryFilters.searchTerm),
-					{ nationalCode: { $regex: queryFilters.searchTerm } },
-					{ contactNo: { $regex: queryFilters.searchTerm } },
+					searchBuyerName(term),
+					{ nationalCode: { $regex: literal } },
+					{ contactNo: { $regex: literal } },
 				];
 			}
 

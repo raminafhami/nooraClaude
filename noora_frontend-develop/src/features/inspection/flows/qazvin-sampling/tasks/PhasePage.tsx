@@ -11,6 +11,7 @@ import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
 import { Buyer } from "@/buyers/models/Buyer";
 import { getBuyerById } from "@/buyers/services/getBuyerById";
 import { getBuyers } from "@/buyers/services/getBuyers";
+import { matchesBuyerName } from "@/buyers/utils/searchBuyerName";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Currency } from "@/enums/Currency";
@@ -582,8 +583,7 @@ function PhasePage() {
 						return buyers.filter(
 							(buyer) =>
 								!buyer.isDeleted &&
-								(buyer.name.toLowerCase().includes(q) ||
-									buyer.nameEn.toLowerCase().includes(q) ||
+								(matchesBuyerName(q, buyer.name, buyer.nameEn) ||
 									buyer.nationalCode?.includes(q) ||
 									buyer.economicCode?.includes(q)),
 						);

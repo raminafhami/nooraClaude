@@ -11,6 +11,7 @@ import { BuyerCreateDialog } from "@/buyers/components/BuyerCreate/BuyerCreateDi
 import { Buyer } from "@/buyers/models/Buyer";
 import { BuyerQueryFilter } from "@/buyers/models/BuyerQuery";
 import { getBuyers } from "@/buyers/services/getBuyers";
+import { matchesBuyerName } from "@/buyers/utils/searchBuyerName";
 import { Button } from "@/components/ui/button";
 import {
   FormControl,
@@ -243,7 +244,7 @@ export function PhasePage() {
 									buyers.filter(
 										(buyer) =>
 											!buyer.isDeleted &&
-											buyer.name.toLowerCase().includes(v.toLowerCase()),
+											matchesBuyerName(v, buyer.name),
 									)
 								}
 							/>
