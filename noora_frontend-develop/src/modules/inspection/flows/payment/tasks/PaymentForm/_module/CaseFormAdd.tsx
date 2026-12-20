@@ -101,20 +101,26 @@ export default function CaseFormAdd({
 					payer,
 				);
 			} else {
+				const samplingType = instance.parameters[instanceIds.caseType] ?? CaseType.Official;
+				if (caseType && samplingType !== caseType) {
+					throw new Error("نوع درخواست با پرونده‌های انتخاب شده مغایرت دارد.");
+				}
+				const net = instance.parameters[instanceIds.inspectionFeeInRial] ?? instance.parameters[instanceIds.inspectionFee];
+				const total = instance.parameters[instanceIds.invoiceTotal];
 				onAdd(
-					CaseType.Official,
+					samplingType,
 					{
 						instanceId: instance.id,
 						caseNo: instance.caseNo,
-						buyer: instance.parameters[instanceIds.buyerData],
+						buyer: instance.parameters[instanceIds.buyerData] ?? instance.parameters[instanceIds.buyer],
 						invoiceDate:
 							instance.parameters[instanceIds.caseInvoiceDate] ?? null,
 						invoiceNo: instance.parameters[instanceIds.caseInvoiceNo] ?? null,
-						inspectionFee: instance.parameters[instanceIds.inspectionFee],
-						invoiceTax: instance.parameters[instanceIds.invoiceTax],
-						invoiceDuty: instance.parameters[instanceIds.invoiceDuty],
+						inspectionFee: net,
+						invoiceTax: instance.parameters[instanceIds.invoiceTax] ?? String(Math.max(0, Number(total || 0) - Number(net || 0) - Number(instance.parameters[instanceIds.invoiceDuty] || 0))),
+						invoiceDuty: instance.parameters[instanceIds.invoiceDuty] ?? "0",
 						invoiceTotal: instance.parameters[instanceIds.invoiceTotal],
-						invoiceRemaining: instance.parameters[instanceIds.invoiceRemaining],
+						invoiceRemaining: instance.parameters[instanceIds.invoiceRemaining] ?? total,
 						inspectionType: InspectionType.Sampling,
 						previousPaymentStatus:
 							instance.parameters[instanceIds.paymentStatus] ??

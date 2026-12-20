@@ -153,6 +153,10 @@ export class SamplingInventoryService {
     submitted: SampleData,
   ) {
     if (!SAMPLING_PROCESSES.has(processKey)) return undefined;
+    if (taskKey.endsWith('SamplingForm') &&
+        !['official','unofficial'].includes(submitted.CaseType)) {
+      throw new BadRequestException('نوع درخواست را مشخص کنید.');
+    }
     const claims: Claim[] = [];
     const add = (reference: Omit<Claim, 'code'>, raw: unknown) => {
       if (raw == null || raw === '') return;
@@ -167,7 +171,11 @@ export class SamplingInventoryService {
     };
     if (processKey === 'QazvinSampling' && taskKey === 'QazvinSamplingForm') {
       add({ key: SAMPLING_FORM_KEY }, submitted.FormCode);
-      for (const row of submitted.GoodsRows ?? []) {
+      // File-level selections are consumed once, regardless of report row count.
+      const rows = Array.isArray(submitted.Seals)
+        ? [{ seals: submitted.Seals }]
+        : submitted.GoodsRows ?? [];
+      for (const row of rows) {
         const seals =
           Array.isArray(row.seals) && row.seals.length ? row.seals : [row];
         for (const seal of seals) {
@@ -179,6 +187,9 @@ export class SamplingInventoryService {
           const key = SEAL_KEYS[type];
           add({ key }, seal.seal);
         }
+      }
+      if (!claims.some(c => c.key === SEAL_KEYS.label || c.key === SEAL_KEYS.strap)) {
+        throw new BadRequestException('حداقل یک پلمپ برای نمونه‌برداری انتخاب کنید.');
       }
       return {
         samplerId: String(submitted.SamplerId ?? saved.SamplerId ?? ''),

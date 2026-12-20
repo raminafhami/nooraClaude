@@ -28,6 +28,7 @@ export const QazvinIds = {
 	warehouseReceiptNo: "WarehouseReceiptNo",
 	warehouseReceiptDate: "WarehouseReceiptDate",
 	goodsRows: "GoodsRows",
+	seals: "Seals",
 	goodsDescription: "GoodsDescription",
 	physicalSpecs: "PhysicalSpecs",
 	grossWeight: "GrossWeight",

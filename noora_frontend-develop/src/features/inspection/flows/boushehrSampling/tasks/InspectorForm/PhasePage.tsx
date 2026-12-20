@@ -41,7 +41,6 @@ import { Loading } from "@/ui/Loader";
 import { ReactSelectStyle } from "@/ui/Select/ReactSelectStyle";
 import SignaturePad from "@/ui/SignaturePad";
 import { isObjectId } from "@/utils/isObjectId";
-import { roundToNearestTen } from "@/utils/roundToNearestTen";
 
 import SelectModule from "../../_components/SelectModule";
 import { Ids } from "../../data";
@@ -207,19 +206,6 @@ const TAX_PRICE_TABLE = {
 	10: 2342330,
 };
 
-const TOTAL_PRICE_TABLE = {
-	1: 12469050,
-	2: 13300320,
-	3: 14131590,
-	4: 15794130,
-	5: 17456670,
-	6: 19119210,
-	7: 20781750,
-	8: 22441430,
-	9: 24103530,
-	10: 25765630,
-};
-
 export function PhasePage() {
 	const { identity } = useLoggedInUser();
 
@@ -229,7 +215,6 @@ export function PhasePage() {
 	const [isLoading, setLoading] = useState<boolean>(false);
 	const [showPreview, setShowPreview] = useState<boolean>(false);
 	const [firstPrice, setFirstPrice] = useState<number>(0);
-	const [secondPrice, setSecondPrice] = useState<number>(0);
 	const [codesData, setCodesData] = useState<
 		Array<{ productId: string; ProductName: string; unUsedCodes: number[] }>
 	>([]);
@@ -309,9 +294,6 @@ export function PhasePage() {
 			setFirstPrice(
 				FEE_PRICE_TABLE[samplesCount as keyof typeof FEE_PRICE_TABLE],
 			);
-			setSecondPrice(
-				TOTAL_PRICE_TABLE[samplesCount as keyof typeof TOTAL_PRICE_TABLE],
-			);
 		} else if (types?.length === 1 && isObjectId(types[0].value)) {
 			const priceList = serviceTypes.find((x) => x.id === types[0].value)!;
 
@@ -322,13 +304,9 @@ export function PhasePage() {
 				fee = priceList.price[samplesCount] || 0;
 			}
 
-			const tax = Math.round(fee * 0.1);
-			const total = roundToNearestTen(fee + tax);
 
 			setFirstPrice(fee);
-			setSecondPrice(total);
 		} else {
-			let totalPrice = 0;
 			let totalBasePrice = 0;
 			if (formFields?.SamplingCosts?.length) {
 				formFields?.SamplingCosts?.forEach((selectedItem) => {
@@ -343,24 +321,17 @@ export function PhasePage() {
 								const extraCount = samplesCount - 3;
 								totalBasePrice += match.value.basePrice + extraCount * 687000;
 							} else {
-								// totalPrice += match.value.price;
 								totalBasePrice += match.value.basePrice;
 							}
 						} else {
-							// totalPrice += match.value.price * samplesCount;
 							totalBasePrice += match.value.basePrice * samplesCount;
 						}
-						totalPrice += totalBasePrice * 0.1 + totalBasePrice;
 					}
 				});
 			}
 
-			const newInspectionFee = totalPrice;
-			const newTax = totalPrice * 0.1;
-			const newTotal = newInspectionFee + newTax;
 
-			setFirstPrice(newInspectionFee);
-			setSecondPrice(newTotal);
+			setFirstPrice(totalBasePrice);
 		}
 	}, [
 		formFields?.ProductsData?.length,
@@ -520,7 +491,6 @@ export function PhasePage() {
 								inspectionFee = priceList.price[samplesCount] || 0;
 							}
 						} else {
-							let totalPrice = 0;
 							let totalBasePrice = 0;
 
 							data[Ids.samplingCosts].forEach((selectedItem) => {
@@ -536,18 +506,15 @@ export function PhasePage() {
 											totalBasePrice +=
 												match.value.basePrice + extraCount * 687000;
 										} else {
-											// totalPrice += match.value.price;
 											totalBasePrice += match.value.basePrice;
 										}
 									} else {
-										// totalPrice += match.value.price * samplesCount;
 										totalBasePrice += match.value.basePrice * samplesCount;
 									}
-									totalPrice += totalBasePrice * 0.1 + totalBasePrice;
 								}
 							});
 
-							inspectionFee = totalPrice;
+							inspectionFee = totalBasePrice;
 						}
 
 						// Warehouse serials are consumed by the server when the task is completed.
@@ -893,21 +860,7 @@ export function PhasePage() {
 											size={17}
 											className="ml-1 inline text-blue-500"
 										/>
-										مالیات: 10%
-									</p>
-									<p className="my-1 px-2 py-1">
-										<IoMdInformationCircleOutline
-											size={17}
-											className="ml-1 inline text-blue-500"
-										/>
 										قیمت پایه: {addCommas(firstPrice)} ریال
-									</p>
-									<p className="my-1 px-2 py-1">
-										<IoMdInformationCircleOutline
-											size={17}
-											className="ml-1 inline text-blue-500"
-										/>
-										قیمت نهایی : {addCommas(secondPrice)} ریال
 									</p>
 								</div>
 							</div>

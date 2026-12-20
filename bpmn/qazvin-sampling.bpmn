@@ -41,6 +41,7 @@
         <camunda:formField id="PhysicalSpecs" label="مشخصات ظاهری و فیزیکی" type="string" />
         <camunda:formField id="GrossWeight" label="وزن ناخالص" type="string" />
         <camunda:formField id="SampleQuantity" label="مقدار نمونه" type="string" />
+        <camunda:formField id="Seals" label="پلمپ‌های نمونه برداری" type="array" />
         <camunda:formField id="GoodsRows" label="ردیف های کالا" type="array" />
         <camunda:formField id="ServiceType" label="نوع خدمت" type="string" />
         <camunda:formField id="ServiceTitle" label="عنوان خدمت" type="string" />

@@ -210,6 +210,13 @@ export class ProcessInstanceService {
     );
   }
 
+  async recordSamplingIncome(
+    instanceId: string, parameters: Record<string, any>,
+    user: ActiveUserData, session: ClientSession,
+  ) {
+    return this.incomeService.createSamplingIncome(instanceId, parameters, user, session);
+  }
+
   async setTariffGroups(parameters: Record<string, any>) {
     if (!readTariffCodes(parameters).length) {
       delete parameters.TariffGoodsGroups;

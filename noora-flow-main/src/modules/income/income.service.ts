@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   forwardRef,
   HttpStatus,
@@ -63,10 +64,35 @@ export class IncomeService extends CrudService<IncomeDocument> {
     super(incomeRepository);
   }
 
+  async createSamplingIncome(
+    instanceId: string,
+    parameters: Record<string, any>,
+    user: ActiveUserData,
+    session: ClientSession,
+  ) {
+    const category = await this.categoryService.findOne({
+      key: 'sampling', type: 'income', isDeleted: false,
+    });
+    if (!category) throw new BadRequestException('عنوان درآمدی نمونه‌برداری یافت نشد.');
+    const existing = await this.incomeRepository.findOne({
+      instanceId, categoryId: category._id, isDeleted: false,
+    });
+    if (existing) throw new BadRequestException('درآمد نمونه‌برداری قبلاً ثبت شده است. اطلاعات مالی پرونده را بررسی کنید.');
+    parameters.ServiceTitle = category.title;
+    parameters.ServiceType = String(category._id);
+    await this.createIncome({
+      ...new CreateIncomeDto(),
+      instanceId, title: category.title, categoryId: String(category._id),
+      amount: Number(parameters.ServicePrice), quantity: 1, unit: UnitMeasure.Pieces,
+      currency: currencies.Rial, currencyRate: 1,
+    }, user, session, parameters);
+  }
+
   async createIncome(
     createIncomeDto: CreateIncomeDto,
     activeUser: ActiveUserData,
     session?: ClientSession,
+    pendingParameters?: Record<string, any>,
   ): Promise<IncomeDocument> {
     try {
       const { amount, currencyRate, instanceId, type, quantity, hasTax } =
@@ -83,6 +109,8 @@ export class IncomeService extends CrudService<IncomeDocument> {
           throw new NotFoundException('Instance not found.');
         }
       }
+      // The task transaction has not persisted its selected case type yet.
+      const caseType = pendingParameters?.CaseType ?? instance?.parameters?.CaseType;
       //Calculate total income
       let tax = 0,
         fileTax = 0;
@@ -91,7 +119,7 @@ export class IncomeService extends CrudService<IncomeDocument> {
       );
 
       if (
-        instance?.parameters?.CaseType === InstanceCaseTypes.Official ||
+        caseType === InstanceCaseTypes.Official ||
         hasTax
       ) {
         tax = Math.trunc(total * 0.1);
@@ -139,7 +167,7 @@ export class IncomeService extends CrudService<IncomeDocument> {
         //   ? instance.parameters.InspectionFeeInRial
         //   : 0;
         let feeAmount = income[0].total + inspectionFeeInRial;
-        if (instance?.parameters?.CaseType === InstanceCaseTypes.Official) {
+        if (caseType === InstanceCaseTypes.Official) {
           fileTax = Math.trunc(feeAmount * 0.1);
         }
         let invoicePaymentStatus = InvoicePaymentStatuses.PARTIALLY_PAID;
@@ -151,18 +179,18 @@ export class IncomeService extends CrudService<IncomeDocument> {
           invoicePaymentStatus = InvoicePaymentStatuses.UNPAID;
         }
 
-        await this.processInstanceService.updateInstances(
-          instance._id,
-          {
-            parameters: {
-              InvoicePaymentStatus: invoicePaymentStatus,
-              InspectionFeeInRial: feeAmount.toString(),
-              InvoiceTotal: (feeAmount + fileTax).toString(),
-            },
-          },
-          { cascade: 'false' },
-          session,
-        );
+        const totals = {
+          InvoicePaymentStatus: invoicePaymentStatus,
+          InspectionFeeInRial: feeAmount.toString(),
+          InvoiceTotal: (feeAmount + fileTax).toString(),
+        };
+        if (pendingParameters) {
+          Object.assign(pendingParameters, totals);
+        } else {
+          await this.processInstanceService.updateInstances(
+            instance._id, { parameters: totals }, { cascade: 'false' }, session,
+          );
+        }
 
         //Step 3: Calculate costs again with the new inspection fee
         await this.inspectionCostService.updateCosts(

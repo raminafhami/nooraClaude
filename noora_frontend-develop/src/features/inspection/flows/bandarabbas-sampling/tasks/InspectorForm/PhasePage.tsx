@@ -308,7 +308,6 @@ export function PhasePage() {
 	const [isLoading, setLoading] = useState<boolean>(false);
 	const [showPreview, setShowPreview] = useState<boolean>(false);
 	const [firstPrice, setFirstPrice] = useState<number>(0);
-	const [secondPrice, setSecondPrice] = useState<number>(0);
 	const [codesData, setCodesData] = useState<
 		Array<{ productId: string; ProductName: string; unUsedCodes: number[] }>
 	>([]);
@@ -408,7 +407,6 @@ export function PhasePage() {
 		})();
 
 		setFirstPrice(Math.floor(fee));
-		setSecondPrice(Math.floor(fee * 1.1));
 	}, [
 		formFields?.ProductsData?.length,
 		formFields?.SamplesCount,
@@ -921,20 +919,6 @@ export function PhasePage() {
 											className="ml-1 inline text-blue-500"
 										/>
 										مبلغ: {addCommas(firstPrice)} ریال
-									</p>
-									<p className="px-2 py-1">
-										<IoMdInformationCircleOutline
-											size={17}
-											className="ml-1 inline text-blue-500"
-										/>
-										مالیات: 10%
-									</p>
-									<p className="px-2 py-1">
-										<IoMdInformationCircleOutline
-											size={17}
-											className="ml-1 inline text-blue-500"
-										/>
-										مبلغ نهایی: {addCommas(secondPrice)} ریال
 									</p>
 								</div>
 							</div>

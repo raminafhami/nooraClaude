@@ -253,7 +253,12 @@ function InspectionInvoiceList({ instanceId }: { instanceId: string }) {
 			const caseType = instance.parameters["CaseType"] ?? CaseType.Official;
 
 			const recipient: InvoiceRecipient = await (async () => {
-				if (caseType === CaseType.Official) {
+				if (
+					caseType === CaseType.Official ||
+					(instance.processKey.endsWith("Sampling") &&
+						!instance.parameters.Branch?.managerId &&
+						!instance.parameters.Assignees?.customer?.id)
+				) {
 					const buyerId =
 						instance.parameters["Buyer"]?.id ??
 						instance.parameters["BuyerData"]?.id;

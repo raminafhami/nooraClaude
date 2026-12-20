@@ -34,6 +34,7 @@ import GetAllUserDocuments from "@/identity/userDocuments/services/getAllUserDoc
 import GetUserDocumentsFile from "@/identity/userDocuments/services/getUserDocumentsFile";
 import { User } from "@/identity/users/models/User";
 import getUserById from "@/identity/users/services/getUserById";
+import { SamplingCaseType } from "../../../SamplingCaseType";
 import { CaseType } from "@/inspection/models/CaseType";
 import { getInspectors } from "@/inspection/services/getInspectors";
 import { messages } from "@/messages";
@@ -302,7 +303,9 @@ export function PhasePage() {
 			hooks.registerHook(
 				"pre-submit",
 				async ({ task, data }: { task: Task; data: FormData }) => {
-					data[Ids.caseType] = CaseType.Official;
+					if (![CaseType.Official, CaseType.Unofficial].includes(data[Ids.caseType])) {
+						throw new Error("نوع درخواست را مشخص کنید.");
+					}
 				},
 			);
 
@@ -328,6 +331,7 @@ export function PhasePage() {
 				</div>
 			) : (
 				<div className="grid grid-cols-1 gap-y-6 sm:grid-cols-12 sm:gap-x-10">
+					<SamplingCaseType />
 					<div className="col-span-full lg:col-span-6">
 						<div className="flex items-center gap-2">
 							<div className="w-2/3">

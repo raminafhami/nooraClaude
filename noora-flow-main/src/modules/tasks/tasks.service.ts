@@ -39,6 +39,7 @@ import { userTaskKeys } from 'src/common/utils/utils';
 import { Server, Socket } from 'socket.io';
 import { WsException } from '@nestjs/websockets';
 import { AuthenticationService } from '../iam/authentication/authentication.service';
+import { validateQazvinForm } from './qazvin-validation';
 import { SamplingInventoryService } from '../product/sampling-inventory.service';
 
 @Injectable()
@@ -276,6 +277,9 @@ export class TasksService {
             }
           }
           // mark current task as complete
+          const qazvin = userTask.processDefinitionKey === 'QazvinSampling' &&
+            taskDetails.key === 'QazvinSamplingForm';
+          if (qazvin) validateQazvinForm(taskData.parameters ?? {});
           const inventory = this.samplingInventory.prepare(
             userTask.processDefinitionKey,
             taskDetails.key,
@@ -291,16 +295,23 @@ export class TasksService {
               ? (values) => this.samplingInventory.complete(
                   user,
                   { ...inventory, taskId: String(taskDetails._id) },
-                  (session) => this.processInstanceRepositoryImpl.findOneAndUpdate(
-                    {
-                      _id: processInstance._id,
-                      status: processInstance.status,
-                      stages: { $elemMatch: { _id: taskDetails._id, status: taskDetails.status } },
-                    },
-                    values,
-                    false,
-                    session,
-                  ),
+                  async (session) => {
+                    if (qazvin) {
+                      await this.processInstanceService.recordSamplingIncome(
+                        String(processInstance._id), values.parameters as Record<string, any>, user, session,
+                      );
+                    }
+                    return this.processInstanceRepositoryImpl.findOneAndUpdate(
+                      {
+                        _id: processInstance._id,
+                        status: processInstance.status,
+                        stages: { $elemMatch: { _id: taskDetails._id, status: taskDetails.status } },
+                      },
+                      values,
+                      false,
+                      session,
+                    );
+                  },
                 )
               : undefined,
           );

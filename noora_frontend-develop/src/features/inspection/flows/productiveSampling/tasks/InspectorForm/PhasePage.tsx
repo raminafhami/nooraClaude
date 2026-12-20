@@ -448,16 +448,6 @@ export function PhasePage() {
 								}}
 							/>
 
-							{formFields.Price !== "" && formFields.Price !== undefined && (
-								<div className="mr-1 mt-1">
-									هزینه بازرسی:{""}
-									{(+formFields.Price * 0.1 + +formFields.Price)
-										?.toString()
-										.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
-										.replace(/[0-9]/g, (match) => digitMap[match])}{" "}
-									ریال
-								</div>
-							)}
 							<FieldError error={errors.Price} />
 						</div>
 

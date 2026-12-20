@@ -55,6 +55,13 @@ import { encrypt } from 'src/common/utils/crypto';
 import { AppConfigService } from 'src/config/app/config.service';
 import { SmsService } from '../sms/sms.service';
 
+// Standalone sampling has no contract customer or branch manager.
+function standaloneSampling(instance: ProcessInstanceDocument) {
+  return instance.processDefinitionKey?.endsWith('Sampling') &&
+    !instance.parameters?.Branch?.managerId &&
+    !instance.parameters?.Assignees?.customer?.id;
+}
+
 @Injectable()
 export class InvoiceService extends CrudService<InvoiceDocument> {
   constructor(
@@ -133,7 +140,7 @@ export class InvoiceService extends CrudService<InvoiceDocument> {
         throw new ForbiddenException('Incomes are not in the same type');
       }
       //! All incomes should be only for one buyer
-      if (instances[0].parameters.CaseType === InstanceCaseTypes.Official) {
+      if (instances[0].parameters.CaseType === InstanceCaseTypes.Official || instances.every(standaloneSampling)) {
         if (!objectValueIsTheSame(instances, 'parameters.Buyer.id')) {
           throw new ForbiddenException('Incomes must be only for one buyer');
         }
@@ -225,7 +232,7 @@ export class InvoiceService extends CrudService<InvoiceDocument> {
   ): Promise<IRecipient> {
     let recipient: BuyerDocument | UserDocument;
 
-    if (processInstance?.parameters?.CaseType === InstanceCaseTypes.Official) {
+    if (processInstance?.parameters?.CaseType === InstanceCaseTypes.Official || standaloneSampling(processInstance)) {
       recipient = await this.buyerService.findById(
         processInstance.parameters.Buyer.id,
       );

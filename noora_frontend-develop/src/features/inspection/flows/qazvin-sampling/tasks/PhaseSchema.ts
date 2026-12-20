@@ -15,16 +15,13 @@ const goodsRow = z.object({
 	specs: z.string(),
 	weight: z.string(),
 	sample: z.string(),
-	sealType: z.string(),
-	seals: z.array(sealEntry),
-	sealProductId: z.string(),
-	seal: z.string(),
 	marking: z.string(),
 	packageCount: z.string(),
 	packageType: z.string(),
 });
 
 export const schema = z.object({
+	[QazvinIds.seals]: z.array(sealEntry),
 	[QazvinIds.goodsRows]: z.array(goodsRow),
 	[QazvinIds.caseType]: z.string().optional(),
 	[QazvinIds.branchId]: z.string().optional(),

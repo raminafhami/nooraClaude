@@ -348,8 +348,7 @@ export const ProductionPreview = ({
 							<div className="border-b border-black p-2 text-2xs leading-6 xs:text-xs xs:leading-6">
 								<div className="pb-2 text-center">صورتحساب نمونه برداری</div>
 								<div>
-									هزینه نمونه برداری با احتساب مالیات بر ارزش افزوده مبلغ{" "}
-									{+data?.Price * 0.1 + +data?.Price} ریال می‌باشد.
+									مبلغ قابل پرداخت مطابق فاکتور پرونده است.
 								</div>
 								<div className="flex items-center gap-2">
 									<span>پرداخت</span>
@@ -373,7 +372,7 @@ export const ProductionPreview = ({
 									</span>
 								</div>
 								<div className="leading-6 xs:leading-6">
-									خواهشمند است مبلغ فوق را به شماره حساب ۱۷۱۸۰۰۱۸۵۴۰۲ یا شماره
+									خواهشمند است مبلغ فاکتور را به شماره حساب ۱۷۱۸۰۰۱۸۵۴۰۲ یا شماره
 									کارت ۵۸۹۲۱۰۷۰۴۴۰۲۲۴۷۶ شماره شبا IR۰۸۰۱۵۰۰۰۰۰۰۰۱۷۱۸۰۰۱۸۵۴۰۲
 									بانک سپه به نام شرکت نورآزما بین الملل واریز و فیش واریزی را
 									با درج نام واحد تولیدی، به شماره فکس ۰۲۱-۹۱۳۰۴۵۰۰ یا به شماره

@@ -194,11 +194,22 @@
   const placeLabel = placeLabels[SamplingPlace] || "";
   const letterText = join([CustomsLetterNo, CustomsLetterDate]);
   const receiptText = join([WarehouseReceiptNo, WarehouseReceiptDate]);
+  function sealLabel(entry, fallback) {
+    const type = entry.sealType || fallback;
+    const label = type === "strap" ? "تسمه‌ای" : type === "label" ? "برچسبی" : "";
+    const serial = text(entry.seal || entry.SealNumber);
+    return label && serial ? label + "-" + serial : serial;
+  }
+  const sharedSeals = Array.isArray(locals.Seals)
+    ? locals.Seals.map(function (entry) { return sealLabel(entry); }).filter(Boolean).join("، ")
+    : "";
   function sealText(row) {
+    if (sharedSeals) return sharedSeals;
+    // Keep historical row assignments on previously issued reports.
     if (row && Array.isArray(row.seals) && row.seals.length) {
-      return join(row.seals.map(function (entry) { return entry && entry.seal; }));
+      return row.seals.map(function (entry) { return sealLabel(entry, row.sealType); }).join("، ");
     }
-    return text(row && (row.seal || row.SealNumber));
+    return row ? sealLabel(row, locals.SealType) : "";
   }
   function asGoodsRow(row) {
     return {
@@ -305,7 +316,7 @@
           <td><%= row.specs %></td>
           <td><%= row.weight %></td>
           <td><%= row.sample %></td>
-          <td><%= row.seal %></td>
+          <td style="overflow-wrap:anywhere;white-space:normal"><%= row.seal %></td>
           <td><%= row.marking %></td>
           <td><%= text(row.packageText).split("  ")[0] || "" %></td>
           <td><%= text(row.packageText).split("  ").slice(1).join("  ") || "" %></td>

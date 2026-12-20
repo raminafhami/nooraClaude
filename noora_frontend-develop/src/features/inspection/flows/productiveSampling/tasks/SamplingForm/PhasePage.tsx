@@ -30,6 +30,7 @@ import { Select, SelectDynamic } from "@/form/select";
 import GetAllUserDocuments from "@/identity/userDocuments/services/getAllUserDocuments";
 import GetUserDocumentsFile from "@/identity/userDocuments/services/getUserDocumentsFile";
 import { User } from "@/identity/users/models/User";
+import { SamplingCaseType } from "../../../SamplingCaseType";
 import { CaseType } from "@/inspection/models/CaseType";
 import { getInspectors } from "@/inspection/services/getInspectors";
 import { messages } from "@/messages";
@@ -205,7 +206,9 @@ export function PhasePage() {
 	useEffect(() => {
 		if (hooks.get().length === 0) {
 			hooks.registerHook("pre-submit", async ({ data }) => {
-				data[Ids.caseType] = CaseType.Official;
+				if (![CaseType.Official, CaseType.Unofficial].includes(data[Ids.caseType])) {
+					throw new Error("نوع درخواست را مشخص کنید.");
+				}
 			});
 		}
 	}, [hooks]);
@@ -219,6 +222,7 @@ export function PhasePage() {
 			) : (
 				<div className="grid grid-cols-1 xl:grid-cols-4">
 					<div className="col-span-full grid grid-cols-3 gap-y-6 lg:grid-cols-4 lg:gap-x-3 xl:col-span-3 xl:grid-cols-9">
+					<SamplingCaseType className="col-span-2 lg:col-span-1 xl:col-span-3" />
 						{/* <div className="col-span-full lg:col-span-2 xl:col-span-3 col-start-1">
               <div className="mb-2">شماره برگه نمونه</div>
               <Input
@@ -339,17 +343,6 @@ export function PhasePage() {
 										}}
 									/>
 
-									{formFields.Price !== "" &&
-										formFields.Price !== undefined && (
-											<div className="mr-1 mt-1">
-												هزینه بازرسی:{""}
-												{(+formFields.Price * 0.1 + +formFields.Price)
-													?.toString()
-													.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
-													.replace(/[0-9]/g, (match) => digitMap[match])}{" "}
-												ریال
-											</div>
-										)}
 									<FieldError error={errors.Price} />
 								</div>
 

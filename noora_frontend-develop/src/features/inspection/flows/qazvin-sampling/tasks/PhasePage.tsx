@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
+import {
+	Controller,
+	useFieldArray,
+	useFormContext,
+	useWatch,
+} from "react-hook-form";
 import { TariffCodeField } from "@/inspection/dispatcher-category/components/TariffCodeField";
-import { toast } from "sonner";
 
 import apiClient from "@/api/client";
 import getSamplingInventory from "@/api/products/getSamplingInventory";
@@ -14,13 +18,9 @@ import { getBuyers } from "@/buyers/services/getBuyers";
 import { matchesBuyerName } from "@/buyers/utils/searchBuyerName";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Currency } from "@/enums/Currency";
 import { addWatcherToInstance } from "@/felo/instances/services/addWatcherToInstance";
 import { useTaskContext } from "@/felo/tasks/hooks/useTaskContext";
 import { Task } from "@/felo/tasks/models/Task";
-import { FinancialCategoryType } from "@/financial/financial-category/enums/FinancialCategoryType";
-import { getFinancialCategories } from "@/financial/financial-category/services/getFinancialCategories";
-import { createIncome } from "@/financial/incomes/services/createIncome";
 import { DateInput } from "@/form/DateInput";
 import { Input } from "@/form/Input";
 import { Select, SelectDynamic } from "@/form/select";
@@ -28,10 +28,9 @@ import { Textarea } from "@/form/textarea";
 import { getInspectors } from "@/inspection/services/getInspectors";
 import { CaseType } from "@/inspection/models/CaseType";
 import { User } from "@/identity/users/models/User";
-import { EffectiveSamplingPrice } from "@/sampling-price/models/SamplingPrice";
-import { getEffectiveSamplingPrices } from "@/sampling-price/services/getEffectiveSamplingPrices";
+import { SamplingCaseType } from "../../SamplingCaseType";
+import { PriceInput } from "@/ui/MaskInput/PriceInput";
 import { Head } from "@/ui/Head";
-import { toCurrency } from "@/utils/String";
 
 import {
 	customsLocations,
@@ -39,7 +38,6 @@ import {
 	mismatchStatuses,
 	photoStatuses,
 	QazvinIds,
-	QAZVIN_PROCESS_KEY,
 	samplingPlaces,
 	sealTypes,
 	shipmentTypes,
@@ -62,28 +60,32 @@ function sealTypeLabel(value: string) {
 }
 
 function readGoodsSeals(row?: Record<string, any>): SealEntry[] {
-	const entries = Array.isArray(row?.seals) && row.seals.length ? row.seals : row ? [row] : [];
+	const entries =
+		Array.isArray(row?.seals) && row.seals.length
+			? row.seals
+			: row
+				? [row]
+				: [];
 	return entries.flatMap((entry: Partial<SealEntry>) => {
 		const seal = String(entry?.seal ?? "").trim();
-		return seal ? [{
-			sealType: entry.sealType || row?.sealType || "",
-			sealProductId: entry.sealProductId || "",
-			seal,
-		}] : [];
+		return seal
+			? [
+					{
+						sealType: entry.sealType || row?.sealType || "",
+						sealProductId: entry.sealProductId || "",
+						seal,
+					},
+				]
+			: [];
 	});
 }
 
 function emptyGoodsRow(seed?: Record<string, any>) {
-	const seals = readGoodsSeals(seed);
 	return {
 		description: seed?.description || "",
 		specs: seed?.specs || "",
 		weight: seed?.weight || "",
 		sample: seed?.sample || "",
-		sealType: seals[0]?.sealType || "",
-		seals,
-		sealProductId: seals[0]?.sealProductId || "",
-		seal: seals[0]?.seal || "",
 		marking: seed?.marking || "",
 		packageCount: seed?.packageCount || "",
 		packageType: seed?.packageType || "",
@@ -97,6 +99,42 @@ type SealChoice = {
 	code: string;
 };
 
+const requiredFields: Record<string, string> = {
+	BuyerId: "خریدار",
+	BuyerAddress: "آدرس خریدار",
+	BuyerNationalId: "شناسه ملی",
+	BuyerEconomicCode: "کد اقتصادی",
+	ShipmentType: "نوع محموله",
+	FormCode: "کد فرم",
+	FormNo: "شماره فرم",
+	FormDate: "تاریخ فرم",
+	CoordinatorName: "هماهنگ کننده",
+	SamplingTime: "ساعت",
+	SamplingCustoms: "گمرک",
+	SamplingPlace: "محل",
+	SamplingPlaceDetail: "شرح محل",
+	DeclarationNo: "شماره اظهارنامه",
+	DeclarationDate: "تاریخ اظهارنامه",
+	ServicePrice: "مبلغ خالص",
+	CaseType: "نوع درخواست",
+	SamplerId: "نمونه‌بردار",
+	InspectorPersonnelNo: "شماره پرسنلی",
+	PhotoStatus: "عکس برداری",
+	NonConformityStatus: "عدم انطباق",
+	FinalResult: "نتیجه نهایی",
+};
+function Star({ name = "" }: { name?: string }) {
+	if (
+		[
+			"CustomsLetterNo",
+			"CustomsLetterDate",
+			"WarehouseReceiptNo",
+			"WarehouseReceiptDate",
+		].includes(name)
+	)
+		return null;
+	return <span className="text-red-600"> *</span>;
+}
 function TextInput({
 	label,
 	name,
@@ -120,7 +158,10 @@ function TextInput({
 				className ?? "col-span-full space-y-2 sm:col-span-6 lg:col-span-3"
 			}
 		>
-			<label htmlFor={name}>{label}</label>
+			<label htmlFor={name}>
+				{label}
+				<Star name={name} />
+			</label>
 			<Input
 				dir={dir}
 				id={name}
@@ -153,7 +194,10 @@ function DateField({
 						className ?? "col-span-full space-y-2 sm:col-span-6 lg:col-span-3"
 					}
 				>
-					<label htmlFor={field.name}>{label}</label>
+					<label htmlFor={field.name}>
+						{label}
+						<Star name={name} />
+					</label>
 					<DateInput
 						autoComplete="off"
 						id={field.name}
@@ -170,13 +214,11 @@ function ChoiceField({
 	label,
 	name,
 	items,
-	onPick,
 	className,
 }: {
 	label: string;
 	name: string;
 	items: { value: string; label: string }[];
-	onPick?: (value: string) => void;
 	className?: string;
 }) {
 	const { control, setValue } = useFormContext();
@@ -191,7 +233,10 @@ function ChoiceField({
 						className ?? "col-span-full space-y-2 sm:col-span-6 lg:col-span-3"
 					}
 				>
-					<label htmlFor={field.name}>{label}</label>
+					<label htmlFor={field.name}>
+						{label}
+						<Star name={name} />
+					</label>
 					<Select
 						id={field.name}
 						items={items}
@@ -199,7 +244,6 @@ function ChoiceField({
 						onMutate={(v) => {
 							const next = v || "";
 							setValue(field.name, next, setOptions);
-							onPick?.(next);
 						}}
 					/>
 				</div>
@@ -217,7 +261,10 @@ function NoteField({ label, name }: { label: string; name: string }) {
 			name={name}
 			render={({ field }) => (
 				<div className="col-span-full space-y-2">
-					<label htmlFor={field.name}>{label}</label>
+					<label htmlFor={field.name}>
+						{label}
+						<Star name={name} />
+					</label>
 					<Textarea
 						className="min-h-[6rem]"
 						id={field.name}
@@ -235,7 +282,7 @@ function NoteField({ label, name }: { label: string; name: string }) {
 
 function PhasePage() {
 	const { identity } = useLoggedInUser();
-	const { hooks, task } = useTaskContext();
+	const { hooks } = useTaskContext();
 	const { control, getValues, register, setValue } = useFormContext();
 	const {
 		fields: goodsFields,
@@ -247,11 +294,10 @@ function PhasePage() {
 
 	const [buyers, setBuyers] = useState<Buyer[]>([]);
 	const [samplers, setSamplers] = useState<User[]>([]);
-	const [formCodes, setFormCodes] = useState<{ value: string; label: string }[]>(
-		[],
-	);
+	const [formCodes, setFormCodes] = useState<
+		{ value: string; label: string }[]
+	>([]);
 	const [formCodeNote, setFormCodeNote] = useState("");
-	const [prices, setPrices] = useState<EffectiveSamplingPrice[]>([]);
 	const [sealsByType, setSealsByType] = useState<Record<string, SealChoice[]>>(
 		{},
 	);
@@ -259,15 +305,12 @@ function PhasePage() {
 
 	const samplerId = useWatch({ control, name: QazvinIds.samplerId });
 	const buyerId = useWatch({ control, name: QazvinIds.buyerId });
-	const goodsWatch = useWatch({ control, name: QazvinIds.goodsRows }) as
-		| Array<Record<string, any>>
-		| undefined;
+	const watchedSeals = useWatch({ control, name: QazvinIds.seals });
+	const sealEntries: SealEntry[] = Array.isArray(watchedSeals) ? watchedSeals : [];
 	const samplingPlace = useWatch({ control, name: QazvinIds.samplingPlace });
 	const formCode = useWatch({ control, name: QazvinIds.formCode });
 	const photoStatus = useWatch({ control, name: QazvinIds.photoStatus });
 	const mismatch = useWatch({ control, name: QazvinIds.nonConformityStatus });
-	const serviceType = useWatch({ control, name: QazvinIds.serviceType });
-
 	const placeLabel =
 		samplingPlaces.find((item) => item.value === samplingPlace)?.label ||
 		"شرح محل";
@@ -276,37 +319,46 @@ function PhasePage() {
 		if (goodsSeeded.current) return;
 		goodsSeeded.current = true;
 		const current = getValues(QazvinIds.goodsRows);
-		if (Array.isArray(current) && current.length > 0) {
-			replaceGoods(current.map((row: any) => emptyGoodsRow(row)));
+		if (!Array.isArray(getValues(QazvinIds.seals))) {
+			const previous: SealEntry[] = Array.isArray(current)
+				? current.flatMap(readGoodsSeals)
+				: [];
+			if (!previous.length && getValues(QazvinIds.sealNumber)) {
+				previous.push({
+					seal: getValues(QazvinIds.sealNumber),
+					sealType: getValues(QazvinIds.sealType),
+					sealProductId: getValues(QazvinIds.sealProductId),
+				});
+			}
+			setValue(
+				QazvinIds.seals,
+				Array.from(
+					new Map(previous.map((x) => [x.sealType + ":" + x.seal, x])).values(),
+				),
+			);
+		}
+		if (Array.isArray(current) && current.length) {
+			replaceGoods(current.map(emptyGoodsRow));
 			return;
 		}
 		replaceGoods([
 			emptyGoodsRow({
-				description: getValues(QazvinIds.goodsDescription) || "",
-				specs: getValues(QazvinIds.physicalSpecs) || "",
-				weight: getValues(QazvinIds.grossWeight) || "",
-				sample: getValues(QazvinIds.sampleQuantity) || "",
-				sealType: getValues(QazvinIds.sealType) || "",
-				sealProductId: getValues(QazvinIds.sealProductId) || "",
-				seal: getValues(QazvinIds.sealNumber) || "",
+				description: getValues(QazvinIds.goodsDescription),
+				specs: getValues(QazvinIds.physicalSpecs),
+				weight: getValues(QazvinIds.grossWeight),
+				sample: getValues(QazvinIds.sampleQuantity),
 				marking: getValues(QazvinIds.marking) || "",
 				packageCount: getValues(QazvinIds.packageCount) || "",
 				packageType: getValues(QazvinIds.packageType) || "",
 			}),
 		]);
-	}, [getValues, replaceGoods]);
+	}, [getValues, replaceGoods, setValue]);
 
-	const selectedSeals = new Set((goodsWatch ?? []).flatMap((row) =>
-		readGoodsSeals(row).map((entry) => entry.sealType + ":" + entry.seal),
-	));
-
-	function setGoodsSeals(index: number, entries: SealEntry[]) {
-		const row = QazvinIds.goodsRows + "." + index;
-		const first = entries[0];
-		setValue(row + ".seals", entries, setOptions);
-		setValue(row + ".sealType", first?.sealType || "", setOptions);
-		setValue(row + ".sealProductId", first?.sealProductId || "", setOptions);
-		setValue(row + ".seal", first?.seal || "", setOptions);
+	const selectedSeals = new Set(
+		sealEntries.map((entry) => entry.sealType + ":" + entry.seal),
+	);
+	function setSeals(entries: SealEntry[]) {
+		setValue(QazvinIds.seals, entries, setOptions);
 	}
 
 	useEffect(() => {
@@ -314,17 +366,14 @@ function PhasePage() {
 
 		(async () => {
 			try {
-				const [buyerList, samplerList, priceList] = await Promise.all([
+				const [buyerList, samplerList] = await Promise.all([
 					getBuyers(),
 					getInspectors(identity.branchId).catch(() => [] as User[]),
-					getEffectiveSamplingPrices(QAZVIN_PROCESS_KEY, new Date()).catch(
-						() => [] as EffectiveSamplingPrice[],
-					),
 				]);
 				if (cancelled) return;
 				setBuyers(buyerList);
 				setSamplers(samplerList);
-				setPrices(priceList);
+
 				if (identity.branchId && !getValues(QazvinIds.branchId)) {
 					setValue(QazvinIds.branchId, identity.branchId, setOptions);
 				}
@@ -341,11 +390,7 @@ function PhasePage() {
 				) {
 					const self = samplerList.find((user) => user.id === identity.id);
 					setValue(QazvinIds.samplerId, identity.id, setOptions);
-					setValue(
-						QazvinIds.samplerName,
-						self?.fullname || "",
-						setOptions,
-					);
+					setValue(QazvinIds.samplerName, self?.fullname || "", setOptions);
 					try {
 						const response = await apiClient.get<{
 							personnelCode?: string;
@@ -382,31 +427,55 @@ function PhasePage() {
 		setFormCodeNote(samplerId ? "" : "ابتدا نمونه‌بردار را انتخاب کنید.");
 		setSealNote(samplerId ? "" : "ابتدا نمونه‌بردار را انتخاب کنید.");
 		if (!samplerId) return;
-		getSamplingInventory(samplerId).then((items) => {
-			if (cancelled) return;
-			const forms = items.find((item) => item.key === "sampling-form")?.unUsedCodes ?? [];
-			setFormCodes(forms.map((serial) => ({ value: String(serial), label: String(serial) })));
-			setFormCodeNote(forms.length ? "" : "کد فرم استفاده‌نشده‌ای برای این نمونه‌بردار موجود نیست.");
-			const seals = Object.fromEntries(
-				Object.entries(sealProductKeys).map(([type, key]) => {
-					const product = items.find((item) => item.key === key);
-					return [type, product?.unUsedCodes.map((serial) => ({
-						value: `${product.productId}:${serial}`,
-						label: `${product.productName} — ${serial}`,
-						productId: product.productId,
-						code: String(serial),
-					})) ?? []];
-				}),
-			);
-			setSealsByType(seals);
-			setSealNote(Object.values(seals).some((items) => items.length) ? "" : "پلمپ استفاده‌نشده‌ای برای این نمونه‌بردار موجود نیست.");
-		}).catch((error) => {
-			if (cancelled) return;
-			const message = error instanceof Error ? error.message : "فهرست کدهای انبار دریافت نشد.";
-			setFormCodeNote(message);
-			setSealNote(message);
-		});
-		return () => { cancelled = true; };
+		getSamplingInventory(samplerId)
+			.then((items) => {
+				if (cancelled) return;
+				const forms =
+					items.find((item) => item.key === "sampling-form")?.unUsedCodes ?? [];
+				setFormCodes(
+					forms.map((serial) => ({
+						value: String(serial),
+						label: String(serial),
+					})),
+				);
+				setFormCodeNote(
+					forms.length
+						? ""
+						: "کد فرم استفاده‌نشده‌ای برای این نمونه‌بردار موجود نیست.",
+				);
+				const seals = Object.fromEntries(
+					Object.entries(sealProductKeys).map(([type, key]) => {
+						const product = items.find((item) => item.key === key);
+						return [
+							type,
+							product?.unUsedCodes.map((serial) => ({
+								value: `${product.productId}:${serial}`,
+								label: `${product.productName} — ${serial}`,
+								productId: product.productId,
+								code: String(serial),
+							})) ?? [],
+						];
+					}),
+				);
+				setSealsByType(seals);
+				setSealNote(
+					Object.values(seals).some((items) => items.length)
+						? ""
+						: "پلمپ استفاده‌نشده‌ای برای این نمونه‌بردار موجود نیست.",
+				);
+			})
+			.catch((error) => {
+				if (cancelled) return;
+				const message =
+					error instanceof Error
+						? error.message
+						: "فهرست کدهای انبار دریافت نشد.";
+				setFormCodeNote(message);
+				setSealNote(message);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, [samplerId]);
 
 	useEffect(() => {
@@ -420,28 +489,57 @@ function PhasePage() {
 						? data[QazvinIds.goodsRows]
 						: [];
 					for (const key of Object.keys(schema.shape)) {
-						if (key === QazvinIds.goodsRows || key === QazvinIds.customsTariffNos) continue;
+						if (
+							key === QazvinIds.goodsRows ||
+							key === QazvinIds.customsTariffNos
+						)
+							continue;
 						if (data[key] === undefined || data[key] === null) {
 							data[key] = "";
 						}
 					}
 
-					const rows = goodsRows
-						.map(emptyGoodsRow)
-						.filter((row) => row.seals.length ||
-							Object.entries(row).some(([key, value]) =>
-								key !== "seals" && String(value || "").trim(),
-							),
+					const rows = goodsRows.map(emptyGoodsRow);
+					const entries: SealEntry[] = data[QazvinIds.seals] ?? [];
+					const missing: string[] = [];
+					for (const [key, label] of Object.entries(requiredFields)) {
+						if (!String(data[key] ?? "").trim()) missing.push(label);
+					}
+					if (!data.CustomsTariffNos?.length) missing.push("کد تعرفه");
+					if (!entries.length) missing.push("حداقل یک پلمپ");
+					if (!rows.length) missing.push("ردیف کالا");
+					rows.forEach((row, index) => {
+						if (Object.values(row).some((x) => !String(x ?? "").trim()))
+							missing.push("اطلاعات ردیف " + (index + 1));
+					});
+					if (data.PhotoStatus === "done" && !String(data.MinPhotos).trim())
+						missing.push("حداقل تعداد عکس");
+					if (data.PhotoStatus === "notDone" && !data.NoPhotoReason.trim())
+						missing.push("علت عدم عکس برداری");
+					if (
+						data.NonConformityStatus === "yes" &&
+						!data.NonConformityDescription.trim()
+					)
+						missing.push("شرح عدم انطباق");
+					if (missing.length)
+						throw new Error(
+							"تکمیل این موارد الزامی است: " + missing.join("، "),
 						);
+					if (
+						!/^\d+$/.test(data.ServicePrice) ||
+						!Number.isSafeInteger(+data.ServicePrice) ||
+						+data.ServicePrice <= 0
+					)
+						throw new Error("مبلغ خالص را به ریال و بیشتر از صفر وارد کنید.");
+					data.SealNumber = entries[0].seal;
+					data.SealType = entries[0].sealType;
+					data.SealProductId = entries[0].sealProductId;
 					data[QazvinIds.goodsRows] = rows;
 					const first = rows[0];
 					if (first) {
 						data[QazvinIds.goodsDescription] = first.description || "";
 						data[QazvinIds.physicalSpecs] = first.specs || "";
 						data[QazvinIds.grossWeight] = first.weight || "";
-						data[QazvinIds.sealType] = first.sealType || "";
-						data[QazvinIds.sealNumber] = first.seal || "";
-						data[QazvinIds.sealProductId] = first.sealProductId || "";
 						data[QazvinIds.marking] = first.marking || "";
 						data[QazvinIds.packageCount] = first.packageCount || "";
 						data[QazvinIds.packageType] = first.packageType || "";
@@ -454,12 +552,11 @@ function PhasePage() {
 						data[QazvinIds.sampleQuantity] = String(quantity);
 					}
 
-					data[QazvinIds.caseType] = CaseType.Official;
-					data["CaseType"] = CaseType.Official;
 					if (!data[QazvinIds.branchId] && identity.branchId) {
 						data[QazvinIds.branchId] = identity.branchId;
 					}
-					data["BranchId"] = data[QazvinIds.branchId] || identity.branchId || "";
+					data["BranchId"] =
+						data[QazvinIds.branchId] || identity.branchId || "";
 					if (data[QazvinIds.buyerId]) {
 						const buyer = await getBuyerById(data[QazvinIds.buyerId]);
 						if (!buyer) {
@@ -468,41 +565,11 @@ function PhasePage() {
 						data["Buyer"] = buyer;
 					}
 
-					const offered = await getEffectiveSamplingPrices(
-						task.processKey || QAZVIN_PROCESS_KEY,
-						new Date(),
-					).catch(() => [] as EffectiveSamplingPrice[]);
-					const selected = offered.find((item) => item.id === data[QazvinIds.serviceType]);
-					if (offered.length > 0 && !selected) {
-						throw new Error("نوع خدمت را از فهرست قیمت نمونه‌برداری انتخاب کنید.");
-					}
-					if (selected) {
-						data[QazvinIds.serviceTitle] = selected.title;
-						const basePrice =
-							Number(data[QazvinIds.servicePrice]) || Number(selected.price) || 0;
-						data[QazvinIds.servicePrice] = String(basePrice);
-						const quantity = Number(data[QazvinIds.sampleQuantity]) || 1;
-						const category = await getFinancialCategories({
-							filters: { type: FinancialCategoryType.Income, key: "sampling" },
-						}).then((categories) => categories.at(0));
-						if (!category) {
-							throw new Error("عنوان درآمدی نمونه برداری یافت نشد.");
-						}
-						await createIncome({
-							instanceId: task.instanceId,
-							title: category.title,
-							categoryId: category.id,
-							amount: basePrice * quantity,
-							currency: Currency.Rial,
-							currencyRate: 1,
-							description: "",
-						});
-					}
-
-					// The server consumes the selected form and seals in the task completion transaction.
-
 					if (data[QazvinIds.samplerId]) {
-						await addWatcherToInstance(task.instanceId, data[QazvinIds.samplerId]);
+						await addWatcherToInstance(
+							task.instanceId,
+							data[QazvinIds.samplerId],
+						);
 					}
 				},
 			);
@@ -527,9 +594,7 @@ function PhasePage() {
 			setFormCodes([]);
 			setSealsByType({});
 			setValue(QazvinIds.formCode, "", setOptions);
-			for (const [index] of (getValues(QazvinIds.goodsRows) ?? []).entries()) {
-				setGoodsSeals(index, []);
-			}
+			setSeals([]);
 		}
 		const sampler = samplers.find((item) => item.id === id);
 		setValue(QazvinIds.samplerId, id, setOptions);
@@ -552,8 +617,6 @@ function PhasePage() {
 		}
 	}
 
-	const selectedPrice = prices.find((item) => item.id === serviceType);
-
 	return (
 		<div className="grid grid-cols-1 gap-y-6 sm:grid-cols-12 sm:gap-x-10">
 			<div className="col-span-full">
@@ -565,12 +628,16 @@ function PhasePage() {
 			<Alert className="col-span-full">
 				<AlertDescription>
 					پس از انتخاب نمونه‌بردار، کدهای «{FORM_PRODUCT_NAME}»، «پلمپ برچسبی» و
-					«پلمپ تسمه ای» فقط از خروج انبار به همان پرسنل (userId) خوانده می‌شوند.
+					«پلمپ تسمه ای» فقط از خروج انبار به همان پرسنل (userId) خوانده
+					می‌شوند.
 				</AlertDescription>
 			</Alert>
 
 			<div className="col-span-full space-y-2 sm:col-span-6">
-				<label htmlFor={QazvinIds.buyerId}>خریدار/صاحب کالا</label>
+				<label htmlFor={QazvinIds.buyerId}>
+					خریدار/صاحب کالا
+					<Star />
+				</label>
 				<SelectDynamic<Buyer>
 					id={QazvinIds.buyerId}
 					value={buyers.find((buyer) => buyer.id === buyerId)}
@@ -675,44 +742,50 @@ function PhasePage() {
 					name={QazvinIds.customsTariffNos}
 					defaultValue={[]}
 					render={({ field }) => (
-						<TariffCodeField codes={field.value ?? []} onChange={field.onChange} />
+						<TariffCodeField
+							required
+							codes={field.value ?? []}
+							onChange={field.onChange}
+						/>
 					)}
 				/>
 			</div>
 			<DateField label="تاریخ اظهارنامه" name={QazvinIds.declarationDate} />
 			<TextInput label="شماره قبض انبار" name={QazvinIds.warehouseReceiptNo} />
-			<DateField label="تاریخ قبض انبار" name={QazvinIds.warehouseReceiptDate} />
-			<ChoiceField
-				items={prices.map((item) => ({
-					value: item.id,
-					label: `${item.title} — ${toCurrency(String(item.price))} ریال`,
-				}))}
-				label="نوع خدمت"
-				name={QazvinIds.serviceType}
-				onPick={(id) => {
-					const price = prices.find((item) => item.id === id);
-					setValue(QazvinIds.serviceTitle, price?.title || "", setOptions);
-					setValue(
-						QazvinIds.servicePrice,
-						price ? String(price.price) : "",
-						setOptions,
-					);
-				}}
+			<DateField
+				label="تاریخ قبض انبار"
+				name={QazvinIds.warehouseReceiptDate}
 			/>
-			<div className="col-span-full text-sm text-muted-foreground sm:col-span-6 lg:col-span-3">
-				{prices.length === 0
-					? "برای این فرایند هنوز قیمتی در تب قیمت‌گذاری ثبت نشده. فرم باز می‌ماند."
-					: selectedPrice
-						? `قیمت پایه: ${toCurrency(String(selectedPrice.price))} ریال`
-						: "قیمت را از تب قیمت‌گذاری نمونه‌برداری انتخاب کنید."}
-			</div>
+			<Controller
+				control={control}
+				name={QazvinIds.servicePrice}
+				render={({ field }) => (
+					<div className="col-span-full space-y-2 sm:col-span-6 lg:col-span-3">
+						<label htmlFor={field.name}>
+							مبلغ خالص نمونه‌برداری (ریال)
+							<Star />
+						</label>
+						<PriceInput
+							name={field.name}
+							dir="ltr"
+							value={field.value ?? ""}
+							maskOptions={{ scale: 0, thousandsSeparator: "," }}
+							onChange={field.onChange}
+						/>
+					</div>
+				)}
+			/>
+			<SamplingCaseType />
 
 			<Controller
 				control={control}
 				name={QazvinIds.samplerId}
 				render={({ field }) => (
 					<div className="col-span-full space-y-2 sm:col-span-6 lg:col-span-3">
-						<label htmlFor={field.name}>نام بازرس/نمونه‌بردار</label>
+						<label htmlFor={field.name}>
+							نام بازرس/نمونه‌بردار
+							<Star />
+						</label>
 						<Select
 							id={field.name}
 							items={samplers.map((user) => ({
@@ -732,9 +805,97 @@ function PhasePage() {
 				readOnly
 			/>
 
+			<div className="col-span-full space-y-2">
+				<h3 className="text-sm font-semibold">
+					پلمپ‌های نمونه‌برداری
+					<Star />
+				</h3>
+				<div className="col-span-full grid grid-cols-1 gap-y-4 sm:grid-cols-2 sm:gap-x-6">
+					{sealTypes.map(({ value: sealType, label }) => {
+						const id = "seal-" + sealType;
+						const items = (sealsByType[sealType] ?? []).filter(
+							(item) => !selectedSeals.has(sealType + ":" + item.code),
+						);
+						return (
+							<div key={sealType} className="space-y-2">
+								<label htmlFor={id}>افزودن پلمپ {label}</label>
+								<Select
+									id={id}
+									items={items}
+									value=""
+									onMutate={(value) => {
+										const choice = items.find((item) => item.value === value);
+										if (!choice) return;
+										const current: SealEntry[] =
+											getValues(QazvinIds.seals) ?? [];
+										if (
+											current.some(
+												(entry) =>
+													entry.sealType === sealType &&
+													entry.seal === choice.code,
+											)
+										)
+											return;
+										setSeals([
+											...current,
+											{
+												sealType,
+												sealProductId: choice.productId,
+												seal: choice.code,
+											},
+										]);
+									}}
+								/>
+							</div>
+						);
+					})}
+				</div>
+				<ul
+					className="col-span-full flex flex-wrap gap-2"
+					aria-label="پلمپ‌های انتخاب‌شده"
+				>
+					{sealEntries.map((entry) => (
+						<li
+							key={entry.sealType + ":" + entry.seal}
+							className="inline-flex items-center gap-2 rounded-md border px-2 py-1 text-xs"
+						>
+							<span>
+								{sealTypeLabel(entry.sealType)}-{entry.seal}
+							</span>
+							<Button
+								type="button"
+								variant="outline"
+								className="h-6 px-2 text-xs"
+								aria-label={
+									"حذف پلمپ " + sealTypeLabel(entry.sealType) + " " + entry.seal
+								}
+								onClick={() =>
+									setSeals(
+										sealEntries.filter(
+											(item) =>
+												item.sealType !== entry.sealType ||
+												item.seal !== entry.seal,
+										),
+									)
+								}
+							>
+								حذف
+							</Button>
+						</li>
+					))}
+				</ul>
+				{sealNote ? (
+					<p className="col-span-full text-sm text-muted-foreground">
+						{sealNote}
+					</p>
+				) : null}
+			</div>
 			<div className="col-span-full space-y-4">
 				<div className="flex items-center justify-between">
-					<h3 className="text-sm font-semibold">ردیف‌های کالا</h3>
+					<h3 className="text-sm font-semibold">
+						ردیف‌های کالا
+						<Star />
+					</h3>
 					<Button
 						type="button"
 						variant="outline"
@@ -744,7 +905,6 @@ function PhasePage() {
 					</Button>
 				</div>
 				{goodsFields.map((row, index) => {
-					const sealEntries = readGoodsSeals(goodsWatch?.[index]);
 					return (
 						<div
 							key={row.id}
@@ -768,60 +928,6 @@ function PhasePage() {
 								label="مقدار نمونه برداشته‌شده"
 								name={`${QazvinIds.goodsRows}.${index}.sample`}
 							/>
-							<div className="col-span-full grid grid-cols-1 gap-y-4 sm:grid-cols-2 sm:gap-x-6">
-								{sealTypes.map(({ value: sealType, label }) => {
-									const id = row.id + "-seal-" + sealType;
-									const items = (sealsByType[sealType] ?? []).filter(
-										(item) => !selectedSeals.has(sealType + ":" + item.code),
-									);
-									return (
-										<div key={sealType} className="space-y-2">
-											<label htmlFor={id}>افزودن پلمپ {label}</label>
-											<Select
-												id={id}
-												items={items}
-												value=""
-												onMutate={(value) => {
-													const choice = items.find((item) => item.value === value);
-													if (!choice) return;
-													const rows = (getValues(QazvinIds.goodsRows) ?? []) as ReturnType<typeof emptyGoodsRow>[];
-													if (rows.some((item) => readGoodsSeals(item).some(
-														(entry) => entry.sealType === sealType && entry.seal === choice.code,
-													))) return;
-													setGoodsSeals(index, [...readGoodsSeals(rows[index]), {
-														sealType,
-														sealProductId: choice.productId,
-														seal: choice.code,
-													}]);
-												}}
-											/>
-										</div>
-									);
-								})}
-							</div>
-							<ul className="col-span-full flex flex-wrap gap-2" aria-label="پلمپ‌های انتخاب‌شده">
-								{sealEntries.map((entry) => (
-									<li key={entry.sealType + ":" + entry.seal} className="inline-flex items-center gap-2 rounded-md border px-2 py-1 text-xs">
-										<span>{sealTypeLabel(entry.sealType)} / {entry.seal}</span>
-										<Button
-											type="button"
-											variant="outline"
-											className="h-6 px-2 text-xs"
-											aria-label={"حذف پلمپ " + sealTypeLabel(entry.sealType) + " " + entry.seal}
-											onClick={() => setGoodsSeals(index, sealEntries.filter(
-												(item) => item.sealType !== entry.sealType || item.seal !== entry.seal,
-											))}
-										>
-											حذف
-										</Button>
-									</li>
-								))}
-							</ul>
-							{sealNote ? (
-								<p className="col-span-full text-sm text-muted-foreground">
-									{sealNote}
-								</p>
-							) : null}
 							<ChoiceField
 								items={markingStatuses}
 								label="نشانه گذاری"
@@ -836,14 +942,6 @@ function PhasePage() {
 								label="نوع بسته بندی"
 								name={`${QazvinIds.goodsRows}.${index}.packageType`}
 								className="col-span-full space-y-2 sm:col-span-6"
-							/>
-							<input
-								type="hidden"
-								{...register(`${QazvinIds.goodsRows}.${index}.sealProductId`)}
-							/>
-							<input
-								type="hidden"
-								{...register(`${QazvinIds.goodsRows}.${index}.seal`)}
 							/>
 							{goodsFields.length > 1 ? (
 								<div className="col-span-full">
@@ -884,11 +982,8 @@ function PhasePage() {
 				/>
 			) : null}
 			<NoteField label="نتیجه نهایی" name={QazvinIds.finalResult} />
-			<input type="hidden" {...register(QazvinIds.sealProductId)} />
 			<input type="hidden" {...register(QazvinIds.serviceTitle)} />
-			<input type="hidden" {...register(QazvinIds.servicePrice)} />
 			<input type="hidden" {...register(QazvinIds.branchId)} />
-			<input type="hidden" {...register(QazvinIds.caseType)} />
 		</div>
 	);
 }

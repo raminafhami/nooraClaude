@@ -219,20 +219,7 @@ export const CustomsPreview = ({ data }: { data: FormData }) => {
                   گزارش می گردد:
                 </div>
                 <div className="border-b border-black p-2 text-xs leading-7">
-                  مبلغ{" "}
-                  {data.ProductsData.length < 6
-                    ? data.ProductsData.length * 3440000
-                    : data.ProductsData.length * 200000 +
-                      data.ProductsData.length * 3440000}{" "}
-                  ریال بابت حق الزحمه نمونه برداری و{" "}
-                  {data.ProductsData.length * (3440000 * 0.09)} ریال مالیات ارزش
-                  افزوده و عوارض به جمع کل{" "}
-                  {data.ProductsData.length < 6
-                    ? data.ProductsData.length * 3440000 * 0.09 + 3440000
-                    : data.ProductsData.length * 200000 +
-                      data.ProductsData.length * 3440000 * 0.09 +
-                      3440000}{" "}
-                  ریال دریافت گردید.
+                  مبلغ خدمات و مالیات طبق فاکتور پرونده محاسبه می‌شود.
                 </div>
                 <div className="border-b border-black p-2 text-xs flex items-center gap-5 leading-7">
                   سایر ملاحظات --------------
