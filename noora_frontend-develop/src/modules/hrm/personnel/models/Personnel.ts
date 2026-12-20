@@ -24,6 +24,7 @@ type Personnel = {
 	phoneNo: string;
 	email: string;
 	branchId: string | null;
+	personnelCode?: string | null;
 	internalPhoneNo: string | null;
 	academics: AcademicDegree[];
 	jobs: PersonnelJob[] | string[];
@@ -57,6 +58,7 @@ type PersonnelApi = {
 		bankName?: string;
 		bankBranch?: string;
 	};
+	personnelCode?: string | null;
 	internalPhoneNo: string | null;
 	fatherName: string;
 	birthCertificateNo: string;

@@ -39,6 +39,7 @@ import { userTaskKeys } from 'src/common/utils/utils';
 import { Server, Socket } from 'socket.io';
 import { WsException } from '@nestjs/websockets';
 import { AuthenticationService } from '../iam/authentication/authentication.service';
+import { BuyerService } from '../users/services/buyer.service';
 import { validateQazvinForm } from './qazvin-validation';
 import { SamplingInventoryService } from '../product/sampling-inventory.service';
 
@@ -57,6 +58,7 @@ export class TasksService {
     private appConfigService: AppConfigService,
     private authService: AuthenticationService,
     private samplingInventory: SamplingInventoryService,
+    private readonly buyers: BuyerService,
   ) {}
 
   private static readonly SUPER_ADMIN_GROUP = 'super-admin';
@@ -279,7 +281,18 @@ export class TasksService {
           // mark current task as complete
           const qazvin = userTask.processDefinitionKey === 'QazvinSampling' &&
             taskDetails.key === 'QazvinSamplingForm';
-          if (qazvin) validateQazvinForm(taskData.parameters ?? {});
+          if (qazvin) {
+            const data = taskData.parameters ?? {};
+            const buyer = typeof data.BuyerId === 'string' && /^[a-f0-9]{24}$/i.test(data.BuyerId)
+              ? await this.buyers.findById(data.BuyerId) : null;
+            if (!buyer) throw new CustomError(HttpStatus.BAD_REQUEST, 'خریدار معتبر انتخاب کنید.');
+            data.BuyerName = buyer.name;
+            data.BuyerAddress = buyer.address || '';
+            data.BuyerNationalId = buyer.nationalCode || '';
+            data.BuyerEconomicCode = buyer.economicCode?.trim() || buyer.metadata?.economicCode?.trim() || '';
+            validateQazvinForm(data);
+            data.InspectorPersonnelNo = await this.samplingInventory.personnelCode(user, data.SamplerId);
+          }
           const inventory = this.samplingInventory.prepare(
             userTask.processDefinitionKey,
             taskDetails.key,
@@ -360,6 +373,9 @@ export class TasksService {
               HttpStatus.BAD_REQUEST,
               `The flow is in ${processInstance.status} state`,
             );
+          }
+          if (userTask.processDefinitionKey?.endsWith('Sampling') && userTask.status !== 'todo') {
+            throw new CustomError(HttpStatus.CONFLICT, 'ذخیره روی کار پایان‌یافته امکان‌پذیر نیست.');
           }
           await this.execute.saveParams(processInstance, taskData, user.id);
           break;

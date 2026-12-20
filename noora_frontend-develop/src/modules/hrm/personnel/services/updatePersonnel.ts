@@ -22,6 +22,7 @@ interface PersonnelDetails {
   maxExtraTime?: TimeString;
   maxDayLeave?: number;
   maxManualTime?: number;
+  personnelCode?: string | null;
   internalPhoneNo?: string | null;
   sepidarId?: string | null;
 }

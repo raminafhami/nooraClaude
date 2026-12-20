@@ -8,9 +8,9 @@ export class CreatePersonnelDto {
   @IsString()
   userId: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
-  personnelCode: string;
+  personnelCode?: string;
 
   @IsOptional()
   @IsString()

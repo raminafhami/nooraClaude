@@ -19,6 +19,7 @@ function parsePersonnel(
 		lastname: from.user.lastname,
 		fullname: `${from.user.name} ${from.user.lastname}`,
 		nationalCode: from.user.nationalCode,
+		personnelCode: from.personnelCode,
 		internalPhoneNo: from.internalPhoneNo,
 		phoneNo: from.user.phoneNo,
 		email: from.user.email,

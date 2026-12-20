@@ -68,6 +68,7 @@ const formSchema = z
 			}),
 		password: z.string().min(1, messages.validation.required),
 		confirmPassword: z.string().min(1, messages.validation.required),
+		personnelCode: z.string().trim(),
 		internalPhoneNo: z.string(),
 		landlineNo: z.string().min(1, messages.validation.required),
 		email: z.string(),
@@ -182,6 +183,7 @@ function PersonnelCreateDialog({
 			phoneNo: "",
 			password: "",
 			confirmPassword: "",
+			personnelCode: "",
 			internalPhoneNo: "",
 			landlineNo: "",
 			email: "",
@@ -546,6 +548,20 @@ function PersonnelCreateDialog({
 									<span>اطلاعات تماس</span>
 									<Separator className="h-0.5 w-auto grow" />
 								</div>
+
+								<FormField
+									control={control}
+									name="personnelCode"
+									render={({ field }) => (
+										<FormItem className="col-span-full sm:col-span-4">
+											<FormLabel>کد پرسنلی</FormLabel>
+											<FormControl>
+												<Input dir="ltr" {...field} />
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
 
 								<FormField
 									control={control}

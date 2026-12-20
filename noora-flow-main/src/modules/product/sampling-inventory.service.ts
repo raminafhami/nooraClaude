@@ -76,6 +76,15 @@ export class SamplingInventoryService {
     );
   }
 
+  async personnelCode(actor: ActiveUserData, samplerId: string): Promise<string> {
+    await this.assertSamplerAccess(actor, samplerId);
+    const record = await this.products.model.db.collection('personnels').findOne(
+      { userId: { $in: [new Types.ObjectId(samplerId), samplerId] } },
+      { projection: { personnelCode: 1 } },
+    );
+    return String(record?.personnelCode ?? '').trim();
+  }
+
   private async listProducts(session?: ClientSession) {
     const categories = await this.products.model.db
       .collection('productcategories')

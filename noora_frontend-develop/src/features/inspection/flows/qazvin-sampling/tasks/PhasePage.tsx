@@ -9,6 +9,7 @@ import {
 } from "react-hook-form";
 import { TariffCodeField } from "@/inspection/dispatcher-category/components/TariffCodeField";
 
+import { TaskStatus } from "@/felo/tasks/enums/TaskStatus";
 import apiClient from "@/api/client";
 import getSamplingInventory from "@/api/products/getSamplingInventory";
 import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
@@ -103,7 +104,6 @@ const requiredFields: Record<string, string> = {
 	BuyerId: "خریدار",
 	BuyerAddress: "آدرس خریدار",
 	BuyerNationalId: "شناسه ملی",
-	BuyerEconomicCode: "کد اقتصادی",
 	ShipmentType: "نوع محموله",
 	FormCode: "کد فرم",
 	FormNo: "شماره فرم",
@@ -118,7 +118,6 @@ const requiredFields: Record<string, string> = {
 	ServicePrice: "مبلغ خالص",
 	CaseType: "نوع درخواست",
 	SamplerId: "نمونه‌بردار",
-	InspectorPersonnelNo: "شماره پرسنلی",
 	PhotoStatus: "عکس برداری",
 	NonConformityStatus: "عدم انطباق",
 	FinalResult: "نتیجه نهایی",
@@ -130,6 +129,8 @@ function Star({ name = "" }: { name?: string }) {
 			"CustomsLetterDate",
 			"WarehouseReceiptNo",
 			"WarehouseReceiptDate",
+			"BuyerEconomicCode",
+			"InspectorPersonnelNo",
 		].includes(name)
 	)
 		return null;
@@ -282,7 +283,10 @@ function NoteField({ label, name }: { label: string; name: string }) {
 
 function PhasePage() {
 	const { identity } = useLoggedInUser();
-	const { hooks } = useTaskContext();
+	const { hooks, dispatch, task } = useTaskContext();
+	useEffect(() => {
+		dispatch({ type: "update", options: { saveBtn: true } });
+	}, [dispatch]);
 	const { control, getValues, register, setValue } = useFormContext();
 	const {
 		fields: goodsFields,
@@ -560,9 +564,9 @@ function PhasePage() {
 		}
 	}, [hooks]);
 
-	async function applyBuyer(buyer?: Buyer | null) {
-		const id = buyer?.id || "";
-		setValue(QazvinIds.buyerId, id, setOptions);
+	const buyer = buyers.find((item) => item.id === buyerId);
+	useEffect(() => {
+		if (task.status === TaskStatus.Done || (buyerId && !buyer)) return;
 		setValue(QazvinIds.buyerName, buyer?.name || "", setOptions);
 		setValue(QazvinIds.buyerAddress, buyer?.address || "", setOptions);
 		setValue(QazvinIds.buyerNationalId, buyer?.nationalCode || "", setOptions);
@@ -571,7 +575,7 @@ function PhasePage() {
 			buyer?.economicCode || "",
 			setOptions,
 		);
-	}
+	}, [buyer, buyerId, setValue, task.status]);
 
 	function applySampler(id: string) {
 		if (id !== getValues(QazvinIds.samplerId)) {
@@ -585,29 +589,19 @@ function PhasePage() {
 		setValue(QazvinIds.samplerId, id, setOptions);
 		setValue(QazvinIds.samplerName, sampler?.fullname || "", setOptions);
 	}
-	const buyerRecord = buyers.find((b) => b.id === buyerId);
-	const [personnelCode, setPersonnelCode] = useState("");
 	useEffect(() => {
+		if (task.status === TaskStatus.Done) return;
 		let cancelled = false;
-		setPersonnelCode("");
+		setValue(QazvinIds.inspectorPersonnelNo, "", setOptions);
 		if (!samplerId) return;
 		apiClient
-			.get<{ personnelCode?: string }>({ url: `/personnel/${samplerId}` })
-			.then((response) => {
-				if (cancelled) return;
-				const code = response.result?.personnelCode?.trim();
-				if (code) {
-					setPersonnelCode(code);
-					setValue(QazvinIds.inspectorPersonnelNo, code, setOptions);
-				}
+			.get<{ personnelCode: string }>({ url: `/products/sampling-personnel/${samplerId}` })
+			.then(({ result }) => {
+				if (!cancelled) setValue(QazvinIds.inspectorPersonnelNo, result.personnelCode, setOptions);
 			})
-			.catch(() => {
-				if (!cancelled) setPersonnelCode("");
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [samplerId, setValue]);
+			.catch(console.error);
+		return () => { cancelled = true; };
+	}, [samplerId, setValue, task.status]);
 
 	return (
 		<div className="grid grid-cols-1 gap-y-6 sm:grid-cols-12 sm:gap-x-10">
@@ -632,10 +626,10 @@ function PhasePage() {
 				</label>
 				<SelectDynamic<Buyer>
 					id={QazvinIds.buyerId}
-					value={buyers.find((buyer) => buyer.id === buyerId)}
+					value={buyer}
 					onCompare={(a, b) => a?.id === b?.id}
 					onLabel={(buyer) => buyer.name || buyer.nameEn || ""}
-					onMutate={(buyer) => applyBuyer(buyer)}
+					onMutate={(item) => setValue(QazvinIds.buyerId, item?.id || "", setOptions)}
 					onSearch={(term) => {
 						const q = term.trim().toLowerCase();
 						if (!q) return buyers;
@@ -654,19 +648,19 @@ function PhasePage() {
 			<TextInput
 				label="آدرس"
 				name={QazvinIds.buyerAddress}
-				readOnly={!buyerId || !!buyerRecord?.address?.trim()}
+				readOnly
 			/>
 			<TextInput
 				label="شناسه ملی"
 				name={QazvinIds.buyerNationalId}
 				dir="ltr"
-				readOnly={!buyerId || !!buyerRecord?.nationalCode?.trim()}
+				readOnly
 			/>
 			<TextInput
 				label="کد اقتصادی"
 				name={QazvinIds.buyerEconomicCode}
 				dir="ltr"
-				readOnly={!buyerId || !!buyerRecord?.economicCode?.trim()}
+				readOnly
 			/>
 
 			<ChoiceField
@@ -796,9 +790,9 @@ function PhasePage() {
 			/>
 			<input type="hidden" {...register(QazvinIds.samplerName)} />
 			<TextInput
-				label="شماره پرسنلی بازرس/نمونه‌بردار"
+				label="کد پرسنلی بازرس/نمونه‌بردار"
 				name={QazvinIds.inspectorPersonnelNo}
-				readOnly={!samplerId || !!personnelCode}
+				readOnly
 			/>
 
 			<div className="col-span-full space-y-2">

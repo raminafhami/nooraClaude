@@ -189,6 +189,15 @@ export class ProductController {
   }
 
   @RequireAuthentication()
+  @Get('sampling-personnel/:samplerId')
+  async samplingPersonnel(
+    @Param('samplerId') samplerId: string,
+    @ActiveUser() user: ActiveUserData,
+  ) {
+    return { personnelCode: await this.samplingInventory.personnelCode(user, samplerId) };
+  }
+
+  @RequireAuthentication()
   @Get('sampling-available/:samplerId')
   async listSamplingInventory(
     @Param('samplerId') samplerId: string,

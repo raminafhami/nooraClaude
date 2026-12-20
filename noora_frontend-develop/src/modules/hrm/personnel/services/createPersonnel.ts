@@ -17,6 +17,7 @@ interface PersonnelCreateModel {
 	address: string;
 	landlineNo: string;
 	branchId: string | null;
+	personnelCode?: string | null;
 	internalPhoneNo?: string | null;
 	academics: PersonnelAcademicDegree[];
 	groups: string[];
@@ -39,6 +40,7 @@ interface PersonnelCreateApiModel {
 		groups: string[];
 		password: string;
 	};
+	personnelCode?: string | null;
 	internalPhoneNo?: string | null;
 	fatherName: string;
 	birthCertificateNo: string;
@@ -69,6 +71,7 @@ export async function createPersonnel(
 			groups: details.groups,
 			password: details.password,
 		},
+		personnelCode: details.personnelCode?.trim() || undefined,
 		internalPhoneNo: details.internalPhoneNo?.trim() || undefined,
 		academics: details.academics,
 		fatherName: details.fatherName,

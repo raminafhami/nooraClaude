@@ -51,6 +51,7 @@ const formSchema = z.object({
 		.refine((value) => value.startsWith("09") && value.length === 11, {
 			message: "شماره همراه وارد شده نامعتبر است.",
 		}),
+	personnelCode: z.string().trim(),
 	internalPhoneNo: z.string(),
 	landlineNo: z.string().min(1, messages.validation.required),
 	email: z.string(),
@@ -85,6 +86,7 @@ function PersonnelUpdateDialog({
 			birthPlace: payload.personnel.birthPlace,
 			username: payload.personnel.username,
 			phoneNo: payload.personnel.phoneNo,
+			personnelCode: payload.personnel.personnelCode ?? "",
 			internalPhoneNo: payload.personnel.internalPhoneNo ?? "",
 			landlineNo: payload.personnel.landlineNo ?? "",
 			email: payload.personnel.email,
@@ -109,6 +111,7 @@ function PersonnelUpdateDialog({
 				birthPlace: data.birthPlace,
 				fatherName: data.fatherName,
 				landlineNo: data.landlineNo || null,
+				personnelCode: data.personnelCode,
 				internalPhoneNo: data.internalPhoneNo || "",
 			});
 
@@ -346,6 +349,20 @@ function PersonnelUpdateDialog({
 								<span>اطلاعات تماس</span>
 								<Separator className="h-0.5 w-auto grow" />
 							</div>
+
+							<FormField
+								control={control}
+								name="personnelCode"
+								render={({ field }) => (
+									<FormItem className="col-span-full sm:col-span-4">
+										<FormLabel>کد پرسنلی</FormLabel>
+										<FormControl>
+											<Input dir="ltr" {...field} />
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
 
 							<FormField
 								control={control}

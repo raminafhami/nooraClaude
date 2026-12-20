@@ -1973,23 +1973,17 @@ export class Executor implements OnModuleInit {
       const _taskDetails = processInstance.stages.find(
         (obj) => obj._id.toString() === taskData.taskId,
       );
-      // const setValues = { ..._taskDetails?.parameters, ...taskData.parameters };
-
-      // await this.processInstanceRepositoryImpl.updateOne(
-      //   { _id: processInstance._id, 'stages._id': taskData.taskId },
-      //   { 'stages.$.parameters': setValues },
-      // );
-
-      const setValues = {
-        parameters: { ...processInstance.parameters, ...taskData.parameters },
-      };
-      const instance =
-        await this.processInstanceRepositoryImpl.findOneAndUpdate(
-          { _id: processInstance._id },
-          setValues,
-        );
-
-      // console.log(_taskDetails?.data);
+      const sampling = processInstance.processDefinitionKey?.endsWith('Sampling');
+      const filter = sampling ? {
+        _id: processInstance._id,
+        status: processInstance.status,
+        stages: { $elemMatch: { _id: _taskDetails._id, status: _taskDetails.status } },
+      } : { _id: processInstance._id };
+      const instance = await this.processInstanceRepositoryImpl.findOneAndUpdate(
+        filter,
+        { parameters: { ...processInstance.parameters, ...taskData.parameters } },
+      );
+      if (!instance) throw new CustomError(HttpStatus.CONFLICT, 'وضعیت کار تغییر کرده است.');
 
       const taskFields = _taskDetails?.properties?.map((t) => t.key) || [];
       const otherTaskData = _taskDetails?.data || [];
@@ -2004,6 +1998,14 @@ export class Executor implements OnModuleInit {
             value: value,
           };
         });
+      // Older definitions omit newer form keys (e.g. Seals and CaseType).
+      // The inbox rehydrates a draft from task.data, not instance.parameters.
+      if (sampling) {
+        const keys = new Set(data.map(field => field.key));
+        for (const [key, value] of Object.entries(taskData.parameters ?? {})) {
+          if (!keys.has(key)) data.push({ key, value });
+        }
+      }
       await this.userTaskRepositoryImpl.updateOne(
         {
           processInstanceId: instance._id,

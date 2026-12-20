@@ -261,16 +261,18 @@ function TaskInnerProvider<T = any>({
 					data: values,
 				});
 
+				if (task.processKey.endsWith("Sampling")) toast.success("اطلاعات موقتاً ذخیره شد.");
 				if (options.reset) {
 					reset({ ...values });
 				}
 			} catch (err: any) {
+				if (task.processKey.endsWith("Sampling")) toast.error("ذخیره اطلاعات انجام نشد. دوباره تلاش کنید.");
 				console.error(err);
 			} finally {
 				setIsSaving(false);
 			}
 		},
-		[reset, task.instanceId, task.key, task.taskId],
+		[reset, task.instanceId, task.key, task.taskId, task.processKey],
 	);
 
 	return (
@@ -371,7 +373,7 @@ function TaskInnerProvider<T = any>({
 											disabled={isSubmitting || isSubmitSuccessful || isSaving}
 											type="button"
 											variant="secondary"
-											onClick={() => handleSave(fields)}
+											onClick={() => handleSave(form.getValues())}
 										>
 											<span>ذخیره اطلاعات</span>
 											{isSaving && <Loading size="xs" />}

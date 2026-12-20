@@ -3,10 +3,10 @@ import { BadRequestException } from '@nestjs/common';
 export function validateQazvinForm(data: Record<string, any>) {
   const filled = (x: unknown) => typeof x === 'string' && x.trim().length > 0;
   const required = [
-    'BuyerId','BuyerAddress','BuyerNationalId','BuyerEconomicCode','ShipmentType',
+    'BuyerId','BuyerAddress','BuyerNationalId','ShipmentType',
     'FormCode','FormNo','FormDate','CoordinatorName','SamplingTime','SamplingCustoms',
     'SamplingPlace','SamplingPlaceDetail','DeclarationNo','DeclarationDate',
-    'SamplerId','InspectorPersonnelNo','FinalResult',
+    'SamplerId','FinalResult',
   ];
   if (!['done','notDone'].includes(data.PhotoStatus) ||
       !['yes','no'].includes(data.NonConformityStatus))
