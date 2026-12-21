@@ -200,7 +200,7 @@ export function ContractPreview({
         <div className="bg-white h-[29.7cm] w-a4-portrait leading-6 mx-auto text-justify pb-5 px-3">
           {/* Header */}
           {/* <div className="bg-primary-400 text-center text-white w-1/2 mx-auto mb-5 px-5">
-                شرکت بازرسی و خدمات آزمایشگاهی آتیه پژوهان کیفیت
+                شرکت بازرسی آتیه پژوهان کیفیت
               </div> */}
           <div className="flex justify-between items-center px-12">
             <div>
@@ -209,7 +209,7 @@ export function ContractPreview({
                 width={113}
                 height={173}
                 src="/images/header-logo.png"
-                alt="آتیه پژوهان کیفیت"
+                alt="شرکت بازرسی آتیه پژوهان کیفیت"
               />
             </div>
             <div className="text-center pb-4">قرارداد کار مدت موقت</div>
@@ -237,7 +237,7 @@ export function ContractPreview({
               <div>
                 ۱- مشخصات طرفین: کارفرما / نماینده قانونی کارفرما
                 <br />
-                شركت بازرسی آتیه پژوهان کیفیت به شناسه ملی ۱۰۳۰۰۰۷۲۲۰۶ به
+                شرکت بازرسی آتیه پژوهان کیفیت به شناسه ملی ۱۰۳۰۰۰۷۲۲۰۶ به
                 نشانی قزوین، خیابان فلسطین، نبش چهارراه فلسطین، ساختمان ارگ، طبقه ۳، واحد ۶ کدپستی 3413944168.
               </div>
               <div>
@@ -350,7 +350,7 @@ export function ContractPreview({
         <div className="bg-white h-[29.7cm] w-a4-portrait leading-6 mx-auto text-justify pb-5 px-3">
           {/* Header */}
           {/* <div className="bg-primary-400 text-center text-white w-1/2 mx-auto mb-5 px-5">
-                شرکت بازرسی و خدمات آزمایشگاهی آتیه پژوهان کیفیت
+                شرکت بازرسی آتیه پژوهان کیفیت
               </div> */}
           <div className="flex justify-between items-center px-12">
             <div>
@@ -359,7 +359,7 @@ export function ContractPreview({
                 width={113}
                 height={173}
                 src="/images/header-logo.png"
-                alt="آتیه پژوهان کیفیت"
+                alt="شرکت بازرسی آتیه پژوهان کیفیت"
               />
             </div>
             <div>
@@ -450,7 +450,7 @@ export function ContractPreview({
             <div className="my-16 flex justify-around items-center">
               <div className="flex flex-col justify-center items-center">
                 <div>شرکت بازرسی آتیه پژوهان کیفیت </div>
-                <div>مدیر عامل</div>
+                <div>مدیرعامل</div>
                 <div className="w-20 h-20"></div>
               </div>
               <div className="flex flex-col">

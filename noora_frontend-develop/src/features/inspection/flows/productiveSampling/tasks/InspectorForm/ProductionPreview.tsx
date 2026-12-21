@@ -26,17 +26,14 @@ export const ProductionPreview = ({
 							<div className="pb-2">
 								<Image
 								  src="/images/header-logo.png"
-								  alt="آتیه پژوهان کیفیت"
+								  alt="شرکت بازرسی آتیه پژوهان کیفیت"
 								  className="object-contain"
 								  width={80}
 								  height={80}
 								/>
 							</div>
 							<div className="mb-5 text-center">
-								<div className="text:xl md:text-2xl">آتیه پژوهان کیفیت</div>
-								<div className="text:lg md:text-lg">
-									بازرسی و خدمات آزمایشگاهی
-								</div>
+								<div className="text:xl md:text-2xl">شرکت بازرسی آتیه پژوهان کیفیت</div>
 								<div className="text-sm md:text-base">
 									گزارش بازدید و نمونه برداری
 								</div>
@@ -374,7 +371,7 @@ export const ProductionPreview = ({
 								<div className="leading-6 xs:leading-6">
 									خواهشمند است مبلغ فاکتور را به شماره حساب ۱۷۱۸۰۰۱۸۵۴۰۲ یا شماره
 									کارت ۵۸۹۲۱۰۷۰۴۴۰۲۲۴۷۶ شماره شبا IR۰۸۰۱۵۰۰۰۰۰۰۰۱۷۱۸۰۰۱۸۵۴۰۲
-									بانک سپه به نام شرکت نورآزما بین الملل واریز و فیش واریزی را
+									بانک سپه به نام شرکت بازرسی آتیه پژوهان کیفیت واریز و فیش واریزی را
 									با درج نام واحد تولیدی، به شماره فکس ۰۲۱-۹۱۳۰۴۵۰۰ یا به شماره
 									ایتا ۰۹۱۹۸۱۱۴۴۵۰ ارسال نمایید.
 								</div>

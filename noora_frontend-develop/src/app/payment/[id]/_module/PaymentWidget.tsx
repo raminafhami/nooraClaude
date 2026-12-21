@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { FaCheckDouble } from "react-icons/fa6";
 
 import { isApiResponse } from "@/api/utils/isApiResponse";
+import { CUSTOMER_LOGO } from "@/branding";
 import revalLogo from "@/assets/images/reval-logo.png";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DestructiveAlert } from "@/components/ui/alert/destructive-alert";
@@ -98,14 +99,15 @@ function PaymentWidget({ id }: { id: string }) {
 				<div className="space-y-6 pb-6">
 					<div className="flex items-center gap-x-10 px-10">
 						<Image
-							src="/images/header-logo.png"
-							width={180}
-							height={72}
-							alt="آتیه پژوهان کیفیت"
+							src={CUSTOMER_LOGO.src}
+							width={76}
+							height={74}
+							className="h-auto w-16 shrink-0 object-contain sm:w-20"
+							alt={CUSTOMER_LOGO.alt}
 							priority
 						/>
 						<div className="text-base/8 xs:text-lg/10">
-							شرکت بازرسی و خدمات آزمایشگاهی آتیه پژوهان کیفیت
+							{CUSTOMER_LOGO.alt}
 						</div>
 					</div>
 

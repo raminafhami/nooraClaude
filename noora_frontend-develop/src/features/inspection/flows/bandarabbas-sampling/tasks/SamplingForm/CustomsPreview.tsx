@@ -16,15 +16,14 @@ export const CustomsPreview = ({ data }: { data: FormData }) => {
                 <div className="pb-2">
                   <Image
                     src="/images/header-logo.png"
-                    alt="آتیه پژوهان کیفیت"
+                    alt="شرکت بازرسی آتیه پژوهان کیفیت"
                     className="object-contain"
                     width={80}
                     height={80}
                   />
                 </div>
                 <div className="text-center mb-5">
-                  <div className="text-lg">آتیه پژوهان کیفیت</div>
-                  <div>بازرسی و خدمات آزمایشگاهی</div>
+                  <div className="text-lg">شرکت بازرسی آتیه پژوهان کیفیت</div>
                 </div>
                 <div className="flex flex-col gap-2">
                   <div>

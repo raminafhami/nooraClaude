@@ -20,6 +20,7 @@ import { CaseType, caseType } from "@/inspection/models/CaseType";
 import { messages } from "@/messages";
 import Select from "@/ui/Select/Select";
 import { Seperator } from "@/ui/Seperator";
+import { formatBankBranch } from "@/utils/string/formatBankBranch";
 import { toFarsiNum } from "@/utils/string/toFarsiNum";
 
 import { assigneesTemplate, AssigneeType } from "../../models/Assignee";
@@ -124,11 +125,11 @@ export function PhasePage() {
 			creditDocumentStartDate: toFarsiNum(
 				task.data[ids.creditDocumentStartDate],
 			),
-			creditNegotiatingBankBranch: toFarsiNum(
+			creditNegotiatingBankBranch: formatBankBranch(
 				task.data[ids.creditNegotiatingBankBranch],
 			),
 			creditNegotiatingBankName: task.data[ids.creditNegotiatingBankName],
-			creditOpeningBankBranch: toFarsiNum(
+			creditOpeningBankBranch: formatBankBranch(
 				task.data[ids.creditOpeningBankBranch],
 			),
 			creditOpeningBankName: task.data[ids.creditOpeningBankName],

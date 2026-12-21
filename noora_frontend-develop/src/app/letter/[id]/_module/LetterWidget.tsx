@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 
+import { CUSTOMER_LOGO } from "@/branding";
 import revalLogo from "@/assets/images/reval-logo.png";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -30,16 +31,17 @@ function LetterWidget({
 		<div className="flex min-h-svh flex-col items-center justify-center gap-8 pb-12 sm:pb-4 sm:pt-4 md:px-10">
 			<Card className="w-full rounded-none bg-gradient-to-r from-blue-200 to-gray-200 md:max-w-screen-md md:rounded-2xl">
 				<div className="space-y-6 pb-6">
-					<div className="flex items-center gap-x-10 px-10 pt-6">
+					<div className="flex items-center gap-x-4 px-6 pt-6 sm:gap-x-8 sm:px-10">
 						<Image
-							src="/images/header-logo.png"
-							width={180}
-							height={72}
-							alt="آتیه پژوهان کیفیت"
+							src={CUSTOMER_LOGO.src}
+							width={76}
+							height={74}
+							className="h-auto w-16 shrink-0 object-contain sm:w-20"
+							alt={CUSTOMER_LOGO.alt}
 							priority
 						/>
 						<div className="text-base/8 xs:text-lg/10">
-							شرکت بازرسی و خدمات آزمایشگاهی آتیه پژوهان کیفیت
+							{CUSTOMER_LOGO.alt}
 						</div>
 					</div>
 

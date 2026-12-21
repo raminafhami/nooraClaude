@@ -13,7 +13,7 @@ import {
 import { IoMdRefresh } from "react-icons/io";
 
 import DashboardContext, { NotificationProps } from "@/app/dashboard/_module/DashboardContext";
-import logo from "@/assets/images/dashboard-logo.svg";
+import { CUSTOMER_LOGO } from "@/branding";
 import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
 import { DynamicLink } from "@/components/ui/dynamic-link";
 import { Input } from "@/components/ui/input";
@@ -176,8 +176,8 @@ export function Header({ className = "" }: { className?: string }) {
 	return (
 		<div className={`${className} z-50 flex max-h-[80px] items-center justify-between rounded-bl-full rounded-br-full bg-[#0A263B] px-[3rem] text-white shadow-lg shadow-black/40`}>
 			<Image
-				src="/images/header-logo.png"
-				alt="آتیه پژوهش کیفیت"
+				src={CUSTOMER_LOGO.src}
+				alt={CUSTOMER_LOGO.alt}
 				width={175}
 				height={169}
 				priority
@@ -415,7 +415,7 @@ const showNotificationPopup = (notification: NotificationProps) => {
 const displayNotification = (notification: NotificationProps) => {
 	new Notification(notification.title, {
 		body: notification.description,
-		icon: "/images/popuplogo.svg",
+		icon: CUSTOMER_LOGO.src,
 	});
 	playNotificationSound();
 };

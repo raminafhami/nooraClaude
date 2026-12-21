@@ -10,7 +10,10 @@ function downloadCertificateWord(instance: Instance) {
 		BillOfLadingDate:
 			instance.parameters[ids.billOfLadingDate]?.replaceAll("/", "-") || "-",
 		BillOfLadingNo: instance.parameters[ids.billOfLadingNo],
-		CertificateConclusion: instance.parameters[ids.certificateConclusion],
+		CertificateConclusion: instance.parameters[ids.certificateConclusion]?.replace(
+			/ATIEH PAZHOUHAN KEYFIAT INTERNATIONAL INSPECTION & TESTING CO\./gi,
+			"ATIEH PAZHOUHAN KEYFIAT INTERNATIONAL INSPECTION CO.",
+		),
 		CertificateIssueDate:
 			instance.parameters[ids.certificateIssueDate]?.replaceAll("/", "-") ||
 			"-",

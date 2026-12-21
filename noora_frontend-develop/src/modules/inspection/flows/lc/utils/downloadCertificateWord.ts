@@ -1,5 +1,6 @@
 import docxGenerator from "@/docx/docxGenerator";
 import { Instance } from "@/felo/instances/models/Instance";
+import { formatBankBranch } from "@/utils/string/formatBankBranch";
 import { toFarsiNum } from "@/utils/string/toFarsiNum";
 
 import { ids } from "../models/Ids";
@@ -23,12 +24,12 @@ function downloadCertificateWord(instance: Instance) {
 		creditDocumentStartDate: toFarsiNum(
 			instance.parameters[ids.creditDocumentStartDate],
 		),
-		creditNegotiatingBankBranch: toFarsiNum(
+		creditNegotiatingBankBranch: formatBankBranch(
 			instance.parameters[ids.creditNegotiatingBankBranch],
 		),
 		creditNegotiatingBankName:
 			instance.parameters[ids.creditNegotiatingBankName],
-		creditOpeningBankBranch: toFarsiNum(
+		creditOpeningBankBranch: formatBankBranch(
 			instance.parameters[ids.creditOpeningBankBranch],
 		),
 		creditOpeningBankName: instance.parameters[ids.creditOpeningBankName],

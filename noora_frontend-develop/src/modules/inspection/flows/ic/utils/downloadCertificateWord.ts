@@ -33,7 +33,10 @@ function downloadCertificateWord(instance: Instance) {
 			instance.parameters[ids.inspectionQualityDescription],
 		inspectionRemarkDescription:
 			instance.parameters[ids.inspectionRemarkDescription],
-		certificateConclusion: instance.parameters[ids.certificateConclusion],
+		certificateConclusion: instance.parameters[ids.certificateConclusion]?.replace(
+			/ATIEH PAZHOUHAN KEYFIAT INTERNATIONAL INSPECTION & TESTING CO\./gi,
+			"ATIEH PAZHOUHAN KEYFIAT INTERNATIONAL INSPECTION CO.",
+		),
 		caseNo: instance.caseNo,
 		goodsDescriptions: instance.parameters[ids.goodsDescriptions]
 			.split(",")

@@ -8,6 +8,7 @@ import { getTemplateString } from "@/felo/templates/services/getTemplateString";
 import { getTemplateUrl } from "@/felo/templates/services/getTemplateUrl";
 import { useInspectionContext } from "@/inspection/context/InspectionContext";
 import { Head } from "@/ui/Head";
+import { formatBankBranch } from "@/utils/string/formatBankBranch";
 import { toFarsiNum } from "@/utils/string/toFarsiNum";
 
 import { ids } from "../../models/Ids";
@@ -49,7 +50,7 @@ export const BankLetterDisplay = memo(
 				date: toFarsiNum(new Date().toLocaleDateString("fa-IR")),
 				caseNo: toFarsiNum(instance.caseNo),
 				buyer: instance.parameters[ids.buyer].name,
-				creditOpeningBankBranch: toFarsiNum(
+				creditOpeningBankBranch: formatBankBranch(
 					instance.parameters[ids.creditOpeningBankBranch],
 				),
 				creditOpeningBankName: instance.parameters[ids.creditOpeningBankName],

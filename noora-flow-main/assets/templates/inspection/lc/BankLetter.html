@@ -95,12 +95,12 @@
             </p>
 
             <p class="my-5">
-              ریاست محترم <%= CreditOpeningBankName %> شعبه <%= toPersianNum(CreditOpeningBankBranch) %>
+              ریاست محترم <%= CreditOpeningBankName %> شعبه <%= toPersianNum(String(CreditOpeningBankBranch ?? '').replace(/^[\s\u200c]*(?:شعب[هة](?:[\s\u200c:：-]+|$))+/u, '').trim()) %>
             </p>
 
             <div class="text-justify">
               <p class="indent-12">
-                  احتراماً، بدینوسیله این شرکت بازرسی و خدمات آزمایشگاهی آتیه پژوهان کیفیت آمادگی خود را نسبت به انجام بازرسی قبل از حمل کالای <%= getGoodsDescriptions(GoodsDescriptions) %> متعلق به شرکت <%= Buyer.name %> موضوع پیش فاکتور شماره <%= toPersianNum(ProformaNo) %> مورخ <%= toPersianNum(ProformaDate) %> با رعایت ضوابط قانونی و مجموعه مقررات ارزی اعلام می نماید.
+                  احتراماً، بدینوسیله این شرکت بازرسی آتیه پژوهان کیفیت آمادگی خود را نسبت به انجام بازرسی قبل از حمل کالای <%= getGoodsDescriptions(GoodsDescriptions) %> متعلق به شرکت <%= Buyer.name %> موضوع پیش فاکتور شماره <%= toPersianNum(ProformaNo) %> مورخ <%= toPersianNum(ProformaDate) %> با رعایت ضوابط قانونی و مجموعه مقررات ارزی اعلام می نماید.
               </p>
               <p class="mt-2">
                   همچنین تایید می گردد قرارداد بازرسی طبق ضوابط ابلاغی از سوی سازمان ملی استاندارد ایران منعقد شده و بازرسی قبل از حمل و صدور گواهی بازرسی نیز بر اساس قرارداد بازرسی و ضوابط مربوطه انجام شود.
@@ -111,7 +111,7 @@
               <div class="me-10" style="display:flex;align-items:center;gap:4mm">
                 <div class="text-center">
                   <div>علیرضا قارونی</div>
-                  <div>مدیر عامل</div>
+                  <div>مدیرعامل</div>
                 </div>
                 <img src="/backend/cdn/images/atieh-letter-seal.png" alt="مهر شرکت" style="width:31mm;height:auto;display:block;flex:none" />
               </div>

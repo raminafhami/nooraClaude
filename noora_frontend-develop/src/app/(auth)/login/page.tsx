@@ -10,7 +10,7 @@ function LoginPage() {
 	return (
 		<div className="flex flex-col items-center gap-10 text-white lg:gap-14">
 			<p className="text-center text-base md:text-lg xl:text-xl">
-				به سامانه یکپارچه آتیه پژوهان کیفیت خوش آمدید.
+				به سامانه یکپارچه شرکت بازرسی آتیه پژوهان کیفیت خوش آمدید.
 			</p>
 
 			<div className="flex flex-col items-center gap-6">

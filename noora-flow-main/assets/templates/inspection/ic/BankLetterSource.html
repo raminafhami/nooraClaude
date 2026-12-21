@@ -79,7 +79,7 @@
             فرم نامه پذیرش بازرسی قبل از حمل
           </p>
           <p class="my-5">
-            ریاست محترم <%= BankName || '…' %> شعبه <%= toPersianNum(BankBranch) || '…' %>
+            ریاست محترم <%= BankName || '…' %> شعبه <%= toPersianNum(String(BankBranch ?? '').replace(/^[\s\u200c]*(?:شعب[هة](?:[\s\u200c:：-]+|$))+/u, '').trim()) || '…' %>
           </p>
           <div class="text-justify">
             <p class="indent-12">
@@ -88,7 +88,7 @@
                 const _tariffNos = typeof GoodsCustomTariffNos === 'string' ? GoodsCustomTariffNos : '';
                 const _buyerName = Buyer && Buyer.name ? Buyer.name : '';
               %>
-              احترامـاٌ، بدينوسيله این شركت بازرسی و خدمات آزمایشگاهی آتیه پژوهان کیفیت آمادگی خود را نسبت به انجام بازرسی قبل از حمل کالای وارداتی <%= _goodsDescriptions.split(',').join('، ') %> به شماره تعرفه گمرکی<%= _tariffNos.split(',').length > 1 ? ' های' : '' %> <%= _tariffNos.split(',').join('، ') %> در کشور مبدأ متعلق به شرکت <%= _buyerName %> موضوع پروفرما اینویس (P/I) شماره <%= ProformaNo %> مورخ <%= ProformaDate %> و ثبت سفارش شماره <%= RegistrationOrderNo %> مورخ <%= RegistrationOrderDate %> با رعایت ضوابط قانونی و مجموعه مقررات ارزی اعلام می نماید.
+              احترامـاٌ، بدينوسيله این شرکت بازرسی آتیه پژوهان کیفیت آمادگی خود را نسبت به انجام بازرسی قبل از حمل کالای وارداتی <%= _goodsDescriptions.split(',').join('، ') %> به شماره تعرفه گمرکی<%= _tariffNos.split(',').length > 1 ? ' های' : '' %> <%= _tariffNos.split(',').join('، ') %> در کشور مبدأ متعلق به شرکت <%= _buyerName %> موضوع پروفرما اینویس (P/I) شماره <%= ProformaNo %> مورخ <%= ProformaDate %> و ثبت سفارش شماره <%= RegistrationOrderNo %> مورخ <%= RegistrationOrderDate %> با رعایت ضوابط قانونی و مجموعه مقررات ارزی اعلام می نماید.
             </p>
             <p class="mt-2">
               همچنین تایید می گردد قرارداد بازرسی طبق ضوابط ابلاغی از سوی سازمان ملی استاندارد ایران منعقد شده و بازرسی قبل از حمل و صدور گواهی بازرسی نیز بر اساس قرارداد بازرسی و ضوابط مربوطه انجام شود.

@@ -14,6 +14,7 @@ import { useInspectionContext } from "@/inspection/context/InspectionContext";
 import { Head } from "@/ui/Head";
 import { Loading } from "@/ui/Loader";
 import downloadBlob from "@/utils/downloadBlob";
+import { formatBankBranch } from "@/utils/string/formatBankBranch";
 import { toFarsiNum } from "@/utils/string/toFarsiNum";
 
 import { BankLetterType, bankLetterTypes } from "../../models/BankLetterType";
@@ -111,7 +112,7 @@ export const BankLetterDisplay = memo(function BankLetterDisplay({
 			date: toFarsiNum(new Date().toLocaleDateString("fa-IR")),
 			caseNo: `${toFarsiNum(instance.caseNo)}/۱`,
 			bankName: instance.parameters[ids.bankName],
-			bankBranch: toFarsiNum(instance.parameters[ids.bankBranch]),
+			bankBranch: formatBankBranch(instance.parameters[ids.bankBranch]),
 			goodsDescriptions: goodsDescriptions.split(",").join("، "),
 			goodsCustomTariffNos: goodsCustomTariffNos.split(",").join("، "),
 			goodsLength: goodsDescriptions.split(",").length > 1 ? " های" : "",
