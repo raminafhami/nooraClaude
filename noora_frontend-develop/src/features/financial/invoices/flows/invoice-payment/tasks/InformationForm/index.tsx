@@ -630,7 +630,7 @@ function PhasePage() {
 																)}
 																<div>
 																	<span className="tracking-wide text-muted-foreground">
-																		شماره فاکتور سپیدار:
+																		شماره صدور فاکتور:
 																	</span>{" "}
 																	{invoice.issueNo}
 																</div>

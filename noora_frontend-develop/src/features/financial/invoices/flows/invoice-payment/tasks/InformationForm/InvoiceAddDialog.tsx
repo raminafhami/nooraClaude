@@ -95,7 +95,7 @@ function InvoiceAddDialog({
 
 const typeOptions: SelectItemType[] = [
 	{ value: "invoiceNo", label: "شناسه فاکتور" },
-	{ value: "issueNo", label: "شماره فاکتور سپیدار" },
+	{ value: "issueNo", label: "شماره صدور فاکتور" },
 	{ value: "caseNo", label: "شماره درخواست" },
 ];
 
@@ -266,7 +266,7 @@ function InvoiceAddForm({
 											<FormLabel>
 												{type === "invoiceNo"
 													? "شناسه فاکتور"
-													: "شماره فاکتور سپیدار"}{" "}
+													: "شماره صدور فاکتور"}{" "}
 												<span className="text-red-600">*</span>
 											</FormLabel>
 											<FormControl>

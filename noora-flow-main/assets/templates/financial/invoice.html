@@ -101,10 +101,12 @@
 
   <%
       const isIssued = typeof issueNo !== 'undefined' && issueNo;
+      const printedDate = isIssued ? (typeof issuedAt !== 'undefined' && issuedAt) : (typeof createdAt !== 'undefined' && createdAt);
   
       const digitsEn = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
-      const digitsFa = ["۰", "١", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"]
+      const digitsFa = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"]
       function toPersianNum(text) {
+        text = String(text ?? "");
         let result = '';
         for (let i = 0; i < text.length; i++) {
           if (/^\d+$/.test(text.charAt(i))) {
@@ -136,8 +138,10 @@
               <div>
                 <% if (typeof issueNo !== 'undefined' && issueNo) { %>
                   <div>شماره: <%= toPersianNum(issueNo) %></div>
+          <% } else if (typeof invoiceNo !== 'undefined' && invoiceNo) { %>
+            <div>شماره: <%= toPersianNum(invoiceNo) %></div>
                 <% } %>
-                <div>تاریخ: <%= typeof issuedAt !== 'undefined' && issuedAt ? toPersianNum(new Date(issuedAt).toLocaleDateString('fa-IR', {timeZone: 'Asia/Tehran'})) : "-" %></div>
+                <div>تاریخ: <%= printedDate ? toPersianNum(new Date(printedDate).toLocaleDateString('fa-IR', {timeZone: 'Asia/Tehran'})) : "-" %></div>
               </div>
             </div>
             <div class="self-center"><%= isIssued ? "صورت حساب" : "پیش فاکتور" %> فروش کالا و خدمات</div>

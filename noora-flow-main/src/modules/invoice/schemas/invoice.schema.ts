@@ -55,6 +55,9 @@ export class Invoice extends Document {
   @Prop({ type: String, required: false })
   issueNo?: string;
 
+  @Prop({ type: String, enum: ['internal', 'sepidar'] })
+  issuanceSource?: 'internal' | 'sepidar';
+
   @Prop({ type: Number, required: true, default: 0 })
   discount: number;
 

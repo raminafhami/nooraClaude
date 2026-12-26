@@ -88,7 +88,7 @@ function InvoiceSelectDialog({
 
 const typeOptions: SelectItemType[] = [
 	{ value: "invoiceNo", label: "شناسه فاکتور" },
-	{ value: "issueNo", label: "شماره سپیدار" },
+	{ value: "issueNo", label: "شماره صدور" },
 	{ value: "caseNo", label: "شماره درخواست" },
 ];
 
@@ -175,7 +175,7 @@ function InvoiceSelectForm({
 
 				if (!invoice.issueNo && !invoice.issuedAt) {
 					setError("invoiceOrIssueNo", {
-						message: "تنها امکان انتخاب فاکتور صادر شده در سپیدار وجود دارد.",
+						message: "تنها امکان انتخاب فاکتور صادرشده وجود دارد.",
 					});
 					return;
 				}
@@ -257,7 +257,7 @@ function InvoiceSelectForm({
 									render={({ field }) => (
 										<FormItem className="col-span-full xs:col-span-6">
 											<FormLabel>
-												{type === "invoiceNo" ? "شناسه فاکتور" : "شماره سپیدار"}{" "}
+												{type === "invoiceNo" ? "شناسه فاکتور" : "شماره صدور"}{" "}
 												<span className="text-red-600">*</span>
 											</FormLabel>
 											<FormControl>
@@ -510,7 +510,7 @@ function InstanceInvoiceSelect() {
 																	)}
 																	<div>
 																		<span className="tracking-wide text-muted-foreground">
-																			شماره سپیدار:
+																			شماره صدور:
 																		</span>{" "}
 																		{invoice.issueNo}
 																	</div>

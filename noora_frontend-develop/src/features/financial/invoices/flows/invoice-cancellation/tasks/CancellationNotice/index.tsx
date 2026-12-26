@@ -150,7 +150,7 @@ function PhasePage() {
 												{invoice.issuedBy && <div>{invoice.issuedBy.name}</div>}
 												<div>
 													<span className="tracking-wide text-muted-foreground">
-														شماره سپیدار:
+														شماره صدور:
 													</span>{" "}
 													{invoice.issueNo}
 												</div>

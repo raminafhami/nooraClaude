@@ -263,7 +263,7 @@ function InvoiceForceEditForm({
 			let errorMessage: string | undefined;
 			if (isApiResponse(err)) {
 				if (err.message === "issueNo exists") {
-					errorMessage = "شماره فاکتور سپیدار تکراری است.";
+					errorMessage = "شماره صدور فاکتور تکراری است.";
 				} else if (err.message === "financialDocument exists") {
 					errorMessage = "شماره سند حسابداری تکراری است.";
 				} else if (
@@ -709,7 +709,7 @@ function InvoiceForceEditForm({
 									render={({ field }) => (
 										<FormItem className="col-span-full sm:col-span-6 md:col-span-4">
 											<FormLabel>
-												شماره فاکتور سپیدار
+												شماره صدور فاکتور
 												{invoice?.issueNo ||
 												invoice?.issuedAt ||
 												invoice?.financialDocumentId ||

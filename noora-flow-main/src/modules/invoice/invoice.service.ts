@@ -339,124 +339,129 @@ export class InvoiceService extends CrudService<InvoiceDocument> {
     return { amount: totalIncomes + totalTax, invoiceNo: invoice.invoiceNo };
   }
 
+  private get usesSepidar() {
+    return process.env.INVOICE_ISSUANCE_MODE === 'sepidar';
+  }
+
   async issue(
     invoiceId: string,
     activeUser: ActiveUserData,
     session?: ClientSession,
   ): Promise<string> {
-    try {
-      const invoice: InvoiceDocument = await this.invoiceRepository.findById(
-        invoiceId,
-        'items',
-      );
-
-      if (!invoice) {
-        throw new NotFoundException('Invoice not found');
-      }
-      const now = new Date();
-
-      if (now.getTime() <= invoice.lock) {
-        throw new ForbiddenException('Invoice is progressing');
-      }
-
-      /**
-       * ! Users can issue active invoices
-       * */
-
-      if (
-        invoice.status !== InvoiceStatuses.Active &&
-        invoice.status !== InvoiceStatuses.Pending
-      ) {
-        throw new ForbiddenException('you cannot issue this invoice');
-      }
-
-      //TODO fill invoice recipient
-      if (!invoice?.recipient?.financialId) {
-        const recipient = await this.fillInvoiceRecipient(invoice);
-        invoice.recipient = recipient;
-      }
-      if (!invoice?.recipient?.financialId) {
-        throw new BadRequestException('Recipient information is not completed');
-      }
-      invoice.markModified('recipient');
-      await invoice.save();
-      // making invoice items
-      const invoiceItems: InvoiceItem[] = [];
-      const items: IncomeDocument[] =
-        await this.incomeService.findWithOutPagination(
-          { _id: { $in: invoice.items } },
-          'categoryId',
-        );
-      const caseNumbers = [];
-      items.forEach((item) => {
-        if (!caseNumbers.includes(item.caseNo)) {
-          caseNumbers.push(item.caseNo);
-        }
-        let invoiceItem = new InvoiceItem();
-        invoiceItem = {
-          duty: item.duty.toString(),
-          fee: Math.trunc(item.amount * item.currencyRate).toString(),
-          itemCode: item.categoryId['code'],
-          itemDescription: `${item.caseNo} - ${item.description}`,
-          quantity: item.quantity.toString(),
-          tax: item.tax.toString(),
-        };
-        invoiceItems.push(invoiceItem);
-      });
-      const today = new Date();
-      const year = today.getFullYear();
-      const month = String(today.getMonth() + 1).padStart(2, '0'); // Ensure 2 digits
-      const day = String(today.getDate()).padStart(2, '0'); // Ensure 2 digits
-      const formattedDate = `${year}-${month}-${day}`;
-
-      let number = null;
-      if (invoice.type === InvoiceTypes.Official) {
-        number = await this.indicatorService.findByKeyAndIncrement(
-          'officialFinNo',
-          session,
-        );
-      }
-      let deliveryLocation = caseNumbers.join(', ');
-      if (deliveryLocation.length > 250) {
-        deliveryLocation = deliveryLocation.slice(0, 240) + '- غیره';
-      }
-      const issueNumber = await this.financialService.insertInvoice({
-        customerCode: invoice.recipient.financialId,
-        date: formattedDate, // it is vary based on invoice type
-        deliveryLocation,
-        description: invoice.description,
-        invoiceItems,
-        number,
-        saleTypeNumber: '1',
-      });
-
-      if (issueNumber.ErrorMessage || issueNumber === undefined) {
-        throw new InternalServerErrorException(
-          'An error occurred in financial service',
-        );
-      }
-
-      await this.incomeService.updateMany(
-        { _id: { $in: invoice.items } },
-        { status: IncomeStatuses.Pending },
-        session,
-      );
-
-      const updateResult = await this.invoiceRepository.updateById(
-        invoiceId,
-        {
-          issueNo: issueNumber,
-          issuedAt: new Date(),
-          status: InvoiceStatuses.Issued,
-          issuedBy: activeUser.id,
-          updatedBy: activeUser.id,
-        },
-        session,
-      );
-      return issueNumber;
-    } catch (error) {
-      throw error;
+    const invoice: InvoiceDocument = await this.invoiceRepository.findById(
+      invoiceId,
+      undefined,
+      session,
+    );
+    if (!invoice) throw new NotFoundException('فاکتور پیدا نشد.');
+    if (invoice.lock && invoice.lock >= Date.now())
+      throw new ForbiddenException('Invoice is progressing');
+    if (
+      invoice.issueNo ||
+      ![InvoiceStatuses.Active, InvoiceStatuses.Pending].includes(
+        invoice.status as InvoiceStatuses,
+      )
+    ) {
+      throw new BadRequestException('این فاکتور قبلاً صادر شده یا قابل صدور نیست.');
     }
+    if (!invoice.invoiceNo || !invoice.items?.length)
+      throw new BadRequestException(
+        'شماره داخلی و حداقل یک ردیف هزینه برای صدور فاکتور الزامی است.',
+      );
+
+    // Reuse the unique invoice counter assigned at creation.
+    const number = this.usesSepidar
+      ? await this.issueInSepidar(invoice, session)
+      : String(invoice.invoiceNo);
+    const result = await this.invoiceRepository.updateOne(
+      { _id: invoiceId, status: invoice.status, issueNo: { $in: [null, ''] } },
+      {
+        issueNo: number,
+        issuanceSource: this.usesSepidar ? 'sepidar' : 'internal',
+        issuedAt: new Date(),
+        status: InvoiceStatuses.Issued,
+        issuedBy: activeUser.id,
+        updatedBy: activeUser.id,
+      },
+      session,
+    );
+    if (!result.matchedCount)
+      throw new BadRequestException('وضعیت فاکتور تغییر کرده است. فهرست را به‌روز کنید.');
+    await this.incomeService.updateMany(
+      { _id: { $in: invoice.items } },
+      { status: IncomeStatuses.Pending },
+      session,
+    );
+    return number;
+  }
+
+  private async issueInSepidar(
+    invoice: InvoiceDocument,
+    session?: ClientSession,
+  ): Promise<string> {
+    // Explicit opt-in for the existing accounting integration.
+    if (!invoice?.recipient?.financialId) {
+      const recipient = await this.fillInvoiceRecipient(invoice);
+      invoice.recipient = recipient;
+    }
+    if (!invoice?.recipient?.financialId) {
+      throw new BadRequestException('Recipient information is not completed');
+    }
+    invoice.markModified('recipient');
+    await invoice.save({ session });
+    // making invoice items
+    const invoiceItems: InvoiceItem[] = [];
+    const items: IncomeDocument[] = await this.incomeService.findWithOutPagination(
+      { _id: { $in: invoice.items } },
+      'categoryId',
+    );
+    const caseNumbers = [];
+    items.forEach((item) => {
+      if (!caseNumbers.includes(item.caseNo)) {
+        caseNumbers.push(item.caseNo);
+      }
+      let invoiceItem = new InvoiceItem();
+      invoiceItem = {
+        duty: item.duty.toString(),
+        fee: Math.trunc(item.amount * item.currencyRate).toString(),
+        itemCode: item.categoryId['code'],
+        itemDescription: `${item.caseNo} - ${item.description}`,
+        quantity: item.quantity.toString(),
+        tax: item.tax.toString(),
+      };
+      invoiceItems.push(invoiceItem);
+    });
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0'); // Ensure 2 digits
+    const day = String(today.getDate()).padStart(2, '0'); // Ensure 2 digits
+    const formattedDate = `${year}-${month}-${day}`;
+
+    let number = null;
+    if (invoice.type === InvoiceTypes.Official) {
+      number = await this.indicatorService.findByKeyAndIncrement(
+        'officialFinNo',
+        session,
+      );
+    }
+    let deliveryLocation = caseNumbers.join(', ');
+    if (deliveryLocation.length > 250) {
+      deliveryLocation = deliveryLocation.slice(0, 240) + '- غیره';
+    }
+    const issueNumber = await this.financialService.insertInvoice({
+      customerCode: invoice.recipient.financialId,
+      date: formattedDate, // it is vary based on invoice type
+      deliveryLocation,
+      description: invoice.description,
+      invoiceItems,
+      number,
+      saleTypeNumber: '1',
+    });
+
+    if (!issueNumber || issueNumber.ErrorMessage) {
+      throw new InternalServerErrorException('صدور فاکتور در سپیدار انجام نشد.');
+    }
+    return String(issueNumber);
   }
 
   async makeInvoicePend(
@@ -555,22 +560,16 @@ export class InvoiceService extends CrudService<InvoiceDocument> {
         throw new ForbiddenException('you cannot paid this invoice');
       }
 
-      //If invoice in active status so we have to get sepidarNo
-      // if (invoice.status === InvoiceStatuses.Active) {
-      //   invoice = await this.issue(invoice._id, activeUser);
-      // }
-
       if (!invoices[i].issueNo) {
-        //   throw new ForbiddenException('Invoice should be issued first');
-        const issueNo = await this.issue(invoices[i]._id, activeUser);
-        invoices[i].issueNo = issueNo;
-        if (!invoices[i]?.recipient?.financialId) {
-          const modifiedInvoice = await this.invoiceRepository.findById(
+        invoices[i].issueNo = await this.issue(invoices[i]._id, activeUser, session);
+        if (this.usesSepidar && !invoices[i]?.recipient?.financialId) {
+          const issued = await this.invoiceRepository.findById(
             invoices[i]._id,
+            undefined,
+            session,
           );
-          invoices[i].recipient = { ...modifiedInvoice.recipient };
+          invoices[i].recipient = issued.recipient;
         }
-        await invoices[i].save();
       }
 
       await this.incomeService.updateMany(
@@ -588,17 +587,15 @@ export class InvoiceService extends CrudService<InvoiceDocument> {
         session,
       );
     }
-    if (!financialDocumentId) {
-      const voucherItems =
-        await this.financialService.generateVoucherItemsFromInvoices(
-          invoices,
-          payInvoiceDto.dlCode,
-          payInvoiceDto.slCode,
-          trackingCode,
-        );
+    if (this.usesSepidar && !financialDocumentId) {
+      const voucherItems = await this.financialService.generateVoucherItemsFromInvoices(
+        invoices,
+        payInvoiceDto.dlCode,
+        payInvoiceDto.slCode,
+        trackingCode,
+      );
 
-      let headerDescription =
-        this.financialService.getFinDocDescription(invoices);
+      let headerDescription = this.financialService.getFinDocDescription(invoices);
       if (headerDescription.length > 220) {
         headerDescription = headerDescription.slice(0, 210) + ' غیره';
       }
@@ -608,15 +605,17 @@ export class InvoiceService extends CrudService<InvoiceDocument> {
         items: voucherItems,
       });
     }
-    const updatedResult = await this.invoiceRepository.updateMany(
-      { _id: { $in: invoiceIds } },
-      { financialDocumentId },
-      session,
-    );
+    if (financialDocumentId)
+      await this.invoiceRepository.updateMany(
+        { _id: { $in: invoiceIds } },
+        { financialDocumentId },
+        session,
+      );
 
     await this.syncInstancesPaymentStatus(invoiceIds, session);
 
-    return financialDocumentId;
+    // The payment workflow accepts an empty voucher number when accounting is offline.
+    return financialDocumentId ?? '';
   }
 
   async makeInvoiceCancel(

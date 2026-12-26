@@ -3,7 +3,7 @@ import { Invoice } from "@/financial/invoices/models/Invoice";
 import { InvoiceRecipient } from "@/financial/invoices/models/InvoiceRecipient";
 
 function validateInvoice(
-	invoice: Invoice | undefined,
+	invoice: Pick<Invoice, "type" | "recipient" | "status"> | undefined,
 	invoiceType: string | undefined,
 	invoiceRecipient: InvoiceRecipient | undefined,
 ): string | true {

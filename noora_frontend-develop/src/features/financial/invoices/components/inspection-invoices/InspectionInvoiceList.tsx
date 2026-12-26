@@ -125,7 +125,7 @@ function InspectionInvoiceList({ instanceId }: { instanceId: string }) {
 				}
 
 				toast.error(
-					errorMessage || "خطای نامشخصی در هنگام ثبت اطلاعات رخ داد.",
+					errorMessage || (isApiResponse(err) && typeof err.message === "string" && /[آ-ی]/.test(err.message) ? err.message : "صدور فاکتور انجام نشد. وضعیت فاکتور و دسترسی صدور را بررسی کنید."),
 				);
 			} finally {
 				setIsPending(false);
@@ -543,7 +543,7 @@ function InvoiceItem({
 						{item.issuedBy && <div>{item.issuedBy.name}</div>}
 						<div>
 							<span className="tracking-wide text-muted-foreground">
-								شماره سپیدار:
+								شماره صدور:
 							</span>{" "}
 							{item.issueNo}
 						</div>
