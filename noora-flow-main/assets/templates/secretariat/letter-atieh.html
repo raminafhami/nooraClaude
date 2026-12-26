@@ -147,7 +147,15 @@
                 <div><%= ReviewerPosition %></div>
                 <div class="letter-signature-artwork">
                   <img class="handwritten-signature" src="<%= signature %>" alt="امضا" />
-                  <img class="company-seal" src="/backend/cdn/images/atieh-letter-seal.png" alt="مهر شرکت" />
+                  <%
+                    // The rich-text editor defaults to RTL even for English letters.
+                    const letterText = value => String(value || '').replace(/<[^>]*>|&[a-z0-9#]+;|(?:https?:\/\/|www\.)\S+|\S+@\S+/gi, ' ');
+                    const bodyText = letterText(typeof LetterContent === 'undefined' ? '' : LetterContent);
+                    const sealText = /[a-z\p{Script=Arabic}]/iu.test(bodyText)
+                      ? bodyText : letterText(typeof LetterSubject === 'undefined' ? '' : LetterSubject);
+                    const englishSeal = (sealText.match(/[a-z]/gi) || []).length > (sealText.match(/\p{Script=Arabic}/gu) || []).length;
+                  %>
+                  <img class="company-seal" src="/backend/cdn/images/atieh-<%= englishSeal ? 'certificate' : 'letter' %>-seal.png" alt="مهر شرکت" />
                 </div>
               </div>
             <% } %>
