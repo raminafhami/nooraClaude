@@ -9,6 +9,7 @@ export interface CaseData {
   inspectionType: InspectionType;
   buyer: CaseBuyer;
   invoiceDate: string | null;
+  internalInvoiceNo?: string;
   invoiceNo: string | null;
   inspectionFee: string;
   invoiceTax: string;

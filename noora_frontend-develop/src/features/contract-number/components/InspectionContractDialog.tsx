@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { DialogProps } from "@/components/ui/dialog/use-dialogs";
 import { Input } from "@/components/ui/input";
+import { MaskInput } from "@/components/ui/mask-input";
 import { currencyOptions } from "@/enums/Currency";
 import { UserLookupApiSelect } from "@/identity/users/components/UserLookupApiSelect";
 import { UserLookupApi } from "@/identity/users/models/UserLookup";
@@ -30,7 +31,6 @@ import { createContractNumber } from "../services/createContractNumber";
 import { getContractNumbers } from "../services/getContractNumbers";
 import { updateContractNumber } from "../services/updateContractNumebr";
 import {
-	decimal,
 	normalizeNumber,
 	SelectField,
 	TextField,
@@ -449,14 +449,26 @@ export function InspectionContractDialog({
 					value={inspection.importerName ?? ""}
 					onChange={(value) => setField("importerName", value)}
 				/>
-				<TextField
-					label="مبلغ پروفرما"
-					value={inspection.proformaAmount}
-					onChange={(value) => setField("proformaAmount", value)}
-					inputMode="decimal"
-					pattern={decimal}
-					required
-				/>
+				<label className="grid gap-2 text-sm">
+					<span>
+						مبلغ پروفرما <span className="text-destructive">*</span>
+					</span>
+					<MaskInput
+						dir="ltr"
+						inputMode="decimal"
+						mask={Number}
+						thousandsSeparator=","
+						radix="."
+						mapToRadix={["٫"]}
+						scale={6}
+						min={0}
+						prepare={(value: string) => normalizeNumber(value).replace(/[,٬]/g, "")}
+						unmask
+						value={inspection.proformaAmount}
+						onAccept={(value) => setField("proformaAmount", String(value))}
+						required
+					/>
+				</label>
 				<SelectField
 					label="نوع ارز"
 					options={currencyOptions}

@@ -136,6 +136,7 @@ export default function CaseTable({ cases, isActionsAllowed }: Props) {
                     <div>{inspectionType[data.inspectionType].title}</div>
                     <div className="text-gray-600 text-xs">
                       شماره: {data.caseNo}
+                  {data.internalInvoiceNo && <div>فاکتور داخلی { data.internalInvoiceNo }</div>}
                     </div>
                   </div>
                 </Table.Cell>
@@ -180,7 +181,8 @@ export default function CaseTable({ cases, isActionsAllowed }: Props) {
                           }) => (
                             <>
                               <PriceInput
-                                className="max-w-48 min-w-40"
+                                maskOptions={{min: 0, scale: 0}}
+                          className="max-w-48 min-w-40"
                                 onBlur={(e) => {
                                   onBlur();
                                   calculateRemaining(

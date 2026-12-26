@@ -1,6 +1,7 @@
 import { SelectItem } from "@/entities/SelectItem";
 
 enum PaymentType {
+  ForeignAccount = "foreign-account",
   Cash = "cash",
   BankDeposit = "bank-deposit",
   BankGateway = "bank-gateway",
@@ -9,6 +10,7 @@ enum PaymentType {
 const paymentType: {
   [key in PaymentType]: { title: string; isVisible: boolean };
 } = {
+  [PaymentType.ForeignAccount]: { title: "حساب ارزی", isVisible: true },
   [PaymentType.Cash]: {
     title: "نقدی",
     isVisible: true,

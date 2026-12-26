@@ -1,5 +1,6 @@
 "use client";
 
+import { hasGoodsText } from "@/inspection/utils/inspectionValidation";
 import { GoodsFieldFromTariffField } from "@/inspection/flows/ic/components/GoodsFieldFromTariff/GoodsFieldFromTariffField";
 import { useEffect } from "react";
 import { TariffCodeFormField } from "@/inspection/dispatcher-category/components/TariffCodeFormField";
@@ -443,7 +444,7 @@ export function PhasePage() {
 				</div>
 
 				<div className="col-span-4 col-start-1 space-y-2">
-					<TariffCodeFormField name={ids.goodsCustomTariffNos} />
+					<TariffCodeFormField name={ids.goodsCustomTariffNos} required={isPositiveStatus} />
 				</div>
 
 				<div className="col-span-6 col-start-1 space-y-2">
@@ -459,6 +460,7 @@ export function PhasePage() {
 						)}
 						rules={{
 							required: isPositiveStatus && messages.validation.required,
+                validate: value => !isPositiveStatus || hasGoodsText(value) || messages.validation.required,
 						}}
 					/>
 				</div>

@@ -1,3 +1,4 @@
+import { includeReceiptFields } from '../foreign-receipt';
 import {
   HttpStatus,
   Logger,
@@ -1231,6 +1232,7 @@ export class Executor implements OnModuleInit {
           value: value,
         };
       });
+    includeReceiptFields(processInstance, taskData);
     const stage =
       processInstance.stages[processInstance._stageIndexJSON[task.key]];
     const assignee = await this.valueLocator(processInstance, stage.assignee);
@@ -1998,6 +2000,7 @@ export class Executor implements OnModuleInit {
             value: value,
           };
         });
+      includeReceiptFields(instance, data);
       // Older definitions omit newer form keys (e.g. Seals and CaseType).
       // The inbox rehydrates a draft from task.data, not instance.parameters.
       if (sampling) {

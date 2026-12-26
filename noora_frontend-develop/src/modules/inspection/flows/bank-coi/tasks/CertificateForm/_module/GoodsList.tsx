@@ -1,7 +1,8 @@
-import { memo, useEffect } from "react";
-import { Controller, useFormContext } from "react-hook-form";
+import { v4 as uuidv4 } from "uuid";
+import { memo } from "react";
+import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 import { TariffCodeStringField } from "@/inspection/dispatcher-category/components/TariffCodeField";
-import { validateTariffCodesValue } from "@/inspection/dispatcher-category/utils/tariffCode";
+import { validateTariffCodesValue, splitTariffCodes, validateTariffCoverage } from "@/inspection/dispatcher-category/utils/tariffCode";
 import { FaPlus, FaTrash } from "react-icons/fa6";
 
 import { Button } from "@/components/ui/button";
@@ -12,26 +13,33 @@ import { messages } from "@/messages";
 import { Panel } from "@/ui/Panel";
 import { Table } from "@/ui/Table";
 
+import { hasGoodsText, hasStandardNumber, positiveQuantity } from "@/inspection/utils/inspectionValidation";
 import { ids } from "../../../models/Ids";
 import { FormData } from "../PhasePage";
 
 function GoodsList() {
-  const { control, resetField, setValue, trigger, watch } =
-    useFormContext<FormData>();
-
-  const { [ids.goods]: goods } = watch();
-
-  useEffect(() => {
-    if (!goods) {
-      resetField(ids.goods, { defaultValue: [] });
-    }
-  }, [goods, resetField]);
+  const {
+    control,
+    formState: { errors },
+  } = useFormContext<FormData>();
+  const {
+    fields: goods,
+    append,
+    remove,
+  } = useFieldArray({
+    control,
+    name: ids.goods,
+    keyName: "rowKey",
+    rules: {
+      validate: (value) => (value?.length ?? 0) > 0 || "حداقل یک ردیف کالا وارد کنید.",
+    },
+  });
 
   return (
     <>
       <div className="col-span-full col-start-1 space-y-2">
         <label>
-          کالاها <span className="text-xs">(Goods)</span>:
+          کالاها <span className="text-red-600">*</span> <span className="text-xs">(Goods)</span>:
         </label>
         <Panel.Root>
           <Table.Root>
@@ -42,25 +50,25 @@ function GoodsList() {
                   #
                 </Table.Cell>
                 <Table.Cell className="w-32 text-center" as="th">
-                  مقدار
+                  تعداد *
                 </Table.Cell>
                 <Table.Cell className="w-56 text-center" as="th">
                   نوع بسته بندی/
                   <br />
-                  واحد ایزو
+                  واحد ایزو *
                 </Table.Cell>
                 <Table.Cell className="w-96 text-center" as="th">
-                  شرح کالای مورد بازرسی
+                  شرح کالای مورد بازرسی *
                 </Table.Cell>
                 <Table.Cell className="w-40 text-center" as="th">
                   شماره تعرفه گمرک/
                   <br />
-                  کد بین المللی کالا
+                  کد بین المللی کالا *
                 </Table.Cell>
                 <Table.Cell className="w-60 text-center" as="th">
-                  سند استاندارد/معیار:
+                  شماره سند استاندارد/معیار و
                   <br />
-                  تاریخ نسخه
+                  تاریخ نسخه *
                 </Table.Cell>
               </Table.Row>
             </Table.Head>
@@ -69,21 +77,13 @@ function GoodsList() {
                 <>
                   {goods.map((g: any, i: number) => {
                     return (
-                      <Table.Row key={g.id}>
+                      <Table.Row key={g.rowKey}>
                         <Table.Cell className="group-hover:bg-inherit">
                           <Table.Actions className="group-hover:bg-gray-100">
                             <Table.Action
                               className="transition hover:text-red-500"
                               onClick={() => {
-                                setValue(
-                                  ids.goods,
-                                  [...goods.filter((_, j) => i !== j)],
-                                  {
-                                    shouldDirty: true,
-                                    shouldTouch: true,
-                                    shouldValidate: true,
-                                  }
-                                );
+                                remove(i);
                               }}
                             >
                               <FaTrash />
@@ -100,6 +100,7 @@ function GoodsList() {
                             render={({ field, fieldState }) => (
                               <>
                                 <Input
+                                  inputMode="numeric"
                                   className="text-center"
                                   dir="ltr"
                                   {...field}
@@ -107,8 +108,12 @@ function GoodsList() {
                                 <FieldError error={fieldState.error} />
                               </>
                             )}
-                            rules={{ required: messages.validation.required }}
-                            shouldUnregister
+                            rules={{
+                              required: messages.validation.required,
+                              validate: (value) =>
+                                positiveQuantity(value) ||
+                                "تعداد باید عدد صحیح بزرگ‌تر از صفر باشد.",
+                            }}
                           />
                         </Table.Cell>
                         <Table.Cell className="group-hover:bg-inherit">
@@ -117,16 +122,15 @@ function GoodsList() {
                             name={`${ids.goods}.${i}.packingOrUnit`}
                             render={({ field, fieldState }) => (
                               <>
-                                <Input
-                                  className="text-center"
-                                  dir="ltr"
-                                  {...field}
-                                />
+                                <Input className="text-center" dir="ltr" {...field} />
                                 <FieldError error={fieldState.error} />
                               </>
                             )}
-                            rules={{ required: messages.validation.required }}
-                            shouldUnregister
+                            rules={{
+                              required: messages.validation.required,
+                              validate: (value) =>
+                                hasGoodsText(value) || "نوع بسته‌بندی الزامی است.",
+                            }}
                           />
                         </Table.Cell>
                         <Table.Cell className="group-hover:bg-inherit">
@@ -143,8 +147,11 @@ function GoodsList() {
                                 <FieldError error={fieldState.error} />
                               </>
                             )}
-                            rules={{ required: messages.validation.required }}
-                            shouldUnregister
+                            rules={{
+                              required: messages.validation.required,
+                              validate: (value) =>
+                                hasGoodsText(value) || "شرح کالا الزامی است.",
+                            }}
                           />
                         </Table.Cell>
                         <Table.Cell className="group-hover:bg-inherit">
@@ -164,12 +171,15 @@ function GoodsList() {
                             )}
                             rules={{
                               required: messages.validation.required,
-                              validate: (value) =>
-                                validateTariffCodesValue(value, {
+                              validate: async (value) => {
+                                const valid = validateTariffCodesValue(value, {
                                   required: true,
-                                }),
+                                });
+                                return valid === true
+                                  ? validateTariffCoverage(splitTariffCodes(value))
+                                  : valid;
+                              },
                             }}
-                            shouldUnregister
                           />
                         </Table.Cell>
                         <Table.Cell className="group-hover:bg-inherit">
@@ -186,8 +196,12 @@ function GoodsList() {
                                 <FieldError error={fieldState.error} />
                               </>
                             )}
-                            rules={{ required: messages.validation.required }}
-                            shouldUnregister
+                            rules={{
+                              required: messages.validation.required,
+                              validate: (value) =>
+                                hasStandardNumber(value) ||
+                                "شماره استاندارد را در ابتدای این فیلد وارد کنید.",
+                            }}
                           />
                         </Table.Cell>
                       </Table.Row>
@@ -221,23 +235,21 @@ function GoodsList() {
             </Table.Body>
           </Table.Root>
         </Panel.Root>
+        <FieldError error={errors[ids.goods]?.root} />
       </div>
 
       <div className="col-span-full col-start-1">
         <Button
           type="button"
           onClick={() => {
-            setValue(ids.goods, [
-              ...(goods ?? []),
-              {
-                id: crypto.randomUUID(),
+            append({
+                id: uuidv4(),
                 qty: "",
                 packingOrUnit: "",
                 description: "",
                 customTariffNoOrHsCode: "",
                 document: "",
-              },
-            ]);
+              });
           }}
         >
           افزودن

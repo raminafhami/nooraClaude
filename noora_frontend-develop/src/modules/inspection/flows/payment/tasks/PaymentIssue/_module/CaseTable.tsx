@@ -93,6 +93,7 @@ export default function CaseTable(): JSX.Element {
 												</div>
 												<div className="text-xs text-gray-600">
 													شماره: {caseItem.caseNo}
+                  {caseItem.internalInvoiceNo && <div>فاکتور داخلی { caseItem.internalInvoiceNo }</div>}
 												</div>
 											</div>
 										</Table.Cell>

@@ -1,5 +1,7 @@
 "use client";
 
+import { validateBillDate } from "@/inspection/utils/inspectionValidation";
+
 import { useEffect, useRef, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { FaExclamationTriangle } from "react-icons/fa";
@@ -334,7 +336,7 @@ export function PhasePage() {
 						</>
 					)}
 					rules={{
-						// deps: [ids.invoiceDate],
+						deps: [ids.invoiceDate, ids.billOfLadingDate],
 						required: messages.validation.required,
 					}}
 				/>
@@ -536,15 +538,8 @@ export function PhasePage() {
 					rules={{
 						deps: [ids.inspectionDate],
 						required: messages.validation.required,
-						// validate: (v, values) => {
-						//   const a = new Date(values[ids.invoiceDate]);
-						//   const b = new Date(v);
-
-						//   if (a && b && a > b) {
-						//     return "تاریخ بارنامه باید بعد از تاریخ فاکتور باشد.";
-						//   }
-						// },
-					}}
+						validate: (value, values) => validateBillDate(value, values[ids.proformaDate]),
+              }}
 				/>
 			</div>
 

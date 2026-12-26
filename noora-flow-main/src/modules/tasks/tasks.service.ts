@@ -1,3 +1,5 @@
+import { validateForeignReceipt } from './foreign-receipt';
+import { validateInspectionStep } from './inspection-validation';
 import {
   HttpStatus,
   Injectable,
@@ -240,6 +242,17 @@ export class TasksService {
             ...processInstance.parameters,
             ...taskData.parameters,
           };
+          if (
+            userTask.processDefinitionKey === 'Inspection_Payment_ReceiptRecord' &&
+            taskDetails.key === 'PaymentForm'
+          ) {
+            validateForeignReceipt(parameters);
+          }
+          validateInspectionStep(
+            userTask.processDefinitionKey,
+            taskDetails.key,
+            parameters,
+          );
           await this.processInstanceService.setTariffGroups(parameters);
           if (parameters.TariffGoodsGroups) {
             taskData.parameters = {

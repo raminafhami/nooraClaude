@@ -1,5 +1,7 @@
 "use client";
 
+import { hasGoodsText, validateBillDate } from "@/inspection/utils/inspectionValidation";
+
 import { useEffect } from "react";
 import { TariffCodeFormField } from "@/inspection/dispatcher-category/components/TariffCodeFormField";
 import { Controller, useFormContext } from "react-hook-form";
@@ -139,7 +141,7 @@ export function PhasePage() {
 								<FieldError error={fieldState.error} />
 							</>
 						)}
-						rules={{ required: messages.validation.required }}
+						rules={{ required: messages.validation.required, deps: [ids.billOfLadingDate] }}
 					/>
 				</div>
 
@@ -395,6 +397,7 @@ export function PhasePage() {
 							)}
 							rules={{
 								required: messages.validation.required,
+                validate: value => hasGoodsText(value) || messages.validation.required,
 							}}
 						/>
 					</div>
@@ -491,7 +494,7 @@ export function PhasePage() {
 								<FieldError error={fieldState.error} />
 							</>
 						)}
-						rules={{ required: messages.validation.required }}
+						rules={{ required: messages.validation.required, validate: (value, values) => validateBillDate(value, values[ids.proformaDate]) }}
 					/>
 				</div>
 

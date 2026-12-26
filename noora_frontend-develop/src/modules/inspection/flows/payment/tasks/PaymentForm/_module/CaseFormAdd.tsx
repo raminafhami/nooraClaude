@@ -3,6 +3,9 @@ import { useRef, useState } from "react";
 import { getBuyerById } from "@/buyers/services/getBuyerById";
 import { Button } from "@/components/ui/button";
 import { getInstances } from "@/felo/instances/services/getInstances";
+import { validateInvoice } from "@/financial/invoices/flows/invoice-payment/utils/validateInvoice";
+import { getInvoices } from "@/financial/invoices/services/getInvoices";
+import { Instance } from "@/felo/instances/models/Instance";
 import { Input } from "@/form/Input";
 import { convertPersianNumbersToEnglish } from "@/hrm/schedules/utils/convertPersianNumbersToEnglish";
 import getUserById from "@/identity/users/services/getUserById";
@@ -37,6 +40,11 @@ export default function CaseFormAdd({
 	const [error, setError] = useState<string | null>(null);
 	const [caseNo, setCaseNo] = useState<string>("");
 
+	const [byInvoice, setByInvoice] = useState(false);
+	const [choices, setChoices] = useState<Instance[]>([]);
+	const [selectedId, setSelectedId] = useState("");
+	const invoiceMode = byInvoice && actionName === ActionName.Receipt;
+	const label = invoiceMode ? "شماره فاکتور داخلی" : "شماره درخواست";
 	const caseNoInp = useRef<HTMLInputElement>(null);
 	const addBtn = useRef<HTMLButtonElement>(null);
 
@@ -54,20 +62,26 @@ export default function CaseFormAdd({
 
 		try {
 			if (!/^\d+$/.test(requestNo)) {
-				throw new Error("شماره درخواست بازرسی را به‌صورت عددی وارد کنید.");
+				throw new Error(label + " را به‌صورت عددی وارد کنید.");
 			}
 
 			if (!actionName) {
 				throw new Error("عملیات مورد نظر را در ابتدای فرم مشخص نمایید.");
 			}
 
-			const duplicateCaseById = caseNos.includes(requestNo);
-			if (duplicateCaseById) {
-				throw new Error("شماره درخواست مورد نظر در جدول زیر موجود است.");
+			const matched = await fetchInstances(requestNo, invoiceMode);
+			const instance =
+				matched.length === 1
+					? matched[0]
+					: matched.find((item) => item.id === selectedId);
+			if (!instance) {
+				setChoices(matched);
+				throw new Error("چند پرونده پیدا شد. درخواست مورد نظر را انتخاب کنید.");
 			}
-
-			const instance = await fetchInstance(requestNo);
-
+			if (caseNos.includes(instance.caseNo))
+				throw new Error("شماره درخواست مورد نظر در جدول زیر موجود است.");
+			if (!instance.parameters) throw new Error("اطلاعات درخواست در دسترس نیست.");
+			const internalInvoiceNo = invoiceMode ? requestNo : undefined;
 			if (
 				actionName === ActionName.Invoice &&
 				instance.parameters?.[instanceIds.caseType] === CaseType.Unofficial
@@ -85,7 +99,7 @@ export default function CaseFormAdd({
 					instance.parameters[instanceIds.caseType],
 					payerId,
 					instance.parameters[instanceIds.branch]?.managerId ?? null,
-					instance.parameters[instanceIds.assignees].customer.id,
+					instance.parameters[instanceIds.assignees]?.customer?.id,
 				);
 
 				onAdd(
@@ -94,6 +108,7 @@ export default function CaseFormAdd({
 						...data,
 						instanceId: instance.id,
 						caseNo: instance.caseNo,
+          internalInvoiceNo,
 						inspectionType: detectInspectionType(instance.processKey),
 						previousPaymentStatus:
 							instance.parameters[instanceIds.paymentStatus],
@@ -112,6 +127,7 @@ export default function CaseFormAdd({
 					{
 						instanceId: instance.id,
 						caseNo: instance.caseNo,
+          internalInvoiceNo,
 						buyer: instance.parameters[instanceIds.buyerData] ?? instance.parameters[instanceIds.buyer],
 						invoiceDate:
 							instance.parameters[instanceIds.caseInvoiceDate] ?? null,
@@ -131,6 +147,8 @@ export default function CaseFormAdd({
 			}
 
 			setCaseNo("");
+    setChoices([]);
+    setSelectedId("");
 		} catch (err: any) {
 			console.error(err);
 			setError(err?.message || "خطایی رخ داد.");
@@ -141,8 +159,32 @@ export default function CaseFormAdd({
 	}
 
 	return (
-		<div className="col-span-3 col-start-1">
-			<label htmlFor="caseNo">شماره درخواست:</label>
+		<div className="col-span-full col-start-1 space-y-2 md:col-span-6">
+			{actionName === ActionName.Receipt && (
+				<div className="flex flex-wrap gap-4">
+					{[false, true].map((value) => (
+						<label key={String(value)} className="flex items-center gap-2">
+							<input
+								type="radio"
+								name="receiptLookup"
+								checked={invoiceMode === value}
+								disabled={isSending}
+								onChange={() => {
+									setByInvoice(value);
+									setChoices([]);
+									setSelectedId("");
+									setError(null);
+									setCaseNo("");
+								}}
+							/>
+							{value ? "شماره فاکتور داخلی" : "شماره درخواست"}
+						</label>
+					))}
+				</div>
+			)}
+			<label className="block" htmlFor="caseNo">
+				{label}
+			</label>
 			<div className="mt-2 flex gap-x-2">
 				<Input
 					className="rounded-lg text-right"
@@ -151,7 +193,13 @@ export default function CaseFormAdd({
 					inputMode="numeric"
 					ref={caseNoInp}
 					value={caseNo}
-					onChange={(event) => setCaseNo(event.target.value)}
+					disabled={isSending}
+					onChange={(event) => {
+						setCaseNo(event.target.value);
+						setChoices([]);
+						setSelectedId("");
+						setError(null);
+					}}
 					onKeyDown={(e) => {
 						if (e.key === "Enter") {
 							e.preventDefault();
@@ -169,48 +217,75 @@ export default function CaseFormAdd({
 					variant="outline"
 					onClick={handleSubmit}
 				>
-					{isSending ? (
-						<Loading horizontalPlacement="center" size="sm" />
-					) : (
-						"افزودن"
-					)}
+					{isSending ? <Loading horizontalPlacement="center" size="sm" /> : "افزودن"}
 				</Button>
 			</div>
+			{choices.length > 1 && (
+				<select
+					aria-label="انتخاب درخواست"
+					className="w-full rounded-lg border p-2"
+					value={selectedId}
+					onChange={(event) => {
+						setSelectedId(event.target.value);
+						setError(null);
+					}}
+				>
+					<option value="">انتخاب درخواست</option>
+					{choices.map((item) => (
+						<option key={item.id} value={item.id}>
+							{item.caseNo} —{" "}
+							{item.parameters?.Buyer?.name ?? item.parameters?.BuyerData?.name}
+						</option>
+					))}
+				</select>
+			)}
 			{error && <div className="mt-2 text-xs text-red-700">{error}</div>}
 		</div>
 	);
 }
 
-async function fetchInstance(caseNo: string) {
+export async function fetchInstances(number: string, byInvoice: boolean) {
+	let ids: string[] = [];
+	if (byInvoice) {
+		const matches = await getInvoices({
+			filters: { invoiceNo: number },
+			populate: ["items"],
+		});
+		if (matches.length !== 1 || String(matches[0].invoiceNo) !== number)
+			throw new Error(
+				matches.length > 1 ? "شماره فاکتور یکتا نیست." : "فاکتور داخلی پیدا نشد.",
+			);
+		const invoice = matches[0];
+		const validation = validateInvoice(invoice, undefined, undefined);
+		if (validation !== true) throw new Error(validation);
+		ids = [
+			...new Set(
+				invoice.items.flatMap((item) =>
+					typeof item === "object" && item?.instanceId ? [String(item.instanceId)] : [],
+				),
+			),
+		];
+		if (!ids.length)
+			throw new Error("فاکتور به پرونده بازرسی یا نمونه‌برداری متصل نیست.");
+	}
 	const instances = await getInstances({
 		filters: [
-			{ name: "caseNo", value: caseNo },
+			byInvoice ? { name: "_id", value: ids } : { name: "caseNo", value: number },
 			{
 				name: "$or",
 				value: [
-					{
-						processDefinitionKey: { $regex: "^Inspection_Case" },
-					},
-					{
-						processDefinitionKey: { $regex: "Sampling$" },
-					},
+					{ processDefinitionKey: { $regex: "^Inspection_Case" } },
+					{ processDefinitionKey: { $regex: "Sampling$" } },
 				],
 			},
 		],
 		props: Object.values(instanceIds),
 	});
-
-	const instance = instances.at(0);
-
-	if (!instance) {
-		throw new Error("شماره درخواست مورد نظر پیدا نشد.");
-	}
-
-	if (typeof instance.parameters !== "object") {
-		throw new Error();
-	}
-
-	return instance;
+	const result = instances.filter((item) =>
+		byInvoice ? ids.includes(item.id) : String(item.caseNo) === number,
+	);
+	if (!result.length) throw new Error("درخواست مرتبط پیدا نشد.");
+	return result;
 }
 
 async function prepareCaseBuyer(

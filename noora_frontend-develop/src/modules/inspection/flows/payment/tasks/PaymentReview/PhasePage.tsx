@@ -29,6 +29,7 @@ import Select from "@/ui/Select/Select";
 import { Seperator } from "@/ui/Seperator";
 import { toCurrency } from "@/utils/String";
 
+import { ForeignReceiptSummary } from "../ForeignReceiptSummary";
 import { bankAccounts } from "../../data/BankAccounts";
 import { AssigneeType } from "../../models/Assignee";
 import { CaseData } from "../../models/CaseData";
@@ -188,7 +189,8 @@ export function PhasePage() {
 					/>
 				</div>
 
-				{(data[ids.paymentType] === PaymentType.BankDeposit ||
+				{data[ids.paymentType] === PaymentType.ForeignAccount && <ForeignReceiptSummary data={data} />}
+          {(data[ids.paymentType] === PaymentType.BankDeposit ||
 					data[ids.paymentType] === PaymentType.BankGateway) && (
 					<>
 						<div className="col-span-3 col-start-1 space-y-2">

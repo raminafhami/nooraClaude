@@ -24,6 +24,8 @@ import {
 } from "@/inspection/models/InvoicePaymentRequest";
 import { InvoicePaymentStatus } from "@/inspection/models/InvoicePaymentStatus";
 import { messages } from "@/messages";
+import { Currency, currencyOptions } from "@/enums/Currency";
+import { receiptRials } from "../../utils/receiptRials";
 import { PriceInput } from "@/ui/MaskInput/PriceInput";
 import Select from "@/ui/Select/Select";
 import { Seperator } from "@/ui/Seperator";
@@ -56,7 +58,9 @@ export function PhasePage() {
 		[ids.assignees]: assignees,
 		[ids.isCaseActionsAllowed]: isCaseActionsAllowed,
 		[ids.paymentFormStatus]: status,
-		[ids.paymentType]: paymentType,
+		[ids.foreignAmount]: foreignAmount,
+    [ids.exchangeRate]: exchangeRate,
+    [ids.paymentType]: paymentType,
 	} = watch();
 
 	const isActionReceipt = useMemo<boolean>(
@@ -66,6 +70,12 @@ export function PhasePage() {
 				: !actionName || actionName === ActionName.Receipt,
 		[actionName, task.instanceVersion],
 	);
+
+	const foreign = isActionReceipt && paymentType === PaymentType.ForeignAccount;
+	const rials = receiptRials(foreignAmount, exchangeRate);
+	useEffect(() => {
+		if (foreign) setValue(ids.paymentAmount, rials, { shouldValidate: !!rials });
+	}, [foreign, rials, setValue]);
 
 	const isBankingPayment = useMemo<boolean>(
 		() => paymentType === PaymentType.BankDeposit,
@@ -103,6 +113,35 @@ export function PhasePage() {
 			hooks.registerHook(
 				"pre-submit",
 				async ({ data, task }: { data: FormData; task: Task }) => {
+					if (
+						data[ids.paymentType] === PaymentType.ForeignAccount &&
+						data[ids.actionName] !== ActionName.Invoice
+					) {
+						const total = receiptRials(data[ids.foreignAmount], data[ids.exchangeRate]);
+						if (
+							!total ||
+							total !== data[ids.paymentAmount] ||
+							!currencyOptions.some(
+								(option) =>
+									option.value === data[ids.paymentCurrency] &&
+									option.value !== Currency.Rial,
+							)
+						)
+							throw new Error("مبلغ ارزی، نرخ تبدیل و معادل ریالی را بررسی کنید.");
+						if (
+							data[ids.inspectionCases]?.some(
+								(item) => !/^[1-9]\d*$/.test(item.paymentAmount),
+							)
+						)
+							throw new Error(
+								"مبلغ هر درخواست را به ریال و به صورت عدد صحیح مثبت وارد کنید.",
+							);
+					} else {
+						data[ids.foreignAmount] =
+							data[ids.exchangeRate] =
+							data[ids.paymentCurrency] =
+								null;
+					}
 					/* validate payment amount with accumulated cases payment amounts */
 					const remaining = data[ids.paymentAmount]
 						? parseInt(data[ids.paymentAmount]) -
@@ -139,9 +178,7 @@ export function PhasePage() {
 
 					/* check and update instances */
 					const instances = await getInstances({
-						filters: [
-							{ name: "_id", value: caseItems.map((x) => x.instanceId) },
-						],
+						filters: [{ name: "_id", value: caseItems.map((x) => x.instanceId) }],
 						props: ["InvoicePaymentRequests", "InvoicePaymentStatus"],
 					});
 
@@ -153,9 +190,7 @@ export function PhasePage() {
 
 					await Promise.all(
 						data["CaseItems"].map(async (caseItem) => {
-							const instance = instances.find(
-								(x) => x.id === caseItem.instanceId,
-							)!;
+							const instance = instances.find((x) => x.id === caseItem.instanceId)!;
 							const parameters = instance.parameters || {};
 
 							const paymentRequests: InvoicePaymentRequests | null =
@@ -168,8 +203,7 @@ export function PhasePage() {
 							if (data[ids.paymentFormStatus] === PaymentFormStatus.Forward) {
 								if (
 									paymentRequest &&
-									paymentRequest.status ===
-										InvoicePaymentRequestStatus.Pending &&
+									paymentRequest.status === InvoicePaymentRequestStatus.Pending &&
 									paymentRequest.instanceId !== task.instanceId
 								) {
 									throw new Error(
@@ -185,8 +219,7 @@ export function PhasePage() {
 									paymentStatus === InvoicePaymentStatus.Paid ||
 									paymentStatus === InvoicePaymentStatus.Pending ||
 									(paymentRequest &&
-										paymentRequest.status ===
-											InvoicePaymentRequestStatus.Pending &&
+										paymentRequest.status === InvoicePaymentRequestStatus.Pending &&
 										paymentRequest.instanceId === task.instanceId)
 								) {
 									return;
@@ -203,9 +236,7 @@ export function PhasePage() {
 									],
 									InvoicePaymentStatus: InvoicePaymentStatus.Pending,
 								});
-							} else if (
-								data[ids.paymentFormStatus] === PaymentFormStatus.Cancel
-							) {
+							} else if (data[ids.paymentFormStatus] === PaymentFormStatus.Cancel) {
 								if (
 									!paymentRequests ||
 									!paymentRequest ||
@@ -302,6 +333,14 @@ export function PhasePage() {
 											id={field.name}
 											items={paymentTypeOptions}
 											{...field}
+											onChange={(value) => {
+												if (
+													field.value === PaymentType.ForeignAccount ||
+													value === PaymentType.ForeignAccount
+												)
+													setValue(ids.paymentAmount, "");
+												field.onChange(value);
+											}}
 										/>
 										<FieldError error={fieldState.error} />
 									</>
@@ -313,6 +352,70 @@ export function PhasePage() {
 							/>
 						</div>
 
+						{foreign && (
+							<>
+								<div className="col-span-full space-y-2 md:col-span-3">
+									<label htmlFor={ids.paymentCurrency}>نوع ارز *</label>
+									<Controller
+										name={ids.paymentCurrency}
+										control={control}
+										shouldUnregister
+										rules={{ required: messages.validation.required }}
+										render={({ field, fieldState }) => (
+											<>
+												<Select
+													id={field.name}
+													items={currencyOptions.filter((x) => x.value !== Currency.Rial)}
+													{...field}
+													value={field.value ?? ""}
+												/>
+												<FieldError error={fieldState.error} />
+											</>
+										)}
+									/>
+								</div>
+								{([ids.foreignAmount, ids.exchangeRate] as const).map((name) => (
+									<div key={name} className="col-span-full space-y-2 md:col-span-3">
+										<label htmlFor={name}>
+											{name === ids.foreignAmount
+												? "مبلغ به ارز"
+												: "نرخ هر واحد ارز به ریال"}{" "}
+											*
+										</label>
+										<Controller
+											name={name}
+											control={control}
+											shouldUnregister
+											rules={{
+												required: messages.validation.required,
+												validate: (value) => Number(value) > 0 || "عدد مثبت وارد کنید.",
+											}}
+											render={({ field, fieldState }) => (
+												<>
+													<PriceInput
+														{...field}
+														id={name}
+														dir="ltr"
+														value={field.value ?? ""}
+														maskOptions={{
+															min: 0,
+															scale: 6,
+															prepare: (text: string) =>
+																text
+																	.replace(/[۰-۹٠-٩]/g, (d) =>
+																		String(d.charCodeAt(0) % 16),
+																	)
+																	.replace("٫", "."),
+														}}
+													/>
+													<FieldError error={fieldState.error} />
+												</>
+											)}
+										/>
+									</div>
+								))}
+							</>
+						)}
 						{isBankingPayment && (
 							<>
 								<div className="col-span-3 col-start-1 space-y-2">
@@ -322,11 +425,7 @@ export function PhasePage() {
 										name={ids.bankAccount}
 										render={({ field, fieldState }) => (
 											<>
-												<Select
-													id={field.name}
-													items={bankAccounts}
-													{...field}
-												/>
+												<Select id={field.name} items={bankAccounts} {...field} />
 												<FieldError error={fieldState.error} />
 											</>
 										)}
@@ -362,10 +461,7 @@ export function PhasePage() {
 							<Controller
 								control={control}
 								name={ids.paymentDate}
-								render={({
-									field: { onBlur, onChange, ref, ...field },
-									fieldState,
-								}) => (
+								render={({ field: { onBlur, onChange, ref, ...field }, fieldState }) => (
 									<>
 										<DateInput
 											id={field.name}
@@ -384,13 +480,28 @@ export function PhasePage() {
 						</div>
 
 						<div className="col-span-3 space-y-2">
-							<label htmlFor={ids.paymentAmount}>مبلغ پرداختی:</label>
+							<label htmlFor={ids.paymentAmount}>
+								{foreign ? "معادل ریالی (محاسبه خودکار)" : "مبلغ پرداختی (ریال)"}
+							</label>
 							<Controller
 								control={control}
 								name={ids.paymentAmount}
 								render={({ field, fieldState }) => (
 									<>
-										<PriceInput id={field.name} {...field} />
+										{foreign ? (
+											<Input
+												id={field.name}
+												dir="ltr"
+												readOnly
+												value={rials ? Number(rials).toLocaleString("en-US") : ""}
+											/>
+										) : (
+											<PriceInput
+												id={field.name}
+												maskOptions={{ min: 0, scale: 0 }}
+												{...field}
+											/>
+										)}
 										<FieldError error={fieldState.error} />
 									</>
 								)}
@@ -417,11 +528,7 @@ export function PhasePage() {
 							name={ids.paymentFormStatus}
 							render={({ field, fieldState }) => (
 								<>
-									<Select
-										id={field.name}
-										items={paymentFormStatuses}
-										{...field}
-									/>
+									<Select id={field.name} items={paymentFormStatuses} {...field} />
 									<FieldError error={fieldState.error} />
 								</>
 							)}
@@ -446,8 +553,7 @@ export function PhasePage() {
 						)}
 						rules={{
 							required:
-								status !== PaymentFormStatus.Forward &&
-								messages.validation.required,
+								status !== PaymentFormStatus.Forward && messages.validation.required,
 						}}
 					/>
 				</div>

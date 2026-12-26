@@ -70,6 +70,7 @@ export default memo(function CaseTable() {
 												<div>{inspectionType[data.inspectionType].title}</div>
 												<div className="text-xs text-gray-600">
 													شماره: {data.caseNo}
+                  {data.internalInvoiceNo && <div>فاکتور داخلی { data.internalInvoiceNo }</div>}
 												</div>
 											</div>
 										</Table.Cell>

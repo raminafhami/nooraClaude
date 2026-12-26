@@ -20,6 +20,7 @@ import { InvoicePaymentStatus } from "@/inspection/models/InvoicePaymentStatus";
 import { Seperator } from "@/ui/Seperator";
 import { toCurrency } from "@/utils/String";
 
+import { ForeignReceiptSummary } from "../ForeignReceiptSummary";
 import { bankAccounts } from "../../data/BankAccounts";
 import {
   actionName as actionNameTemplate,
@@ -182,7 +183,8 @@ export function PhasePage() {
 							/>
 						</div>
 
-						{(data[ids.paymentType] === PaymentType.BankDeposit ||
+						{data[ids.paymentType] === PaymentType.ForeignAccount && <ForeignReceiptSummary data={data} />}
+          {(data[ids.paymentType] === PaymentType.BankDeposit ||
 							data[ids.paymentType] === PaymentType.BankGateway) && (
 							<>
 								<div className="col-span-3 col-start-1 space-y-2">

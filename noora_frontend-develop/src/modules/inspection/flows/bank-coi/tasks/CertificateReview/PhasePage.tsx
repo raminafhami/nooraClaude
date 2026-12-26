@@ -1,5 +1,6 @@
 "use client";
 
+import { validateBeforeIssuance } from "@/inspection/utils/validateBeforeIssuance";
 import moment from "jalali-moment";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
@@ -78,6 +79,7 @@ export function PhasePage() {
 			hooks.registerHook("pre-submit", async ({ task, data }) => {
 				if (data[ids.certificateReviewStatus] === ReviewStatus.Confirm) {
 
+					await validateBeforeIssuance(task.instanceId, true);
 					data[ids.certificateIssueDate] = moment().format("YYYY-MM-DD");
 					data[ids.certificateIssueNo] =
 						await getIndicatorCounterByKey("ic-certificate");

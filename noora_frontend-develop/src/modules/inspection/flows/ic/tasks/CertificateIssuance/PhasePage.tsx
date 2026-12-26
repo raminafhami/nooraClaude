@@ -1,5 +1,6 @@
 "use client";
 
+import { validateBeforeIssuance } from "@/inspection/utils/validateBeforeIssuance";
 import moment from "jalali-moment";
 import { useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
@@ -70,6 +71,7 @@ export function PhasePage() {
 					// limits are to be decided later
 					// await checkCoordinatorAndCustomerBalance(task);
 
+					await validateBeforeIssuance(task.instanceId, false);
 					data[ids.certificateIssueDate] = moment().format("YYYY-MM-DD");
 					data[ids.certificateIssueNo] =
 						await getIndicatorCounterByKey("ic-certificate");
