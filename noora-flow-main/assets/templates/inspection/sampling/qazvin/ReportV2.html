@@ -194,6 +194,16 @@
   const placeLabel = placeLabels[SamplingPlace] || "";
   const letterText = join([CustomsLetterNo, CustomsLetterDate]);
   const receiptText = join([WarehouseReceiptNo, WarehouseReceiptDate]);
+  function formatWeight(value) {
+    const raw = text(value).trim();
+    const digits = raw.replace(/[۰-۹٠-٩]/g, function (d) { return String(d.charCodeAt(0) & 15); })
+      .replace(/[,٬]/g, "").replace("٫", ".");
+    // Historical weights sometimes include units. Never coerce them to a number.
+    if (!/^\d+(\.\d+)?$/.test(digits)) return raw;
+    const parts = digits.split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join(".");
+  }
   function sealLabel(entry, fallback) {
     const type = entry.sealType || fallback;
     const label = type === "strap" ? "تسمه‌ای" : type === "label" ? "برچسبی" : "";
@@ -215,7 +225,7 @@
     return {
       description: text(row && (row.description || row.GoodsDescription)),
       specs: text(row && (row.specs || row.PhysicalSpecs)),
-      weight: text(row && (row.weight || row.GrossWeight)),
+      weight: formatWeight(row && (row.weight || row.GrossWeight)),
       sample: text(row && (row.sample || row.SampleQuantity)),
       seal: sealText(row),
       marking: markingLabel(row && (row.marking || row.Marking)),
@@ -254,7 +264,7 @@
           <div class="code"><span>Code : APK/PR06-FR30</span><span>REV:01</span></div>
           <table class="when">
             <tr>
-              <td>شماره: <b><%= text(FormNo) %></b></td>
+              <td>شماره: <b><%= text(locals.FormNo || locals.FormCode) %></b></td>
             </tr>
             <tr>
               <td>تاریخ: <b><%= text(FormDate) %></b></td>
@@ -287,6 +297,12 @@
         <td>تاریخ اظهارنامه: <span class="dots"><%= text(DeclarationDate) %></span></td>
         <td>شماره و تاریخ قبض انبار: <span class="dots"><%= receiptText %></span></td>
       </tr>
+      <% if (locals.LabReferralNo || locals.LabName) { %>
+      <tr>
+        <td>شماره نامه ارجاع به آزمایشگاه: <bdi class="dots"><%= text(locals.LabReferralNo) %></bdi></td>
+        <td colspan="2">نام آزمایشگاه: <span class="dots"><%= text(locals.LabName) %></span></td>
+      </tr>
+      <% } %>
       <% if (typeof CustomsTariffNos !== 'undefined' && Array.isArray(CustomsTariffNos) && CustomsTariffNos.length) { %>
       <tr>
         <td colspan="3">کد تعرفه گمرکی: <span class="dots"><%= CustomsTariffNos.join('، ') %></span></td>
@@ -314,7 +330,7 @@
           <td><%= index + 1 %></td>
           <td><%= row.description %></td>
           <td><%= row.specs %></td>
-          <td><%= row.weight %></td>
+          <td><bdi><%= row.weight %></bdi></td>
           <td><%= row.sample %></td>
           <td style="overflow-wrap:anywhere;white-space:normal"><%= row.seal %></td>
           <td><%= row.marking %></td>

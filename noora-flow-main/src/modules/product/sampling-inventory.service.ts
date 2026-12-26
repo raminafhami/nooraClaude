@@ -179,7 +179,9 @@ export class SamplingInventoryService {
       claims.push({ ...reference, code: Number(raw) });
     };
     if (processKey === 'QazvinSampling' && taskKey === 'QazvinSamplingForm') {
-      add({ key: SAMPLING_FORM_KEY }, submitted.FormCode);
+      add({ key: SAMPLING_FORM_KEY }, submitted.FormNo);
+      if (!claims.length)
+        throw new BadRequestException('شماره فرم را از انبار بازرس انتخاب کنید.');
       // File-level selections are consumed once, regardless of report row count.
       const rows = Array.isArray(submitted.Seals)
         ? [{ seals: submitted.Seals }]
@@ -194,7 +196,7 @@ export class SamplingInventoryService {
             throw new BadRequestException('نوع پلمپ نامعتبر است.');
           }
           const key = SEAL_KEYS[type];
-          add({ key }, seal.seal);
+          add(seal.sealProductId ? { key, productId: seal.sealProductId } : { key }, seal.seal);
         }
       }
       if (!claims.some(c => c.key === SEAL_KEYS.label || c.key === SEAL_KEYS.strap)) {
@@ -245,7 +247,7 @@ export class SamplingInventoryService {
               ? item.operationalKey === claim.key
               : String(item._id) === claim.productId,
           );
-          if (!product)
+          if (!product || (claim.productId && String(product._id) !== claim.productId))
             throw new BadRequestException(
               'قلم عملیاتی فعال برای این سریال پیدا نشد.',
             );

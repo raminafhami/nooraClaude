@@ -27,6 +27,8 @@ export const QazvinIds = {
 	declarationDate: "DeclarationDate",
 	warehouseReceiptNo: "WarehouseReceiptNo",
 	warehouseReceiptDate: "WarehouseReceiptDate",
+	labReferralNo: "LabReferralNo",
+	labName: "LabName",
 	goodsRows: "GoodsRows",
 	seals: "Seals",
 	goodsDescription: "GoodsDescription",

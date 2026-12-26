@@ -31,7 +31,7 @@ export const schema = z.object({
 	[QazvinIds.buyerNationalId]: z.string(),
 	[QazvinIds.buyerEconomicCode]: z.string().optional(),
 	[QazvinIds.shipmentType]: z.string(),
-	[QazvinIds.formCode]: z.string(),
+	[QazvinIds.formCode]: z.string().optional(), // Previous workflow definitions and drafts
 	[QazvinIds.formNo]: z.string(),
 	[QazvinIds.formDate]: z.string(),
 	[QazvinIds.coordinatorName]: z.string(),
@@ -46,6 +46,8 @@ export const schema = z.object({
 	[QazvinIds.declarationDate]: z.string(),
 	[QazvinIds.warehouseReceiptNo]: z.string(),
 	[QazvinIds.warehouseReceiptDate]: z.string(),
+	[QazvinIds.labReferralNo]: z.string().optional(),
+	[QazvinIds.labName]: z.string().optional(),
 	[QazvinIds.goodsDescription]: z.string(),
 	[QazvinIds.physicalSpecs]: z.string(),
 	[QazvinIds.grossWeight]: z.string(),
