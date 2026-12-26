@@ -125,9 +125,9 @@ export default function CaseTable(): JSX.Element {
 										<Table.Cell>
 											<div className="space-y-1">
 												<div
-													className={cn(!caseItem.invoiceNo && "text-red-700")}
+													className={cn(!caseItem.invoiceNo && !caseItem.internalInvoiceNo && "text-red-700")}
 												>
-													شماره فاکتور: {caseItem.invoiceNo ?? "؟"}
+													شماره فاکتور: {caseItem.invoiceNo ?? caseItem.internalInvoiceNo ?? "؟"}
 												</div>
 												<div>
 													هزینه بازرسی: {toCurrency(caseItem.inspectionFee)}

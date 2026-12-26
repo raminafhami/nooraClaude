@@ -67,7 +67,7 @@ export default function CaseVoucher() {
 		Object.keys(groupedData).forEach((k) => {
 			const invoicesDescription = `فاکتور ${[
 				...new Set(
-					groupedData[k].map((x) => cases[x].invoiceNo as string).sort(),
+					groupedData[k].map((x) => (cases[x].invoiceNo ?? cases[x].internalInvoiceNo) as string).sort(),
 				),
 			].join("،")}`;
 
@@ -94,7 +94,7 @@ export default function CaseVoucher() {
 
 	function prepareUnofficialItems(): VoucherItem[] {
 		const invoicesDescription = `فاکتور ${[
-			...new Set(cases.map((x) => x.invoiceNo as string).sort()),
+			...new Set(cases.map((x) => (x.invoiceNo ?? x.internalInvoiceNo) as string).sort()),
 		].join("،")}`;
 
 		const filesDescription = `فایل ${cases
@@ -131,7 +131,7 @@ export default function CaseVoucher() {
 			setSendingAuto(true);
 
 			const invoicesDescription = `فاکتور ${[
-				...new Set(cases.map((x) => x.invoiceNo as string).sort()),
+				...new Set(cases.map((x) => (x.invoiceNo ?? x.internalInvoiceNo) as string).sort()),
 			].join("،")}`;
 
 			const filesDescription = `فایل ${cases

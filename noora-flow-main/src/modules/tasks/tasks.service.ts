@@ -1,3 +1,4 @@
+import { ReceiptSettlementService } from './receipt-settlement.service';
 import { validateForeignReceipt } from './foreign-receipt';
 import { validateInspectionStep } from './inspection-validation';
 import {
@@ -61,6 +62,7 @@ export class TasksService {
     private authService: AuthenticationService,
     private samplingInventory: SamplingInventoryService,
     private readonly buyers: BuyerService,
+    private readonly settlements: ReceiptSettlementService,
   ) {}
 
   private static readonly SUPER_ADMIN_GROUP = 'super-admin';
@@ -317,7 +319,18 @@ export class TasksService {
             taskDetails,
             taskData,
             user.id,
-            inventory?.claims.length
+            this.settlements.handles(processInstance, taskDetails.key, parameters)
+              ? (values) => this.settlements.complete(user, processInstance, taskDetails, values,
+                  session => this.processInstanceRepositoryImpl.findOneAndUpdate(
+                    {
+                      _id: processInstance._id,
+                      status: processInstance.status,
+                      stages: { $elemMatch: { _id: taskDetails._id, status: taskDetails.status } },
+                    },
+                    values, false, session,
+                  ),
+                )
+              : inventory?.claims.length
               ? (values) => this.samplingInventory.complete(
                   user,
                   { ...inventory, taskId: String(taskDetails._id) },
@@ -387,7 +400,8 @@ export class TasksService {
               `The flow is in ${processInstance.status} state`,
             );
           }
-          if (userTask.processDefinitionKey?.endsWith('Sampling') && userTask.status !== 'todo') {
+          if ((userTask.processDefinitionKey?.endsWith('Sampling') ||
+            userTask.processDefinitionKey === 'Inspection_Payment_ReceiptRecord') && userTask.status !== 'todo') {
             throw new CustomError(HttpStatus.CONFLICT, 'ذخیره روی کار پایان‌یافته امکان‌پذیر نیست.');
           }
           await this.execute.saveParams(processInstance, taskData, user.id);

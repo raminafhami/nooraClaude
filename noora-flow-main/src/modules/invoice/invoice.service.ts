@@ -1,3 +1,4 @@
+import { updateCaseBalance, rials } from './case-balance';
 import {
   BadRequestException,
   ForbiddenException,
@@ -499,6 +500,7 @@ export class InvoiceService extends CrudService<InvoiceDocument> {
 
     for (const income of includedIncomes) {
       if (income?.instanceId) {
+        await this.assertNoOpenReceipt(income.instanceId.toString(), session);
         await this.processInstanceService.updateInstances(
           income.instanceId.toString(),
           {
@@ -535,12 +537,11 @@ export class InvoiceService extends CrudService<InvoiceDocument> {
     session?: ClientSession,
   ): Promise<unknown> {
     let { invoiceIds, financialDocumentId, date, trackingCode } = payInvoiceDto;
-    const invoices = await this.invoiceRepository.findWithOutPagination(
-      {
-        _id: invoiceIds,
-      },
-      'items',
-    );
+    if (!invoiceIds.length || new Set(invoiceIds.map(String)).size !== invoiceIds.length)
+      throw new BadRequestException('فاکتور تکراری یا نامعتبر است.');
+    const invoices = await this.invoiceRepository.findForPayment(invoiceIds, session);
+    if (invoices.length !== invoiceIds.length)
+      throw new BadRequestException('فاکتور انتخاب‌شده پیدا نشد.');
     for (let i = 0; i < invoices.length; i++) {
       /**
        * ! Users can issue active invoices
@@ -636,6 +637,8 @@ export class InvoiceService extends CrudService<InvoiceDocument> {
       throw new ForbiddenException('Invoice is progressing');
     }
 
+    if (invoice.status === InvoiceStatuses.Partially)
+      throw new BadRequestException('فاکتور دارای وصول ناقص است. ابتدا تکلیف وصول را مشخص کنید.');
     if (invoice.status === InvoiceStatuses.Paid) {
       throw new ForbiddenException(
         'You cannot cancel registered invoice on financial system',
@@ -757,6 +760,16 @@ export class InvoiceService extends CrudService<InvoiceDocument> {
     return invoice;
   }
 
+  private async assertNoOpenReceipt(instanceId: string, session?: ClientSession) {
+    const record = await this.invoiceRepository.model.db.db.collection('processinstances').findOne(
+      { _id: new mongoose.Types.ObjectId(instanceId) },
+      { session, projection: { parameters: 1, processDefinitionKey: 1 } },
+    );
+    if (record?.parameters?.InvoicePaymentRequests?.some(request => request.status === 'pending'))
+      throw new BadRequestException('برای این پرونده یک وصول در انتظار تأیید مالی است.');
+    return record;
+  }
+
   private async syncInstancesPaymentStatus(
     invoiceIds: string[],
     session?: ClientSession,
@@ -780,6 +793,24 @@ export class InvoiceService extends CrudService<InvoiceDocument> {
         continue;
       }
 
+      // The independent invoice-payment flow also closes the linked balances.
+      // Read our own writes inside the same transaction, including other invoices.
+      if (session) {
+        const record = await this.assertNoOpenReceipt(String(instanceId), session);
+        if (record?.parameters?.InvoiceTotal && /^Inspection_Case|Sampling$/.test(record.processDefinitionKey)) {
+          const connection = this.invoiceRepository.model.db;
+          const unpaid = await connection.db.collection('incomes').find({
+            instanceId: record._id, isDeleted: { $ne: true },
+            status: { $nin: [IncomeStatuses.Paid, IncomeStatuses.Canceled] },
+          }, { session }).toArray();
+          const balance = unpaid.reduce((sum, row) => sum + rials(row.remainingRials ??
+            (row.total + (record.parameters.CaseType === InvoiceTypes.Official ? row.tax || 0 : 0)), true), 0);
+          if (balance > rials(record.parameters.InvoiceTotal))
+            throw new BadRequestException('مانده درآمدها با مبلغ پرونده سازگار نیست.');
+          await updateCaseBalance(connection, session, record, balance);
+          continue;
+        }
+      }
       const unpaidIncome = await this.incomeService.findOne({
         instanceId,
         _id: { $nin: allIncomeIds },

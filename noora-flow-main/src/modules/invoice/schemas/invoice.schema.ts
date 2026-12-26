@@ -25,6 +25,12 @@ export class Invoice extends Document {
   })
   status: string;
 
+  @Prop({ type: Number, min: 0 })
+  receivedRials?: number;
+
+  @Prop({ type: Number, min: 0 })
+  remainingRials?: number;
+
   @Prop({ type: String, enum: InvoiceTypes, required: true })
   type: string;
 

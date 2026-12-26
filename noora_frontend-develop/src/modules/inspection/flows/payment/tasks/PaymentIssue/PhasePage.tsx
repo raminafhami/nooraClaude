@@ -62,6 +62,7 @@ export function PhasePage() {
 					// update instances invoice nos
 					await Promise.all(
 						data[ids.inspectionCases].map(async (caseItem) => {
+							if (task.data[ids.actionName] !== ActionName.Invoice && caseItem.internalInvoiceNo) return;
 							await updateInstanceData(caseItem.instanceId, {
 								CaseInvoiceNo: caseItem.invoiceNo,
 								CaseInvoiceDate: caseItem.invoiceDate,

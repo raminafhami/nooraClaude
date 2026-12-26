@@ -60,6 +60,12 @@ export class Income extends Document {
   })
   status: string;
 
+  @Prop({ type: Number, min: 0 })
+  receivedRials?: number;
+
+  @Prop({ type: Number, min: 0 })
+  remainingRials?: number;
+
   @Prop({
     type: Number,
     required: true,

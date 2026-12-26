@@ -176,94 +176,97 @@ export function PhasePage() {
 						}
 					}
 
-					/* check and update instances */
-					const instances = await getInstances({
-						filters: [{ name: "_id", value: caseItems.map((x) => x.instanceId) }],
-						props: ["InvoicePaymentRequests", "InvoicePaymentStatus"],
-					});
+					// Receipts reserve their cases in the same server transaction as task completion.
+					if (data[ids.actionName] === ActionName.Invoice) {
+						/* check and update instances */
+						const instances = await getInstances({
+							filters: [{ name: "_id", value: caseItems.map((x) => x.instanceId) }],
+							props: ["InvoicePaymentRequests", "InvoicePaymentStatus"],
+						});
 
-					if (instances.length !== caseItems.length) {
-						throw new Error(
-							"the number of fetched instances is not equal to the number of case items.",
+						if (instances.length !== caseItems.length) {
+							throw new Error(
+								"the number of fetched instances is not equal to the number of case items.",
+							);
+						}
+
+						await Promise.all(
+							data["CaseItems"].map(async (caseItem) => {
+								const instance = instances.find((x) => x.id === caseItem.instanceId)!;
+								const parameters = instance.parameters || {};
+
+								const paymentRequests: InvoicePaymentRequests | null =
+									parameters["InvoicePaymentRequests"];
+								const paymentRequest: InvoicePaymentRequest | null =
+									paymentRequests?.at(-1) || null;
+								const paymentStatus: InvoicePaymentStatus =
+									parameters["InvoicePaymentStatus"];
+
+								if (data[ids.paymentFormStatus] === PaymentFormStatus.Forward) {
+									if (
+										paymentRequest &&
+										paymentRequest.status === InvoicePaymentRequestStatus.Pending &&
+										paymentRequest.instanceId !== task.instanceId
+									) {
+										throw new Error(
+											`درخواست ${
+												inspectionType[caseItem.inspectionType]?.title
+											} ${caseItem.caseNo} در درخواست وصول ${
+												paymentRequest.caseNo
+											} در حال پیگیری است.`,
+										);
+									}
+
+									if (
+										paymentStatus === InvoicePaymentStatus.Paid ||
+										paymentStatus === InvoicePaymentStatus.Pending ||
+										(paymentRequest &&
+											paymentRequest.status === InvoicePaymentRequestStatus.Pending &&
+											paymentRequest.instanceId === task.instanceId)
+									) {
+										return;
+									}
+
+									await updateInstanceData(instance.id, {
+										InvoicePaymentRequests: [
+											...(paymentRequests ?? []),
+											{
+												instanceId: task.instanceId,
+												caseNo: task.caseNo,
+												status: InvoicePaymentRequestStatus.Pending,
+											},
+										],
+										InvoicePaymentStatus: InvoicePaymentStatus.Pending,
+									});
+								} else if (data[ids.paymentFormStatus] === PaymentFormStatus.Cancel) {
+									if (
+										!paymentRequests ||
+										!paymentRequest ||
+										paymentStatus === InvoicePaymentStatus.Unpaid ||
+										paymentStatus === InvoicePaymentStatus.PartiallyPaid
+									) {
+										return;
+									}
+
+									await updateInstanceData(instance.id, {
+										InvoicePaymentRequests: [
+											...paymentRequests.slice(0, -1),
+											{
+												...paymentRequest,
+												status: InvoicePaymentRequestStatus.Canceled,
+											},
+										],
+										InvoicePaymentStatus:
+											paymentRequests.findIndex(
+												(x) => x.status === InvoicePaymentRequestStatus.Confirmed,
+											) === -1
+												? InvoicePaymentStatus.Unpaid
+												: InvoicePaymentStatus.PartiallyPaid,
+									});
+								}
+							}),
 						);
 					}
-
-					await Promise.all(
-						data["CaseItems"].map(async (caseItem) => {
-							const instance = instances.find((x) => x.id === caseItem.instanceId)!;
-							const parameters = instance.parameters || {};
-
-							const paymentRequests: InvoicePaymentRequests | null =
-								parameters["InvoicePaymentRequests"];
-							const paymentRequest: InvoicePaymentRequest | null =
-								paymentRequests?.at(-1) || null;
-							const paymentStatus: InvoicePaymentStatus =
-								parameters["InvoicePaymentStatus"];
-
-							if (data[ids.paymentFormStatus] === PaymentFormStatus.Forward) {
-								if (
-									paymentRequest &&
-									paymentRequest.status === InvoicePaymentRequestStatus.Pending &&
-									paymentRequest.instanceId !== task.instanceId
-								) {
-									throw new Error(
-										`درخواست ${
-											inspectionType[caseItem.inspectionType]?.title
-										} ${caseItem.caseNo} در درخواست وصول ${
-											paymentRequest.caseNo
-										} در حال پیگیری است.`,
-									);
-								}
-
-								if (
-									paymentStatus === InvoicePaymentStatus.Paid ||
-									paymentStatus === InvoicePaymentStatus.Pending ||
-									(paymentRequest &&
-										paymentRequest.status === InvoicePaymentRequestStatus.Pending &&
-										paymentRequest.instanceId === task.instanceId)
-								) {
-									return;
-								}
-
-								await updateInstanceData(instance.id, {
-									InvoicePaymentRequests: [
-										...(paymentRequests ?? []),
-										{
-											instanceId: task.instanceId,
-											caseNo: task.caseNo,
-											status: InvoicePaymentRequestStatus.Pending,
-										},
-									],
-									InvoicePaymentStatus: InvoicePaymentStatus.Pending,
-								});
-							} else if (data[ids.paymentFormStatus] === PaymentFormStatus.Cancel) {
-								if (
-									!paymentRequests ||
-									!paymentRequest ||
-									paymentStatus === InvoicePaymentStatus.Unpaid ||
-									paymentStatus === InvoicePaymentStatus.PartiallyPaid
-								) {
-									return;
-								}
-
-								await updateInstanceData(instance.id, {
-									InvoicePaymentRequests: [
-										...paymentRequests.slice(0, -1),
-										{
-											...paymentRequest,
-											status: InvoicePaymentRequestStatus.Canceled,
-										},
-									],
-									InvoicePaymentStatus:
-										paymentRequests.findIndex(
-											(x) => x.status === InvoicePaymentRequestStatus.Confirmed,
-										) === -1
-											? InvoicePaymentStatus.Unpaid
-											: InvoicePaymentStatus.PartiallyPaid,
-								});
-							}
-						}),
-					);
 
 					/* set assignee */
 					const { id, fullname: name } = identity;
@@ -435,25 +438,26 @@ export function PhasePage() {
 										shouldUnregister
 									/>
 								</div>
-
-								<div className="col-span-3 space-y-2">
-									<label htmlFor={ids.receiptNo}>شماره رسید واریزی:</label>
-									<Controller
-										control={control}
-										name={ids.receiptNo}
-										render={({ field, fieldState }) => (
-											<>
-												<Input id={field.name} {...field} />
-												<FieldError error={fieldState.error} />
-											</>
-										)}
-										rules={{
-											required: messages.validation.required,
-										}}
-										shouldUnregister
-									/>
-								</div>
 							</>
+						)}
+						{(isBankingPayment || foreign) && (
+							<div className="col-span-3 space-y-2">
+								<label htmlFor={ids.receiptNo}>شماره رسید واریزی{foreign ? " (اختیاری)" : ""}:</label>
+								<Controller
+									control={control}
+									name={ids.receiptNo}
+									render={({ field, fieldState }) => (
+										<>
+											<Input id={field.name} {...field} />
+											<FieldError error={fieldState.error} />
+										</>
+									)}
+									rules={{
+										required: isBankingPayment && messages.validation.required,
+									}}
+									shouldUnregister
+								/>
+							</div>
 						)}
 
 						<div className="col-span-3 col-start-1 space-y-2">

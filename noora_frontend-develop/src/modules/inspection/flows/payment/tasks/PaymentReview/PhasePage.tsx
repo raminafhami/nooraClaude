@@ -2,28 +2,17 @@
 
 import { useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
-import { toast } from "sonner";
 import { z } from "zod";
 
-import payUserDebtByInstanceId from "@/api/debts/payUserDebtByInstanceId";
 import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
 import { DocumentsView } from "@/felo/files/components/documents-view/DocumentsView";
-import { getInstances } from "@/felo/instances/services/getInstances";
-import { updateInstanceData } from "@/felo/instances/services/updateInstanceData";
 import { useTaskContext } from "@/felo/tasks/hooks/useTaskContext";
 import { Task } from "@/felo/tasks/models/Task";
-import { CostCaseStatus } from "@/financial/costs/enums/CostCaseStatus";
-import { updateCostsByCase } from "@/financial/costs/services/updateCostsByCase";
 import { FieldError } from "@/form/FieldError";
 import { Input } from "@/form/Input";
 import { Textarea } from "@/form/textarea";
 import Referrer from "@/inspection/flows/_module/referrer/Referrer";
 import { CaseType, caseType } from "@/inspection/models/CaseType";
-import {
-  InvoicePaymentRequests,
-  InvoicePaymentRequestStatus,
-} from "@/inspection/models/InvoicePaymentRequest";
-import { InvoicePaymentStatus } from "@/inspection/models/InvoicePaymentStatus";
 import { messages } from "@/messages";
 import Select from "@/ui/Select/Select";
 import { Seperator } from "@/ui/Seperator";
@@ -32,8 +21,6 @@ import { toCurrency } from "@/utils/String";
 import { ForeignReceiptSummary } from "../ForeignReceiptSummary";
 import { bankAccounts } from "../../data/BankAccounts";
 import { AssigneeType } from "../../models/Assignee";
-import { CaseData } from "../../models/CaseData";
-import { CasePaymentStatus } from "../../models/CasePaymentStatus";
 import { ids } from "../../models/Ids";
 import {
   PaymentReviewStatus,
@@ -68,94 +55,13 @@ export function PhasePage() {
 		if (hooks.get().length === 0) {
 			hooks.registerHook(
 				"pre-submit",
-				async ({ task, data }: { task: Task; data: FormData }) => {
+				async ({ data }: { task: Task; data: FormData }) => {
 					// set assignee
 					const { id, fullname: name } = identity;
 					data[ids.assignees][AssigneeType.FinancialExpert] = { id, name };
 
-					const reviewStatus = data[ids.paymentReviewStatus];
-					if (reviewStatus === PaymentReviewStatus.Confirm) {
-						/* check and update instances */
-						const caseItems: CaseData[] = task.data["CaseItems"];
-
-						const instances = await getInstances({
-							filters: [
-								{ name: "_id", value: caseItems.map((x) => x.instanceId) },
-							],
-							props: ["InvoicePaymentRequests", "InvoiceRemaining"],
-						});
-
-						if (instances.length !== caseItems.length) {
-							throw new Error();
-						}
-
-						await Promise.all(
-							caseItems.map(async (caseItem) => {
-								const instance = instances.find(
-									(x) => x.id === caseItem.instanceId,
-								)!;
-								const parameters = instance.parameters;
-
-								const paymentRequests: InvoicePaymentRequests =
-									parameters["InvoicePaymentRequests"];
-
-								const paymentRequest = paymentRequests.pop()!;
-
-								if (paymentRequest.instanceId === task.instanceId) {
-									// try resolve invoice remaining for old inspection instances
-									const previousInvoiceRemaining =
-										parseInt(parameters["InvoiceRemaining"]) ||
-										parseInt(caseItem.invoiceRemaining);
-
-									await updateInstanceData(instance.id, {
-										InvoicePaymentRequests: [
-											...paymentRequests,
-											{
-												...paymentRequest,
-												payment: {
-													paymentDate: task.data[ids.paymentDate],
-												},
-												status: InvoicePaymentRequestStatus.Confirmed,
-											},
-										] as InvoicePaymentRequests,
-										InvoicePaymentStatus:
-											caseItem.paymentStatus !== CasePaymentStatus.Incomplete
-												? InvoicePaymentStatus.Paid
-												: InvoicePaymentStatus.PartiallyPaid,
-										InvoiceRemaining: (
-											previousInvoiceRemaining -
-											parseInt(caseItem.paymentAmount)
-										).toString(),
-									});
-								}
-							}),
-						);
-
-						await Promise.all(
-							caseItems.map(async (caseItem) => {
-								await updateCostsByCase({
-									instanceId: caseItem.instanceId,
-									status:
-										caseItem.paymentStatus !== CasePaymentStatus.Incomplete
-											? CostCaseStatus.Paid
-											: CostCaseStatus.PartiallyPaid,
-								});
-							}),
-						);
-
-						/* update values */
+					if (data[ids.paymentReviewStatus] === PaymentReviewStatus.Confirm) {
 						data[ids.paymentReviewNote] = "";
-
-						try {
-							let res = await payUserDebtByInstanceId({
-								instanceId: caseItems.map((x) => x.instanceId),
-							});
-							if (res) {
-								toast.success("تسویه بدهی با موفقیت انجام شد");
-							}
-						} catch {
-							throw new Error("تسویه بدهی با خطا مواجه شد");
-						}
 					}
 				},
 			);

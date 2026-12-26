@@ -28,6 +28,9 @@ export class Debt extends Document {
   })
   public amount: number;
 
+  @Prop({ type: Number, min: 0 })
+  originalAmount?: number;
+
   @Prop({
     type: Boolean,
     default: false,

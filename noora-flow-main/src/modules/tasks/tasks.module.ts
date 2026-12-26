@@ -1,3 +1,5 @@
+import { InvoiceModule } from '../invoice/invoice.module';
+import { ReceiptSettlementService } from './receipt-settlement.service';
 import { Module, OnModuleInit } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
 
@@ -40,10 +42,12 @@ import { ProductModule } from '../product/product.module';
     AppConfigModule,
     IamModule,
     ProductModule,
+    InvoiceModule,
   ],
   exports: [TasksService],
   controllers: [TasksController],
   providers: [
+    ReceiptSettlementService,
     TasksService,
     UserTasksRepositoryImpl,
     ProcessInstanceRepositoryImpl,

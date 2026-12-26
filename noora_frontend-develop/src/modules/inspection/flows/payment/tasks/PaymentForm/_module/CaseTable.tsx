@@ -209,6 +209,8 @@ export default function CaseTable({ cases, isActionsAllowed }: Props) {
                             deps: [`${ids.inspectionCases}.${i}.paymentStatus`],
                             required: messages.validation.required,
                             validate: (v) => {
+                              if (!/^[1-9]\d*$/.test(String(v)))
+                                return "مبلغ باید عدد صحیح مثبت باشد.";
                               if (
                                 v &&
                                 parseInt(v) > parseInt(data.invoiceRemaining)
@@ -247,19 +249,18 @@ export default function CaseTable({ cases, isActionsAllowed }: Props) {
                               const remaining =
                                 parseInt(data.invoiceRemaining) -
                                 parseInt(data.paymentAmount);
-                              const isValidRemainingMargin =
-                                remaining <= 100000; // Less than 100,000 IRR
+
 
                               if (v) {
                                 if (
                                   v === CasePaymentStatus.Complete &&
-                                  !isValidRemainingMargin
+                                  remaining !== 0
                                 ) {
-                                  return "امکان انتخاب این گزینه وجود ندارد.";
+                                  return "برای پرداخت کامل، مبلغ پرداختی باید برابر مانده باشد.";
                                 } else if (
                                   (v === CasePaymentStatus.Incomplete ||
                                     v === CasePaymentStatus.Ias) &&
-                                  data.paymentAmount === data.invoiceRemaining
+                                  remaining <= 0
                                 ) {
                                   return "امکان انتخاب این گزینه وجود ندارد.";
                                 } else if (v === CasePaymentStatus.Ias) {

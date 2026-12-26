@@ -6,6 +6,7 @@ import { useTaskContext } from "@/felo/tasks/hooks/useTaskContext";
 import { Input } from "@/form/Input";
 import { CaseType, caseType } from "@/inspection/models/CaseType";
 
+import type { CaseData } from "../../../models/CaseData";
 import { ActionName } from "../../../models/ActionName";
 import { ids } from "../../../models/Ids";
 import CaseInvoice from "./CaseInvoice";
@@ -41,7 +42,10 @@ export default function CaseWidget() {
 
 			<CasePerson />
 
-			<CaseInvoice />
+			{(!isActionReceipt ||
+				!data[ids.inspectionCases]?.every((item: CaseData) => item.internalInvoiceNo)) && (
+				<CaseInvoice />
+			)}
 
 			{isActionReceipt && <CaseVoucher />}
 		</>

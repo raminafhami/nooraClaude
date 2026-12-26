@@ -17,7 +17,7 @@ describe('invoice issue mode', () => {
       ...change,
     };
     const repo = {
-      findWithOutPagination: jest.fn().mockResolvedValue([{ ...invoice, _id: 'id' }]),
+      findForPayment: jest.fn().mockResolvedValue([{ ...invoice, _id: 'id' }]),
       updateById: jest.fn(),
       updateMany: jest.fn(),
       findById: jest.fn().mockResolvedValue(invoice),

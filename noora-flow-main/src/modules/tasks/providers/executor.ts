@@ -1,3 +1,4 @@
+import { receiptProcess, releaseReceipt } from '../receipt-reservation';
 import { includeReceiptFields } from '../foreign-receipt';
 import {
   HttpStatus,
@@ -1905,6 +1906,23 @@ export class Executor implements OnModuleInit {
         ? taskData.description
         : cancelProcessDto.description,
     };
+    // Cancellation from the task or the process list must also free a pending receipt.
+    if (condition.rootProcessInstanceId && (!processInstance.processDefinitionKey ||
+        processInstance.processDefinitionKey === receiptProcess)) {
+      const root = await this.processInstanceRepositoryImpl.findOne(
+        { _id: condition.rootProcessInstanceId, processDefinitionKey: receiptProcess },
+        { _id: 1 },
+      );
+      if (root) {
+        const db = this.processInstanceRepositoryImpl.model.db;
+        await db.transaction(async session => {
+          await releaseReceipt(db, String(root._id), session);
+          await this.processInstanceRepositoryImpl.updateMany(condition, setValues, session);
+          await this.userTaskRepositoryImpl.updateMany(condition, { status: 'done' }, session);
+        });
+        return;
+      }
+    }
     const updateInstance = this.processInstanceRepositoryImpl.updateMany(
       condition,
       setValues,
@@ -1976,7 +1994,7 @@ export class Executor implements OnModuleInit {
         (obj) => obj._id.toString() === taskData.taskId,
       );
       const sampling = processInstance.processDefinitionKey?.endsWith('Sampling');
-      const filter = sampling ? {
+      const filter = sampling || processInstance.processDefinitionKey === receiptProcess ? {
         _id: processInstance._id,
         status: processInstance.status,
         stages: { $elemMatch: { _id: _taskDetails._id, status: _taskDetails.status } },

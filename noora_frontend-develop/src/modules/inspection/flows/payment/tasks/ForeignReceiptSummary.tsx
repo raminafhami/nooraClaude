@@ -2,6 +2,7 @@ import { getCurrencyLabel } from "@/enums/Currency";
 import { ids } from "../models/Ids";
 
 export function ForeignReceiptSummary({ data }: { data: Record<string, unknown> }) {
+  const receiptNo = String(data[ids.receiptNo] ?? "").trim();
   const format = (value: unknown) =>
     Number(value).toLocaleString("en-US", { maximumFractionDigits: 6 });
   return (
@@ -12,6 +13,7 @@ export function ForeignReceiptSummary({ data }: { data: Record<string, unknown> 
       </span>
       <span>نرخ تبدیل هر واحد {format(data[ids.exchangeRate])} ریال</span>
       <span>معادل ریالی {format(data[ids.paymentAmount])} ریال</span>
+      {receiptNo && <span>شماره رسید {receiptNo}</span>}
     </div>
   );
 }
