@@ -155,7 +155,7 @@
                       ? bodyText : letterText(typeof LetterSubject === 'undefined' ? '' : LetterSubject);
                     const englishSeal = (sealText.match(/[a-z]/gi) || []).length > (sealText.match(/\p{Script=Arabic}/gu) || []).length;
                   %>
-                  <img class="company-seal" src="/backend/cdn/images/atieh-<%= englishSeal ? 'certificate' : 'letter' %>-seal.png" alt="مهر شرکت" />
+                  <img class="company-seal" src="/backend/cdn/images/atieh-<%= englishSeal ? 'certificate' : 'letter' %>-seal.png?v=head-office-1" alt="مهر شرکت" />
                 </div>
               </div>
             <% } %>

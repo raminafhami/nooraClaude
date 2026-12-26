@@ -17,7 +17,7 @@ for (const name of ['letter', 'letter-atieh', 'letter-without-design']) {
       [undefined, undefined, 'letter'],
     ]) {
       const html = render({ ...signed, LetterContent, LetterSubject });
-      assert.deepEqual(html.match(/atieh-\w+-seal\.png/g), ['atieh-' + expected + '-seal.png']);
+      assert.deepEqual(html.match(/atieh-\w+-seal\.png[^"]*/g), ['atieh-' + expected + '-seal.png?v=head-office-1']);
       assert.doesNotMatch(render({ ...signed, LetterContent, signature: null }), /atieh-\w+-seal\.png/);
     }
   });
