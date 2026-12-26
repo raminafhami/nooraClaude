@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import persian from "react-date-object/calendars/persian";
 import { TariffCodeStringField } from "@/inspection/dispatcher-category/components/TariffCodeField";
 import persian_fa from "react-date-object/locales/persian_fa";
+import { DateInput } from "@/form/DateInput";
+import { letterDate } from "@/inspection/flows/ic/pages/PageBankLetter/letterDate";
 import { Controller, useForm } from "react-hook-form";
 import DatePicker from "react-multi-date-picker";
 import { toast } from "sonner";
@@ -23,6 +25,7 @@ import { Seperator } from "@/ui/Seperator";
 import { ids } from "../../models/Ids";
 
 interface FormData {
+	[ids.bankLetterDate]: string;
 	[ids.bankBranch]: string;
 	[ids.bankName]: string;
 	[ids.goodsCustomTariffNos]: string;
@@ -31,6 +34,7 @@ interface FormData {
 
 function getDefaultValues(instance: Instance) {
 	return {
+		[ids.bankLetterDate]: letterDate(instance.parameters?.[ids.bankLetterDate]),
 		[ids.bankBranch]: instance.parameters[ids.bankBranch] ?? "",
 		[ids.bankName]: instance.parameters[ids.bankName] ?? "",
 		[ids.goodsCustomTariffNos]:
@@ -101,10 +105,33 @@ export const BankLetterEditForm = function BankLetterEditForm() {
 							/>
 						</div>
 
+						<div className="my-4 space-y-2">
+							<Label htmlFor={ids.bankLetterDate}>تاریخ نامه پذیرش</Label>
+							<Controller
+								control={control}
+								name={ids.bankLetterDate}
+								rules={{ required: "تاریخ نامه را وارد کنید." }}
+								render={({ field, fieldState }) => (
+									<>
+										<DateInput
+											id={field.name}
+											calendarType="persian"
+											lang="fa"
+											value={field.value}
+											onMutate={field.onChange}
+											onLeave={field.onBlur}
+										/>
+										{fieldState.error && (
+											<p className="text-sm text-destructive">
+												{fieldState.error.message}
+											</p>
+										)}
+									</>
+								)}
+							/>
+						</div>
 						<div className="space-y-2">
-							<Label htmlFor={ids.registrationOrderDate}>
-								تاریخ ثبت سفارش:
-							</Label>
+							<Label htmlFor={ids.registrationOrderDate}>تاریخ ثبت سفارش:</Label>
 							<Controller
 								control={control}
 								name={ids.registrationOrderDate}
@@ -139,7 +166,11 @@ export const BankLetterEditForm = function BankLetterEditForm() {
 								rules={{ required: messages.validation.required }}
 								render={({ field, fieldState }) => (
 									<>
-										<TariffCodeStringField value={field.value} onChange={field.onChange} required />
+										<TariffCodeStringField
+											value={field.value}
+											onChange={field.onChange}
+											required
+										/>
 										{fieldState.error && <p role="alert">{fieldState.error.message}</p>}
 									</>
 								)}

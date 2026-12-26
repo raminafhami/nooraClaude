@@ -1,3 +1,4 @@
+import { certificateFilename } from "@/inspection/shared/utils/certificateFilename";
 import docxGenerator from "@/docx/docxGenerator";
 import { Instance } from "@/felo/instances/models/Instance";
 
@@ -72,9 +73,7 @@ function downloadCertificateWord(instance: Instance) {
 		instanceId: instance.id,
 		withCompanySeal: Boolean(instance.parameters?.CertificateIssueNo && instance.parameters?.CertificateIssueDate),
 		docxPath: "/docx/inspection/bank-coi/Certificate.docx",
-		outPutFileName: `${instance.caseNo} Certificate${
-			instance.parameters[ids.certificateIssueNo] ? "" : ` (Draft)`
-		}`,
+		outPutFileName: certificateFilename(instance.caseNo, instance.processKey, !instance.parameters[ids.certificateIssueNo]),
 		data,
 	});
 }

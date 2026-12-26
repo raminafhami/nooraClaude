@@ -15,6 +15,7 @@ import { Head } from "@/ui/Head";
 import { Loading } from "@/ui/Loader";
 import downloadBlob from "@/utils/downloadBlob";
 import { formatBankBranch } from "@/utils/string/formatBankBranch";
+import { letterDate } from "./letterDate";
 import { toFarsiNum } from "@/utils/string/toFarsiNum";
 
 import { BankLetterType, bankLetterTypes } from "../../models/BankLetterType";
@@ -45,12 +46,13 @@ export const BankLetterDisplay = memo(function BankLetterDisplay({
 	const [letterType, setLetterType] = useState<BankLetterType>(() =>
 		initialLetterType(inspectionMethod),
 	);
+	const [withDesign, setWithDesign] = useState(false);
 	const [content, setContent] = useState<string>("");
 
 	const templateName = `inspection/ic/BankLetter${
 		letterType === BankLetterType.Source ? "Source" : "Destination"
 	}`;
-	const outputFilename = `${instance.caseNo} Bank Letter`;
+	const outputFilename = `${instance.caseNo} Bank Letter${withDesign ? " Atieh" : ""}`;
 
 	const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
@@ -59,7 +61,7 @@ export const BankLetterDisplay = memo(function BankLetterDisplay({
 		setLoading(true);
 		setError(null);
 		setContent("");
-		getTemplateString(instance.id, `${templateName}.html`, bankLetterKeys)
+		getTemplateString(instance.id, `${templateName}.html`, bankLetterKeys, false, withDesign)
 			.then((html) => {
 				if (!html?.trim()) throw new Error("Empty bank letter preview");
 				if (active) setContent(html);
@@ -76,7 +78,7 @@ export const BankLetterDisplay = memo(function BankLetterDisplay({
 		return () => {
 			active = false;
 		};
-	}, [instance, templateName]);
+	}, [instance, templateName, withDesign]);
 
 	async function downloadPdf() {
 		setDownloading(true);
@@ -85,6 +87,7 @@ export const BankLetterDisplay = memo(function BankLetterDisplay({
 				instance.id,
 				`${templateName}.html`,
 				bankLetterKeys,
+				withDesign,
 			);
 			if (blob.type !== "application/pdf" || !blob.size) {
 				throw new Error("Invalid bank letter PDF");
@@ -109,7 +112,8 @@ export const BankLetterDisplay = memo(function BankLetterDisplay({
 				: "";
 
 		const wordBankLetterData = {
-			date: toFarsiNum(new Date().toLocaleDateString("fa-IR")),
+			date: toFarsiNum(letterDate(instance.parameters[ids.bankLetterDate])),
+			WithLetterhead: withDesign,
 			caseNo: `${toFarsiNum(instance.caseNo)}/۱`,
 			bankName: instance.parameters[ids.bankName],
 			bankBranch: formatBankBranch(instance.parameters[ids.bankBranch]),
@@ -128,7 +132,7 @@ export const BankLetterDisplay = memo(function BankLetterDisplay({
 		docxGenerator({
 			instanceId: instance.id,
 			withCompanySeal: true,
-			docxPath: `/docx/${templateName}.docx`,
+			docxPath: `/docx/${templateName}.docx?v=atieh-letter-2`,
 			outPutFileName: outputFilename,
 			data: wordBankLetterData,
 		});
@@ -140,18 +144,24 @@ export const BankLetterDisplay = memo(function BankLetterDisplay({
 				<Head.Title text="نامه پذیرش بانک" />
 			</Head.Root>
 
-			<div className="flex items-center gap-x-3">
+			<div className="flex flex-wrap items-center gap-3">
 				<label htmlFor="letterType">نوع نامه:</label>
 				<div className="basis-48">
 					<Select<BankLetterType>
 						id="letterType"
 						value={letterType}
 						items={bankLetterTypes}
-						onMutate={(v) =>
-							setLetterType(v || initialLetterType(inspectionMethod))
-						}
+						onMutate={(v) => setLetterType(v || initialLetterType(inspectionMethod))}
 					/>
 				</div>
+				<label className="flex items-center gap-2 cursor-pointer">
+					<input
+						type="checkbox"
+						checked={withDesign}
+						onChange={(event) => setWithDesign(event.target.checked)}
+					/>
+					با سربرگ آتیه
+				</label>
 			</div>
 			{isLoading ? (
 				<Loading size="sm">در حال دریافت پیش‌نمایش...</Loading>

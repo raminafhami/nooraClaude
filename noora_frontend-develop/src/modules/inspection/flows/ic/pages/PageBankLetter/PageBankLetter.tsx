@@ -15,6 +15,7 @@ import { EditBankLetter } from "./EditBankLetter";
 /** Fields needed to render the acceptance-letter HTML template. */
 const templateKeysAndLabels: { key: string; label?: string }[] = [
 	{ key: ids.buyer, label: "خریدار" },
+	{ key: ids.bankLetterDate },
 	{ key: ids.bankBranch, label: "شعبه بانک" },
 	{ key: ids.bankName, label: "بانک" },
 	{ key: ids.goodsCustomTariffNos, label: "شماره تعرفه گمرکی کالاها" },

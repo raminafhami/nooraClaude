@@ -4,6 +4,7 @@ export const ids = {
   assignees:                          "Assignees",
 
   // information
+  bankLetterDate:                   "BankLetterDate",
   bankBranch:                         "BankBranch",
   bankName:                           "BankName",
   billOfLadingDate:                   "BillOfLadingDate",

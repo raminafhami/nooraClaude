@@ -1,3 +1,4 @@
+import { certificateFilename } from "./certificateFilename";
 import { Instance } from "@/felo/instances/models/Instance";
 import downloadTemplate from "@/template-engine/utils/downloadTemplate";
 
@@ -31,10 +32,7 @@ async function downloadInspectionCertificate(
 		),
 	};
 
-	let outputName = `${instance.caseNo} Certificate`;
-	if (isDraft) {
-		outputName = `${outputName} Draft`;
-	}
+	const outputName = certificateFilename(instance.caseNo, instance.processKey, isDraft);
 
 	const payload = {
 		instanceId: instance.id,

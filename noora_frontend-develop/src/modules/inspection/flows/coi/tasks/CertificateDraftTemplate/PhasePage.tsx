@@ -1,5 +1,6 @@
 "use client";
 
+import { certificateFilename } from "@/inspection/shared/utils/certificateFilename";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { z } from "zod";
@@ -117,9 +118,7 @@ export function PhasePage() {
 			instanceId: task.instanceId,
 			withCompanySeal: false,
 			docxPath: "/docx/inspection/coi/Certificate.docx",
-			outPutFileName: `${task.caseNo} Certificate${
-				task.data[ids.certificateIssueNo] ? "" : ` (Draft)`
-			}`,
+			outPutFileName: certificateFilename(task.caseNo, task.processKey, !task.data[ids.certificateIssueNo]),
 			data,
 		});
 	};

@@ -298,12 +298,16 @@ export class FilesController {
     if (!variablesData) {
       return '';
     }
+    if (/^inspection\/ic\/BankLetter(Source|Destination)\.html$/.test(queryParam.template)) {
+      Object.assign(variablesData, { withDesign: queryParam.withDesign === '1' });
+    }
     const html = ejs.compile(template)(variablesData);
     if (queryParam.download == '1') {
       const file = (await generatePdfStream(html)) as any;
+      const filename = certificateFilename(queryParam.template, variablesData);
       res.set({
         'Content-Type': 'application/pdf',
-        'Content-Disposition': 'attachment; filename="file.pdf"',
+        'Content-Disposition': 'attachment; filename="' + filename + '"',
       });
       return new StreamableFile(file);
     } else {
@@ -411,4 +415,14 @@ export class FilesController {
     await this.filesService.deleteInspectionFile(fileId);
     return new CustomResponse(200, CustomMessages.SUCCESS);
   }
+}
+
+function certificateFilename(template: string, values: Record<string, any>) {
+  const match =
+    /^inspection\/(ic|bank-coi|coi|lc|sc)\/Certificate(?:V6Plus)?\.html$/.exec(template);
+  const type = match?.[1] === 'bank-coi' ? 'COI' : match?.[1].toUpperCase();
+  if (!type || !values.caseNo) return 'file.pdf';
+  const fileNo = String(values.caseNo).replace(/[^a-zA-Z0-9_-]/g, '_');
+  const draft = values.CertificateIssueNo && values.CertificateIssueDate ? '' : ' Draft';
+  return fileNo + ' ' + type + draft + '.pdf';
 }

@@ -1,3 +1,4 @@
+import { certificateFilename } from "@/inspection/shared/utils/certificateFilename";
 import docxGenerator from "@/docx/docxGenerator";
 import { Instance } from "@/felo/instances/models/Instance";
 
@@ -24,7 +25,7 @@ export function downloadCoiCertificateWord(instance: Instance) {
 		instanceId: instance.id,
 		withCompanySeal: Boolean(instance.parameters?.CertificateIssueNo && instance.parameters?.CertificateIssueDate),
 		docxPath: "/docx/inspection/coi/Certificate.docx",
-		outPutFileName: `${instance.caseNo} Certificate${issueNo ? "" : " (Draft)"}`,
+		outPutFileName: certificateFilename(instance.caseNo, instance.processKey, !issueNo),
 		data: {
 			...data,
 			caseNo: instance.caseNo,

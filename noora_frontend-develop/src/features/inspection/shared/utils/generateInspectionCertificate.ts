@@ -1,3 +1,4 @@
+import { certificateFilename } from "./certificateFilename";
 import { Instance } from "@/felo/instances/models/Instance";
 import generateTemplate from "@/template-engine/services/generateTemplate";
 
@@ -29,10 +30,7 @@ async function generateInspectionCertificate(
 		),
 	};
 
-	let outputName = `${instance.caseNo} Certificate`;
-	if (isDraft) {
-		outputName = `${outputName} Draft`;
-	}
+	const outputName = certificateFilename(instance.caseNo, instance.processKey, isDraft);
 
 	const result = await generateTemplate({
 		instanceId: instance.id,

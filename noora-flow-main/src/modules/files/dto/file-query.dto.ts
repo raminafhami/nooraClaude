@@ -5,6 +5,9 @@ export class ExportQueryDto {
   download?: string = '1';
 
   @IsOptional()
+  withDesign?: string;
+
+  @IsOptional()
   template?: string;
 }
 

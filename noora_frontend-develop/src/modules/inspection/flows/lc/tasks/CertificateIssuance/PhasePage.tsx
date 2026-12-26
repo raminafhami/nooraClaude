@@ -1,5 +1,6 @@
 "use client";
 
+import { certificateFilename } from "@/inspection/shared/utils/certificateFilename";
 import moment from "jalali-moment";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
@@ -171,7 +172,7 @@ export function PhasePage() {
 			instanceId: task.instanceId,
 			withCompanySeal: false,
 			docxPath: templatePath,
-			outPutFileName: `${task.caseNo} Certificate (Draft)`,
+			outPutFileName: certificateFilename(task.caseNo, task.processKey, true),
 			data: certificateData,
 		});
 	};
