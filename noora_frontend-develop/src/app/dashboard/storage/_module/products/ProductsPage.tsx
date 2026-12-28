@@ -46,7 +46,10 @@ function ProductsPage() {
 					</Head.Nav>
 				</Head.Root>
 
-				<LowStockProductList shouldRefetch={shouldRefetch} />
+				<LowStockProductList
+					shouldRefetch={shouldRefetch}
+					onChange={handleRefetch}
+				/>
 				<ProductList shouldRefetch={shouldRefetch} onChange={handleRefetch} />
 			</div>
 

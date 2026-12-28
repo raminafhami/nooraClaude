@@ -1,34 +1,30 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
-import { FaEye } from "react-icons/fa6";
+import { useCallback } from "react";
 
-import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DynamicLink } from "@/components/ui/dynamic-link";
-import { usePagination } from "@/components/ui/pagination/usePagination";
 import {
 	Table,
-	TableAction,
-	TableActions,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
 
+import { useProductPagination } from "../hooks/useProductPagination";
 import { Product } from "../models/Product";
 import { getLowStockProducts } from "../services/getLowStockProducts";
+import { ProductRowActions } from "./ProductRowActions";
 
-function LowStockProductList({ shouldRefetch }: { shouldRefetch?: boolean }) {
+function LowStockProductList({
+	shouldRefetch,
+	onChange,
+}: {
+	shouldRefetch?: boolean;
+	onChange: () => void;
+}) {
 	const queryFn = useCallback(async (page: number, pageSize: number) => {
 		const result = await getLowStockProducts({ page, pageSize });
 		return [result.data, result.count] as [Product[], number];
@@ -39,15 +35,8 @@ function LowStockProductList({ shouldRefetch }: { shouldRefetch?: boolean }) {
 		isLoading,
 		offset,
 		totalCount,
-		refetch,
 		Pagination,
-	} = usePagination(queryFn, undefined, 5);
-
-	useEffect(() => {
-		if (typeof shouldRefetch !== "undefined") {
-			refetch();
-		}
-	}, [shouldRefetch, refetch]);
+	} = useProductPagination(queryFn, shouldRefetch, undefined, 5);
 
 	return (
 		<Card>
@@ -75,7 +64,7 @@ function LowStockProductList({ shouldRefetch }: { shouldRefetch?: boolean }) {
 					<TableBody>
 						{products?.length ? (
 							products.map((product, index) => (
-								<TableRow key={index}>
+								<TableRow key={product.id}>
 									<TableCell>{offset + index + 1}</TableCell>
 									<TableCell>
 										<DynamicLink
@@ -92,28 +81,7 @@ function LowStockProductList({ shouldRefetch }: { shouldRefetch?: boolean }) {
 									</TableCell>
 									<TableCell>{product.alertThreshold}</TableCell>
 									<TableCell>
-										<TableActions>
-											<TooltipProvider>
-												<TableAction>
-													<Tooltip>
-														<TooltipTrigger asChild>
-															<DynamicLink
-																className={cn(
-																	buttonVariants({
-																		size: "icon",
-																		variant: "link",
-																	}),
-																)}
-																href={`/dashboard/storage/products/${product.id}`}
-															>
-																<FaEye />
-															</DynamicLink>
-														</TooltipTrigger>
-														<TooltipContent>مشاهده کالا</TooltipContent>
-													</Tooltip>
-												</TableAction>
-											</TooltipProvider>
-										</TableActions>
+										<ProductRowActions product={product} onChange={onChange} />
 									</TableCell>
 								</TableRow>
 							))

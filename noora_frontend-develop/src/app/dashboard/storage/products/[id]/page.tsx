@@ -9,6 +9,7 @@ import GetAllProductById from "@/api/products/getAllProductById";
 import { useLoggedInUser } from "@/auth/hooks/useLoggedInUser";
 import { Button } from "@/components/ui/button";
 import { DynamicLink } from "@/components/ui/dynamic-link";
+import { productRemoval } from "@/products/models/Product";
 
 import DeleteProduct from "./_components/modal/DeleteProduct";
 import { ProductPage } from "./_components/ProductPage";
@@ -18,11 +19,7 @@ export default function ProductDetailPage() {
 	const [product, setProduct] = useState<any>();
 	const [loading, setLoading] = useState(true);
 	const [deleteModal, setDeleteActionModal] = useState<boolean>(false);
-	const operationalCategory =
-		product?.category?.key === "operational-inspection" ||
-		product?.category?.name === "بازرسی عملیاتی";
-	const operational = Boolean(product?.operationalKey) || operationalCategory;
-	const canRemove = !operational || identity.groups.some((role) => role === "super-admin" || role === "ceo");
+	const { archive: operational, canRemove } = productRemoval(product, identity.groups);
 
 	const params = useParams();
 
@@ -53,6 +50,7 @@ export default function ProductDetailPage() {
 					isShow={deleteModal}
 					data={product}
 					archive={operational}
+					onRefresh={getProduct}
 				/>
 			)}
 			<header className="relative isolate overflow-hidden rounded-3xl border border-white bg-[#ececf0] shadow-sm">
@@ -87,7 +85,7 @@ export default function ProductDetailPage() {
 									? "در حال دریافت اطلاعات…"
 									: "اطلاعات کالا در دسترس نیست")}
 						</h1>
-						{operationalCategory && product?.operationalKey && (
+						{operational && product?.operationalKey && (
 							<p className="mt-3 break-words text-sm text-slate-600">
 								کلید انگلیسی <bdi dir="ltr" className="font-mono">{product.operationalKey}</bdi>
 							</p>

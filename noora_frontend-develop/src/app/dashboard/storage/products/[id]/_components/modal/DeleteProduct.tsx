@@ -2,16 +2,19 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { warehouseMessage } from "@/api/products/correctMovement";
 import DeleteProductById from "@/api/products/deleteProductById";
 import { Button } from "@/components/ui/button";
-import { Loading } from "@/ui/Loader";
+import type { Product } from "@/products/models/Product";
 import MyModal from "@/ui/Modal/contextlessModal/Modal";
 
 interface DeleteProductProps {
 	isShow: boolean;
-	setShow: (isShow?: any) => void;
-	data: any;
-	archive?: boolean;
+	setShow: (show: boolean) => void;
+	data: Product;
+	archive: boolean;
+	onRefresh: () => void;
+	onDeleted?: () => void;
 }
 
 export default function DeleteProduct({
@@ -19,66 +22,87 @@ export default function DeleteProduct({
 	setShow,
 	data,
 	archive,
+	onRefresh,
+	onDeleted,
 }: DeleteProductProps) {
-	const [loading, setLoading] = useState<boolean>(false);
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState("");
 	const router = useRouter();
-	async function deleteUser() {
+	const action = archive ? "بایگانی" : "حذف";
+
+	async function removeProduct() {
+		if (loading) return;
 		setLoading(true);
+		setError("");
 		try {
-			let response = await DeleteProductById({
+			await DeleteProductById({
 				id: data.id,
+				inventoryVersion: data.inventoryVersion ?? 0,
 			});
-			if (response) {
-				setShow(false);
-				setTimeout(() => {
-					setLoading(false);
-					router.push("/dashboard/storage");
-				}, 500);
-			}
 		} catch (e) {
 			setLoading(false);
-			setShow(false);
-			toast.error("خطایی رخ داد!");
+			const status = (e as { statusCode?: number })?.statusCode;
+			if (status === 404 || status === 409) {
+				toast.error("اطلاعات کالا تغییر کرده است. فهرست را دوباره بررسی کنید.");
+				setShow(false);
+				onRefresh();
+			} else {
+				setError(warehouseMessage(e));
+			}
+			return;
 		}
-		setLoading(false);
+		toast.success(`کالا با موفقیت ${action} شد.`);
+		setShow(false);
+		if (onDeleted) onDeleted();
+		else router.replace("/dashboard/storage?tab=product");
 	}
 
 	return (
-		<>
-			{
-				<MyModal
-					size="xl"
-					title={`${archive ? "بایگانی" : "حذف"} ${data.name}`}
-					content={
-						<>
-							<div className="my-6 flex justify-center gap-x-4">
-								{loading ? (
-									<Loading size={"sm"} />
-								) : (
-									<>
-										<Button onClick={() => setShow(false)}>لغو</Button>
-
-										<Button variant="destructive" onClick={() => deleteUser()}>
-											{archive ? "بایگانی" : "حذف"}
-										</Button>
-									</>
-								)}
-							</div>
-						</>
-					}
-					name="addParticipant"
-					onClose={() => setShow(false)}
-					show={isShow}
-				/>
+		<MyModal
+			size="xl"
+			title={`${action} کالا`}
+			name="deleteProduct"
+			show={isShow}
+			onClose={() => {
+				if (!loading) setShow(false);
+			}}
+			content={
+				<div className="space-y-4 text-sm leading-7">
+					<p className="break-words">
+						کالای «<strong>{data.name}</strong>» با موجودی فعلی{" "}
+						<bdi>{(data.stockQuantity ?? 0).toLocaleString("fa-IR")}</bdi>{" "}
+						{action} شود؟
+					</p>
+					<p className="text-muted-foreground">
+						{archive
+							? "این کالا از فهرست انبار و گزینه‌های نمونه‌برداری خارج می‌شود. سوابق قبلی آن باقی می‌ماند."
+							: "کالا و تمام ورودی‌های آن حذف می‌شوند. این کار قابل بازگشت نیست."}
+					</p>
+					{error && (
+						<p role="alert" className="text-destructive">
+							{error}
+						</p>
+					)}
+					<div className="flex justify-end gap-3">
+						<Button
+							type="button"
+							variant="outline"
+							disabled={loading}
+							onClick={() => setShow(false)}
+						>
+							انصراف
+						</Button>
+						<Button
+							type="button"
+							variant="destructive"
+							disabled={loading}
+							onClick={removeProduct}
+						>
+							{loading ? "در حال ثبت…" : `تأیید ${action}`}
+						</Button>
+					</div>
+				</div>
 			}
-			{/* <>
-                <AiOutlineUsergroupAdd
-                    data-tooltip-id="addParticipantModal"
-                    size={20}
-                    className="inline-flex text-blue-500 cursor-pointer outline-0 ml-2"
-                    onClick={() => addModalOnOpen()}
-                />
-            </> */}
-		</>
+		/>
 	);
 }

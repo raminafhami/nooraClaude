@@ -161,7 +161,8 @@ export class ProductController {
     const populate = 'category';
     const data = await this.productService.findWithOutPagination(
       {
-        $and: [{ alertThreshold: { $exists: true } }, { alertThreshold: { $ne: null } }],
+        archivedAt: null,
+        alertThreshold: { $exists: true, $ne: null },
       },
       populate,
     );
@@ -172,7 +173,7 @@ export class ProductController {
     );
 
     const startIndex = page * size;
-    const paginatedProducts = lowStockProducts.slice(startIndex, startIndex + size);
+    const paginatedProducts = lowStockProducts.slice(startIndex, startIndex + Number(size));
 
     return {
       data: paginatedProducts,
@@ -359,15 +360,26 @@ export class ProductController {
     orGroups: OPERATIONAL_PRODUCT_ROLES,
   })
   @Delete(':id')
-  async remove(@Param('id') id: string, @ActiveUser() user: ActiveUserData) {
+  async remove(
+    @Param('id') id: string,
+    @ActiveUser() user: ActiveUserData,
+    @Query('version') expectedVersion?: string,
+  ) {
     const product = await this.productService.findById(id);
-    if (!product) throw new NotFoundException('product not exist');
+    if (!product || product.archivedAt) throw new NotFoundException('product not exist');
+    const version = product.inventoryVersion ?? 0;
+    if (expectedVersion !== undefined && String(version) !== expectedVersion)
+      throw new ConflictException(inventoryChanged);
     const operational =
       Boolean(product.operationalKey) ||
       (await this.productService.isOperationalCategory(String(product.categoryId)));
     if (operational) {
       this.productService.assertCanManageOperational(user);
-      await this.productService.findByIdAndUpdate(id, { archivedAt: new Date() });
+      const archived = await this.productService.model.findOneAndUpdate(
+        this.currentProduct(id, version),
+        { $set: { archivedAt: new Date() }, $inc: { inventoryVersion: 1 } },
+      );
+      if (!archived) throw new ConflictException(inventoryChanged);
       return;
     }
     const history = await this.productService.model.db.db
@@ -377,9 +389,7 @@ export class ProductController {
       throw new BadRequestException('کالای دارای سابقه خروج قابل حذف نیست.');
     }
     // Do not remove the product if a delivery was created after the history check.
-    const deleted = await this.productService.model.deleteOne(
-      this.currentProduct(id, product.inventoryVersion ?? 0),
-    );
+    const deleted = await this.productService.model.deleteOne(this.currentProduct(id, version));
     if (!deleted.deletedCount) throw new ConflictException(inventoryChanged);
   }
 
