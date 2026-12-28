@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import Pagination from "@/components/ui/pagination/Pagination";
 import { Table } from "@/ui/Table";
 
+import { MovementDialog, type Correction } from "./modal/MovementDialog";
 import ProductAction from "./modal/ProductAction";
 import SummaryCard from "./SummaryCard";
 
@@ -44,13 +45,14 @@ type HistoryUser = {
 };
 
 type DataItem = {
+	hasCounter?: boolean;
 	from: number;
 	to: number;
 	product: Product;
 	branch?: Branch;
 	user?: HistoryUser;
 	id: string;
-	quantity: string;
+	quantity: number;
 	date: string;
 	createdBy: {
 		name: string;
@@ -77,6 +79,32 @@ const actionClass =
 	"min-h-9 border-amber-200 bg-[#fff5e8] text-[#8b3c12] hover:bg-[#ffe9ce] hover:text-[#71300e] focus-visible:ring-2 focus-visible:ring-amber-600";
 
 export function ProductPage({ product, loading, getData }: ProductPageProps) {
+	const [correction, setCorrection] = useState<Correction>();
+	function actions(values: Omit<Correction, "remove" | "version">) {
+		return (
+			<div className="flex items-center gap-1">
+				{[false, true].map((remove) => (
+					<Button
+						key={String(remove)}
+						variant="outline"
+						type="button"
+						size="sm"
+						disabled={loading || !values.id || !!product.archivedAt}
+						className={remove ? "text-rose-700" : "text-primary-800"}
+						onClick={() =>
+							setCorrection({
+								...values,
+								version: product.inventoryVersion ?? 0,
+								remove,
+							})
+						}
+					>
+						{remove ? "حذف" : "اصلاح"}
+					</Button>
+				))}
+			</div>
+		);
+	}
 	const [items, setItems] = useState<number>(0);
 	const [currentPage, setCurrentPage] = useState<number>(0);
 	const [size, setSize] = useState<number>(15);
@@ -87,6 +115,7 @@ export function ProductPage({ product, loading, getData }: ProductPageProps) {
 		if (!product) return;
 
 		let active = true;
+		setHistory(undefined);
 		const getProductHistory = async () => {
 			try {
 				const response = await GetProductHistoryList({
@@ -95,6 +124,8 @@ export function ProductPage({ product, loading, getData }: ProductPageProps) {
 					productId: product.id,
 				});
 				if (active) {
+					if (!response.result.data.length && currentPage > 0)
+						setCurrentPage(currentPage - 1);
 					setHistory(response.result.data);
 					setItems(response.result.count);
 				}
@@ -177,21 +208,28 @@ export function ProductPage({ product, loading, getData }: ProductPageProps) {
 						aria-labelledby="warehouse-inbound"
 						tabIndex={0}
 					>
-						<Table.Root className="min-w-[40rem] bg-transparent text-sm">
+						<Table.Root className="min-w-[53rem] bg-transparent text-sm">
 							<Table.Head>
 								<Table.Row className={tableHeadClass}>
 									<Table.Cell as="th">ردیف</Table.Cell>
 									<Table.Cell as="th">از شماره</Table.Cell>
 									<Table.Cell as="th">تا شماره</Table.Cell>
+									<Table.Cell as="th">مقدار ورود</Table.Cell>
 									<Table.Cell as="th">مقدار باقی‌مانده</Table.Cell>
 									<Table.Cell as="th">قابل استفاده از</Table.Cell>
 									<Table.Cell as="th">واحد</Table.Cell>
+									<Table.Cell as="th">عملیات</Table.Cell>
 								</Table.Row>
 							</Table.Head>
 							<Table.Body>
 								{product?.stock?.length ? (
 									product?.stock.map((pr: any, index: number) => {
 										const withCounter = pr?.hasCounter !== false;
+										const initial =
+											pr.initialQuantity ??
+											(withCounter
+												? pr.endIndex - pr.startIndex + 1
+												: pr.quantity);
 										return (
 											<Table.Row key={pr.id}>
 												<Table.Cell>{index + 1}</Table.Cell>
@@ -210,25 +248,31 @@ export function ProductPage({ product, loading, getData }: ProductPageProps) {
 													</span>
 												</Table.Cell>
 												<Table.Cell>
-													<span>
-														{pr?.quantity
-															? pr?.quantity?.toLocaleString()
-															: "-"}
-													</span>
+													<span>{initial.toLocaleString()}</span>
 												</Table.Cell>
+												<Table.Cell>{pr.quantity.toLocaleString()}</Table.Cell>
 												<Table.Cell>
 													<span>
-														{withCounter && pr?.endIndex && pr?.quantity
+														{withCounter && pr.quantity
 															? (
-																	pr?.endIndex -
-																	pr?.quantity +
-																	1
-																)?.toLocaleString()
+																	pr.counter ?? pr.endIndex - pr.quantity + 1
+																).toLocaleString()
 															: "—"}
 													</span>
 												</Table.Cell>
 												<Table.Cell>
-													<span>{pr?.unit || (withCounter ? "شمارنده" : "—")}</span>
+													{pr.unit || (withCounter ? "شمارنده" : "—")}
+												</Table.Cell>
+												<Table.Cell>
+													{actions({
+														direction: "stock",
+														id: pr.id,
+														serial: withCounter,
+														startIndex: pr.startIndex,
+														quantity: initial,
+														remaining: pr.quantity,
+														unit: pr.unit,
+													})}
 												</Table.Cell>
 											</Table.Row>
 										);
@@ -236,7 +280,7 @@ export function ProductPage({ product, loading, getData }: ProductPageProps) {
 								) : (
 									<Table.Row>
 										<Table.Cell
-											colSpan={6}
+											colSpan={8}
 											className="py-7 text-center text-slate-600"
 										>
 											{loading
@@ -285,7 +329,7 @@ export function ProductPage({ product, loading, getData }: ProductPageProps) {
 						aria-labelledby="warehouse-outbound"
 						tabIndex={0}
 					>
-						<Table.Root className="min-w-[58rem] bg-transparent text-sm">
+						<Table.Root className="min-w-[65rem] bg-transparent text-sm">
 							<Table.Head>
 								<Table.Row className={tableHeadClass}>
 									<Table.Cell as="th">ردیف</Table.Cell>
@@ -297,6 +341,7 @@ export function ProductPage({ product, loading, getData }: ProductPageProps) {
 									<Table.Cell as="th">تاریخ</Table.Cell>
 									<Table.Cell as="th">زمان</Table.Cell>
 									<Table.Cell as="th">توضیحات</Table.Cell>
+									<Table.Cell as="th">عملیات</Table.Cell>
 								</Table.Row>
 							</Table.Head>
 							<Table.Body>
@@ -307,12 +352,18 @@ export function ProductPage({ product, loading, getData }: ProductPageProps) {
 											<Table.Cell>{formatAssignee(histories)}</Table.Cell>
 											<Table.Cell>
 												<span className={numberBadgeClass}>
-													{histories?.from?.toLocaleString()}
+													{(histories.hasCounter ??
+													(histories.from !== 0 || histories.to !== 0))
+														? histories.from.toLocaleString()
+														: "—"}
 												</span>
 											</Table.Cell>
 											<Table.Cell>
 												<span className={numberBadgeClass}>
-													{histories?.to?.toLocaleString()}
+													{(histories.hasCounter ??
+													(histories.from !== 0 || histories.to !== 0))
+														? histories.to.toLocaleString()
+														: "—"}
 												</span>
 											</Table.Cell>
 											<Table.Cell>
@@ -352,12 +403,25 @@ export function ProductPage({ product, loading, getData }: ProductPageProps) {
 													{histories.description}
 												</div>
 											</Table.Cell>
+											<Table.Cell>
+												{actions({
+													direction: "transfers",
+													id: histories.id,
+													serial:
+														histories.hasCounter ??
+														(histories.from !== 0 || histories.to !== 0),
+													startIndex: histories.from,
+													quantity: histories.quantity,
+													description: histories.description,
+													recipient: formatAssignee(histories),
+												})}
+											</Table.Cell>
 										</Table.Row>
 									))
 								) : (
 									<Table.Row>
 										<Table.Cell
-											colSpan={9}
+											colSpan={10}
 											className="py-7 text-center text-slate-600"
 										>
 											{loading
@@ -383,6 +447,14 @@ export function ProductPage({ product, loading, getData }: ProductPageProps) {
 				</section>
 			</div>
 
+			{correction && (
+				<MovementDialog
+					productId={product.id}
+					movement={correction}
+					onClose={() => setCorrection(undefined)}
+					refresh={getData}
+				/>
+			)}
 			{actionModal && (
 				<ProductAction
 					isShow={actionModal}

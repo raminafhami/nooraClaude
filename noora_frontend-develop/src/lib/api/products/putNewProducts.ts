@@ -1,6 +1,9 @@
 import apiClient from "../client";
 
 interface PutNewProductsProps {
+	availableQuantity?: number;
+	adjustStockId?: string;
+	inventoryVersion?: number;
 	name: string;
 	categoryId: string;
 	operationalKey?: string;
@@ -10,6 +13,9 @@ interface PutNewProductsProps {
 }
 
 export default async function PutNewProducts({
+	availableQuantity,
+	adjustStockId,
+	inventoryVersion,
 	name,
 	categoryId,
 	operationalKey,
@@ -27,7 +33,10 @@ export default async function PutNewProducts({
 			categoryId,
 			operationalKey,
 			counter,
-			alertThreshold: alertThreshold || null,
+			alertThreshold: alertThreshold ?? null,
+			availableQuantity,
+			adjustStockId,
+			inventoryVersion,
 		},
 	});
 

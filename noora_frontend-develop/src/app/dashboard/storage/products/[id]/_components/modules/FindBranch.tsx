@@ -6,7 +6,7 @@ import { getUsers } from "@/identity/users/services/getUsers";
 import searchUserFullname from "@/identity/users/utils/searchUserFullname";
 
 interface FindBranchProps {
-	branch: Branch;
+	branch?: Branch;
 	setBranch: (branch: Branch | undefined) => void;
 }
 
