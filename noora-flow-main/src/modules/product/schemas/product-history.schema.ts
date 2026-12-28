@@ -41,6 +41,12 @@ import { User } from 'src/modules/users/schemas/user.schema';
   },
 })
 export class ProductHistory extends Document {
+  @Prop({ type: SchemaTypes.Types.ObjectId })
+  stockId?: string;
+
+  @Prop({ type: Boolean })
+  hasCounter?: boolean;
+
   @Prop({
     type: SchemaTypes.Types.ObjectId,
     ref: Product.name,

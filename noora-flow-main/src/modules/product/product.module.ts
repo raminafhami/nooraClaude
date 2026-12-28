@@ -1,3 +1,4 @@
+import { StockCorrectionService } from './stock-correction.service';
 import { Module } from '@nestjs/common';
 import { ProductService } from './product.service';
 import { ProductController } from './product.controller';
@@ -6,10 +7,7 @@ import { ProductRepositoryImpl } from './repository/product.repository';
 import { ProductHistoryRepositoryImpl } from './repository/product-history.repository';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Product, ProductSchema } from './schemas/product.schema';
-import {
-  ProductHistory,
-  ProductHistorySchema,
-} from './schemas/product-history.schema';
+import { ProductHistory, ProductHistorySchema } from './schemas/product-history.schema';
 import { QueueModule } from '../queue/queue.module';
 import { SamplingInventoryService } from './sampling-inventory.service';
 
@@ -19,10 +17,11 @@ import { SamplingInventoryService } from './sampling-inventory.service';
       { name: Product.name, schema: ProductSchema },
       { name: ProductHistory.name, schema: ProductHistorySchema },
     ]),
-    QueueModule
+    QueueModule,
   ],
   controllers: [ProductController],
   providers: [
+    StockCorrectionService,
     ProductService,
     ProductHistoryService,
     ProductRepositoryImpl,

@@ -105,6 +105,9 @@ class Stock {
   },
 })
 export class Product extends Document {
+  @Prop({ type: Number, default: 0 })
+  inventoryVersion: number;
+
   @Prop({ type: String })
   operationalKey?: string;
 

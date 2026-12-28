@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Controller,
   Get,
   Post,
@@ -11,7 +12,12 @@ import {
   Query,
   BadRequestException,
 } from '@nestjs/common';
+import { Types } from 'mongoose';
+import { MovementDto } from './dto/movement.dto';
+import { inventoryChanged, StockCorrectionService } from './stock-correction.service';
+import { Delivery, freeRanges, requireStock, serial, validRange } from './stock-ledger';
 import { ProductService } from './product.service';
+import { IStock } from './schemas/product.schema';
 import { AddStockItemDto, CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductHistoryService } from './product-history.service';
@@ -25,7 +31,10 @@ import {
 import { ActiveUser } from '../iam/authentication/decorators/active-user.decorator';
 import { ActiveUserData } from '../iam/authentication/interfaces/active-user-data.interface';
 import { PermissionAction, Subjects } from '../iam/authentication/enums';
-import { CheckPermissions, RequireAuthentication } from '../iam/authentication/decorators/permissions.decorator';
+import {
+  CheckPermissions,
+  RequireAuthentication,
+} from '../iam/authentication/decorators/permissions.decorator';
 import { QueueService } from '../queue/queue.service';
 import { OPERATIONAL_PRODUCT_ROLES } from './operational-inventory.constants';
 import { SamplingInventoryService } from './sampling-inventory.service';
@@ -38,12 +47,11 @@ export class ProductController {
     private readonly productService: ProductService,
     private readonly productHistoryService: ProductHistoryService,
     private readonly queueService: QueueService,
+    private readonly corrections: StockCorrectionService,
     private readonly samplingInventory: SamplingInventoryService,
   ) {}
 
-  private stockUsesCounter(stock: {
-    hasCounter?: boolean;
-  }): boolean {
+  private stockUsesCounter(stock: { hasCounter?: boolean }): boolean {
     return stock?.hasCounter !== false;
   }
 
@@ -60,6 +68,7 @@ export class ProductController {
   }
 
   private buildCounterStockLot(startIndex: number, endIndex: number) {
+    validRange(startIndex, endIndex - startIndex + 1);
     const quantity = endIndex - startIndex + 1;
     return {
       startIndex,
@@ -84,41 +93,33 @@ export class ProductController {
       throw new BadRequestException('کلید انگلیسی یکتا برای کالای بازرسی عملیاتی الزامی است.');
     }
     const operationalKey = createProductDto.operationalKey;
-    if (operationalKey && await this.productService.findOne({ operationalKey })) {
+    if (operationalKey && (await this.productService.findOne({ operationalKey }))) {
       throw new BadRequestException('این کلید انگلیسی قبلاً استفاده شده است.');
     }
     const useCounter = createProductDto.useCounter !== false;
 
     if (!useCounter) {
       const qty = createProductDto.quantity;
-      if (qty == null || qty < 1) {
-        throw new BadRequestException('quantity is required');
+      if (!Number.isSafeInteger(qty) || qty < 1) {
+        throw new BadRequestException('مقدار ورودی باید عدد صحیح مثبت باشد.');
       }
       return this.productService.create({
         name: createProductDto.name,
         categoryId: createProductDto.categoryId,
         operationalKey,
         alertThreshold: createProductDto.alertThreshold,
-        stock: [
-          this.buildQuantityStockLot(qty, createProductDto.unit),
-        ],
+        stock: [this.buildQuantityStockLot(qty, createProductDto.unit)],
       });
     }
 
     let startIndex = createProductDto.startIndex;
     let endIndex = createProductDto.endIndex;
-    if (
-      startIndex != null &&
-      endIndex == null &&
-      createProductDto.quantity != null
-    ) {
+    if (startIndex != null && endIndex == null && createProductDto.quantity != null) {
       endIndex = startIndex + createProductDto.quantity - 1;
     }
 
     if (startIndex == null || endIndex == null) {
-      throw new BadRequestException(
-        'startIndex and endIndex (or quantity) are required',
-      );
+      throw new BadRequestException('startIndex and endIndex (or quantity) are required');
     }
     if (startIndex > endIndex) {
       throw new BadRequestException('startIndex must lower than endIndex');
@@ -156,17 +157,11 @@ export class ProductController {
   }
 
   @Get('low-stock')
-  async getLowStock(
-    @Query('page') page: number = 0,
-    @Query('size') size: number = 10,
-  ) {
+  async getLowStock(@Query('page') page: number = 0, @Query('size') size: number = 10) {
     const populate = 'category';
     const data = await this.productService.findWithOutPagination(
       {
-        $and: [
-          { alertThreshold: { $exists: true } },
-          { alertThreshold: { $ne: null } },
-        ],
+        $and: [{ alertThreshold: { $exists: true } }, { alertThreshold: { $ne: null } }],
       },
       populate,
     );
@@ -177,10 +172,7 @@ export class ProductController {
     );
 
     const startIndex = page * size;
-    const paginatedProducts = lowStockProducts.slice(
-      startIndex,
-      startIndex + size,
-    );
+    const paginatedProducts = lowStockProducts.slice(startIndex, startIndex + size);
 
     return {
       data: paginatedProducts,
@@ -190,10 +182,7 @@ export class ProductController {
 
   @RequireAuthentication()
   @Get('sampling-personnel/:samplerId')
-  async samplingPersonnel(
-    @Param('samplerId') samplerId: string,
-    @ActiveUser() user: ActiveUserData,
-  ) {
+  async samplingPersonnel(@Param('samplerId') samplerId: string, @ActiveUser() user: ActiveUserData) {
     return { personnelCode: await this.samplingInventory.personnelCode(user, samplerId) };
   }
 
@@ -233,15 +222,20 @@ export class ProductController {
     const product = await this.productService.findById(id);
     if (!product || product.archivedAt) throw new NotFoundException('product not exist');
     const previousCategoryId = String(product.categoryId);
-    const wasOperational = Boolean(product.operationalKey) ||
-      await this.productService.isOperationalCategory(previousCategoryId);
+    const wasOperational =
+      Boolean(product.operationalKey) ||
+      (await this.productService.isOperationalCategory(previousCategoryId));
     const nextCategoryId = updateProductDto.categoryId ?? previousCategoryId;
-    const operational = nextCategoryId === previousCategoryId
-      ? wasOperational
-      : await this.productService.isOperationalCategory(nextCategoryId);
+    const operational =
+      nextCategoryId === previousCategoryId
+        ? wasOperational
+        : await this.productService.isOperationalCategory(nextCategoryId);
     if (wasOperational || operational) this.productService.assertCanManageOperational(user);
-    if (product.operationalKey && updateProductDto.operationalKey !== undefined &&
-        updateProductDto.operationalKey !== product.operationalKey) {
+    if (
+      product.operationalKey &&
+      updateProductDto.operationalKey !== undefined &&
+      updateProductDto.operationalKey !== product.operationalKey
+    ) {
       throw new BadRequestException('کلید عملیاتی ثبت‌شده قابل تغییر نیست.');
     }
     if (product.operationalKey && !operational) {
@@ -251,17 +245,63 @@ export class ProductController {
     if ((key && !operational) || (operational && !key && !wasOperational)) {
       throw new BadRequestException('کلید انگلیسی یکتا برای کالای بازرسی عملیاتی الزامی است.');
     }
-    if (key && key !== product.operationalKey && await this.productService.findOne({ operationalKey: key })) {
+    if (
+      key &&
+      key !== product.operationalKey &&
+      (await this.productService.findOne({ operationalKey: key }))
+    ) {
       throw new BadRequestException('این کلید انگلیسی قبلاً استفاده شده است.');
     }
-    const newProduct = await this.productService.findOneAndUpdate(
-      { _id: id, categoryId: previousCategoryId, operationalKey: product.operationalKey ?? null, archivedAt: null },
-      { ...updateProductDto, operationalKey: key },
-    );
-    if (!newProduct) {
-      throw new NotFoundException('product not exist');
+    const metadata = {
+      categoryId: new Types.ObjectId(nextCategoryId),
+      ...(key ? { operationalKey: key } : {}),
+      ...(updateProductDto.name != null ? { name: updateProductDto.name } : {}),
+      ...(updateProductDto.alertThreshold != null
+        ? { alertThreshold: updateProductDto.alertThreshold }
+        : {}),
+    };
+    const version = product.inventoryVersion ?? 0;
+    if (updateProductDto.inventoryVersion != null && updateProductDto.inventoryVersion !== version)
+      throw new ConflictException(inventoryChanged);
+    if (updateProductDto.availableQuantity != null) {
+      requireStock(!!updateProductDto.adjustStockId, 'ردیف ورود را انتخاب کنید.');
+      return this.corrections.correct(
+        id,
+        {
+          kind: 'balance',
+          version: updateProductDto.inventoryVersion,
+          rowId: updateProductDto.adjustStockId,
+          availableQuantity: updateProductDto.availableQuantity,
+          metadata,
+        },
+        user,
+      );
     }
-    return newProduct;
+    const result = await this.productService.model.findOneAndUpdate(
+      this.currentProduct(id, version),
+      { $set: metadata, $inc: { inventoryVersion: 1 } },
+      { new: true },
+    );
+    if (!result) throw new ConflictException(inventoryChanged);
+    return result;
+  }
+
+  private currentProduct(id: string, version: number) {
+    return {
+      _id: id,
+      archivedAt: null,
+      $or: [{ inventoryVersion: version }, ...(version === 0 ? [{ inventoryVersion: null }] : [])],
+    };
+  }
+
+  private async appendLot(id: string, version: number, lot: IStock) {
+    const updated = await this.productService.model.findOneAndUpdate(
+      this.currentProduct(id, version),
+      { $push: { stock: lot }, $inc: { inventoryVersion: 1 } },
+      { new: true },
+    );
+    if (!updated) throw new ConflictException(inventoryChanged);
+    return updated;
   }
 
   @CheckPermissions({
@@ -269,10 +309,7 @@ export class ProductController {
     subject: Subjects.PRODUCT,
   })
   @Put(':id/add-stock')
-  async updateStock(
-    @Param('id') id: string,
-    @Body() addStockItemDto: AddStockItemDto,
-  ) {
+  async updateStock(@Param('id') id: string, @Body() addStockItemDto: AddStockItemDto) {
     const product = await this.productService.findById(id);
     if (!product || product.archivedAt) {
       throw new NotFoundException('product not exist');
@@ -282,52 +319,38 @@ export class ProductController {
 
     if (!useCounter) {
       const qty = addStockItemDto.quantity;
-      if (qty == null || qty < 1) {
-        throw new BadRequestException('quantity is required');
+      if (!Number.isSafeInteger(qty) || qty < 1) {
+        throw new BadRequestException('مقدار ورودی باید عدد صحیح مثبت باشد.');
       }
-      return this.productService.findByIdAndUpdate(id, {
-        $push: {
-          stock: this.buildQuantityStockLot(qty, addStockItemDto.unit),
-        },
-      });
+      return this.appendLot(
+        id,
+        product.inventoryVersion ?? 0,
+        this.buildQuantityStockLot(qty, addStockItemDto.unit),
+      );
     }
 
     let startIndex = addStockItemDto.startIndex;
     let endIndex = addStockItemDto.endIndex;
 
-    if (
-      startIndex != null &&
-      endIndex == null &&
-      addStockItemDto.quantity != null
-    ) {
+    if (startIndex != null && endIndex == null && addStockItemDto.quantity != null) {
       endIndex = startIndex + addStockItemDto.quantity - 1;
     }
 
     if (startIndex == null || endIndex == null) {
-      throw new BadRequestException(
-        'startIndex and endIndex (or quantity) are required',
-      );
+      throw new BadRequestException('startIndex and endIndex (or quantity) are required');
     }
 
     const checkArr = product.stock.filter(
-      (item) =>
-        !this.stockUsesCounter(item) ||
-        startIndex > item.endIndex ||
-        endIndex < item.startIndex,
+      (item) => !this.stockUsesCounter(item) || startIndex > item.endIndex || endIndex < item.startIndex,
     );
-    if (
-      checkArr.length != product.stock.length ||
-      startIndex > endIndex
-    ) {
-      throw new BadRequestException('you cant add this item.');
+    if (checkArr.length != product.stock.length || startIndex > endIndex) {
+      throw new BadRequestException('بازه شماره‌ها نامعتبر است یا با یک ورودی دیگر تداخل دارد.');
     }
-    const newProduct = await this.productService.findByIdAndUpdate(id, {
-      $push: {
-        stock: this.buildCounterStockLot(startIndex, endIndex),
-      },
-    });
-
-    return newProduct;
+    return this.appendLot(
+      id,
+      product.inventoryVersion ?? 0,
+      this.buildCounterStockLot(startIndex, endIndex),
+    );
   }
 
   @CheckPermissions({
@@ -339,68 +362,77 @@ export class ProductController {
   async remove(@Param('id') id: string, @ActiveUser() user: ActiveUserData) {
     const product = await this.productService.findById(id);
     if (!product) throw new NotFoundException('product not exist');
-    const operational = Boolean(product.operationalKey) ||
-      await this.productService.isOperationalCategory(String(product.categoryId));
+    const operational =
+      Boolean(product.operationalKey) ||
+      (await this.productService.isOperationalCategory(String(product.categoryId)));
     if (operational) {
       this.productService.assertCanManageOperational(user);
       await this.productService.findByIdAndUpdate(id, { archivedAt: new Date() });
       return;
     }
-    const history = await this.productHistoryService.findOne(
-      { productId: id },
-      { _id: 1 },
-    );
+    const history = await this.productService.model.db.db
+      .collection('producthistories')
+      .findOne({ productId: { $in: [new Types.ObjectId(id), id] } }, { projection: { _id: 1 } });
     if (history) {
-      throw new BadRequestException('can not delete this product');
+      throw new BadRequestException('کالای دارای سابقه خروج قابل حذف نیست.');
     }
-    const checkDeleted = await this.productService.deleteById(id);
-    if (!checkDeleted) {
-      throw new NotFoundException('product not exist');
-    }
+    // Do not remove the product if a delivery was created after the history check.
+    const deleted = await this.productService.model.deleteOne(
+      this.currentProduct(id, product.inventoryVersion ?? 0),
+    );
+    if (!deleted.deletedCount) throw new ConflictException(inventoryChanged);
   }
 
-  @CheckPermissions({
-    action: PermissionAction.DELETE,
-    subject: Subjects.PRODUCT,
-  })
-  @Delete(':id/stock/:stockId')
-  async removeStock(
+  @CheckPermissions({ action: PermissionAction.UPDATE, subject: Subjects.PRODUCT })
+  @Patch(':id/stock/:rowId')
+  editStock(
     @Param('id') id: string,
-    @Param('stockId') stockId: string,
+    @Param('rowId') rowId: string,
+    @Body() changes: MovementDto,
+    @ActiveUser() user: ActiveUserData,
   ) {
-    const product = await this.productService.findById(id);
-    if (!product) {
-      throw new NotFoundException('product not exist');
-    }
+    return this.corrections.correct(
+      id,
+      { kind: 'stock', rowId, changes, version: changes.version },
+      user,
+    );
+  }
 
-    const stockItem = product.stock.find((item) => item['id'] == stockId);
+  @CheckPermissions({ action: PermissionAction.DELETE, subject: Subjects.PRODUCT })
+  @Delete(':id/stock/:rowId')
+  removeStock(
+    @Param('id') id: string,
+    @Param('rowId') rowId: string,
+    @Query('version') version: string,
+    @ActiveUser() user: ActiveUserData,
+  ) {
+    return this.corrections.correct(id, { kind: 'stock', rowId, version: Number(version) }, user);
+  }
 
-    if (!stockItem) {
-      throw new NotFoundException('product stock item not exist');
-    }
+  @CheckPermissions({ action: PermissionAction.UPDATE, subject: Subjects.PRODUCT })
+  @Patch(':id/transfers/:rowId')
+  editTransfer(
+    @Param('id') id: string,
+    @Param('rowId') rowId: string,
+    @Body() changes: MovementDto,
+    @ActiveUser() user: ActiveUserData,
+  ) {
+    return this.corrections.correct(
+      id,
+      { kind: 'transfers', rowId, changes, version: changes.version },
+      user,
+    );
+  }
 
-    if (!this.stockUsesCounter(stockItem)) {
-      const initialQty = stockItem.initialQuantity ?? stockItem.quantity ?? 0;
-      if (stockItem.quantity !== initialQty) {
-        throw new BadRequestException('can not delete this product stock item');
-      }
-    } else {
-      const history = await this.productHistoryService.findOne(
-        {
-          productId: id,
-          from: { $gte: stockItem.startIndex },
-          to: { $lte: stockItem.endIndex },
-        },
-        { _id: 1 },
-      );
-
-      if (history) {
-        throw new BadRequestException('can not delete this product stock item');
-      }
-    }
-    await this.productService.updateById(id, {
-      $pull: { stock: { _id: stockId } },
-    });
+  @CheckPermissions({ action: PermissionAction.DELETE, subject: Subjects.PRODUCT })
+  @Delete(':id/transfers/:rowId')
+  removeTransfer(
+    @Param('id') id: string,
+    @Param('rowId') rowId: string,
+    @Query('version') version: string,
+    @ActiveUser() user: ActiveUserData,
+  ) {
+    return this.corrections.correct(id, { kind: 'transfers', rowId, version: Number(version) }, user);
   }
 
   @CheckPermissions({
@@ -417,11 +449,13 @@ export class ProductController {
     const total = product.stock.reduce((sum, item) => sum + item.quantity, 0);
     if (product.alertThreshold && total <= product.alertThreshold) {
       // Notification failure must not turn a committed stock transfer into a retry.
-      await this.queueService.warehouseQuantityAlert({
-        quantity: total,
-        userId: user.id,
-        productName: product.name,
-      }).catch(() => undefined);
+      await this.queueService
+        .warehouseQuantityAlert({
+          quantity: total,
+          userId: user.id,
+          productName: product.name,
+        })
+        .catch(() => undefined);
     }
     return histories[0];
   }
@@ -453,50 +487,66 @@ export class ProductController {
     const useCounter = dto.useCounter !== false;
     let result;
     await this.productService.model.db.transaction(async (session) => {
-      let product = await this.productService.model.findOne({ _id: id, archivedAt: null }).session(session);
-      if (!product) throw new NotFoundException('product not exist');
-      const lots = product.stock.filter((item) =>
-        (!stockId || String(item['_id']) === stockId) &&
-        this.stockUsesCounter(item) === useCounter && item.quantity > 0,
+      const { product, ledger } = await this.corrections.read(id, session);
+      const lots = ledger.lots.filter(
+        (lot) =>
+          (!stockId || String(lot._id) === stockId) && serial(lot) === useCounter && lot.quantity > 0,
       );
-      if (lots.reduce((sum, item) => sum + item.quantity, 0) < dto.qty) {
+      if (lots.reduce((sum, item) => sum + item.quantity, 0) < dto.qty)
         throw new NotFoundException('product not exist or out of quantity');
-      }
 
       const histories = [];
       let remaining = dto.qty;
       for (const lot of lots) {
         if (!remaining) break;
-        const quantity = Math.min(remaining, lot.quantity);
-        const from = useCounter ? lot.counter : 0;
-        const to = useCounter ? from + quantity - 1 : 0;
-        const changes: Record<string, number> = { 'stock.$.quantity': -quantity };
-        if (useCounter) changes['stock.$.counter'] = quantity;
-        product = await this.productService.model.findOneAndUpdate(
-          {
-            _id: id,
-            archivedAt: null,
-            stock: { $elemMatch: { _id: lot['_id'], quantity: { $gte: quantity } } },
-          },
-          { $inc: changes },
-          { new: true, session },
-        );
-        if (!product) throw new BadRequestException('موجودی کالا تغییر کرده است. دوباره تلاش کنید.');
-        const description = [dto.description?.trim(), dto.unit?.trim() || lot.unit?.trim()]
-          .filter(Boolean).join(' · ');
-        histories.push(await this.productHistoryService.createTransfer({
-          productId: id,
-          branchId: null,
-          userId: dto.userId,
-          from,
-          to,
-          unUsedCodes: useCounter ? Array.from({ length: quantity }, (_, offset) => from + offset) : [],
-          quantity,
-          description: description || undefined,
-          createdBy: user.id,
-        }, session));
-        remaining -= quantity;
+        // A corrected middle transfer can leave several disjoint free ranges.
+        // Persist a separate ordinary history row for each contiguous interval.
+        const ranges = useCounter
+          ? freeRanges(lot, ledger.assigned(lot))
+          : [{ from: 0, to: lot.quantity - 1 }];
+        for (const range of ranges) {
+          if (!remaining) break;
+          const quantity = Math.min(remaining, range.to - range.from + 1);
+          requireStock(
+            !useCounter || quantity <= 1_000_000,
+            'تعداد سریال‌های یک خروج بیش از حد مجاز است.',
+          );
+          const from = range.from;
+          const to = useCounter ? from + quantity - 1 : 0;
+          const description = [dto.description?.trim(), dto.unit?.trim() || lot.unit?.trim()]
+            .filter(Boolean)
+            .join(' · ');
+          const history = await this.productHistoryService.createTransfer(
+            {
+              productId: id,
+              stockId: String(lot._id),
+              hasCounter: useCounter,
+              branchId: null,
+              userId: dto.userId,
+              from,
+              to,
+              quantity,
+              unUsedCodes: useCounter ? Array.from({ length: quantity }, (_, i) => from + i) : [],
+              description: description || undefined,
+              createdBy: user.id,
+            },
+            session,
+          );
+          histories.push(history);
+          const row = history.toObject({ transform: false, virtuals: false }) as unknown as Delivery;
+          ledger.rows.push(row);
+          ledger.links.set(row, lot);
+          remaining -= quantity;
+        }
       }
+      requireStock(remaining === 0, 'موجودی کافی نیست.');
+      ledger.recalculate();
+      const written = await this.productService.model.collection.updateOne(
+        { _id: product._id, archivedAt: null },
+        { $set: { stock: ledger.lots }, $inc: { inventoryVersion: 1 } },
+        { session },
+      );
+      if (!written.matchedCount) throw new ConflictException(inventoryChanged);
       result = { histories, product };
     });
     return result;
@@ -571,10 +621,7 @@ export class ProductController {
     @Param('productId') productId: string,
     @Param('assigneeId') assigneeId: string,
   ) {
-    return this.productHistoryService.getAssigneeProductCodes(
-      productId,
-      assigneeId,
-    );
+    return this.productHistoryService.getAssigneeProductCodes(productId, assigneeId);
   }
 
   @CheckPermissions({
@@ -603,9 +650,14 @@ export class ProductController {
   async changeHistoryData(@Body() { historyItems }: ChangeHistoryDataDto) {
     for (const item of historyItems) {
       const product = await this.productService.findById(item.productId);
-      if (!product || product.operationalKey ||
-          await this.productService.isOperationalCategory(String(product.categoryId))) {
-        throw new BadRequestException('مصرف اقلام عملیاتی فقط هنگام ثبت مرحلهٔ نمونه‌برداری ثبت می‌شود.');
+      if (
+        !product ||
+        product.operationalKey ||
+        (await this.productService.isOperationalCategory(String(product.categoryId)))
+      ) {
+        throw new BadRequestException(
+          'مصرف اقلام عملیاتی فقط هنگام ثبت مرحلهٔ نمونه‌برداری ثبت می‌شود.',
+        );
       }
     }
     await Promise.all(
