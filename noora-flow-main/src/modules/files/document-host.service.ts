@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ContractNumberService } from '../contract-number/contract-number.service';
 import { ProcessInstanceService } from '../process-instances/process-instances.service';
+import { processDocuments } from './process-documents';
 import { CONTRACT_NUMBER_DOCUMENTS } from './contract-documents.const';
 
 type DocumentHost = {
@@ -21,7 +22,7 @@ export class DocumentHostService {
       const instance = await this.processInstanceService.findOne(id, []);
       return {
         id: String(instance.id || instance._id || id),
-        documents: instance.documents,
+        documents: processDocuments(instance.processDefinitionKey, instance.documents),
         kind: 'process',
       };
     } catch (err) {
