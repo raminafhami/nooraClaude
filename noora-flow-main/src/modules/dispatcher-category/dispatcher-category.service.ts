@@ -5,9 +5,7 @@ import { RedisService } from '../redis/redis.service';
 import { DispatcherCategoryDocument } from './schemas/dispatcher-category.schema';
 import { DispatcherCategoryRepositoryImpl } from './repository/dispatcher-category.repository';
 
-import { readTariffCodes } from './tariff-values';
-
-const TARIFF_CODE_PATTERN = /^\d{8}$/;
+import { readTariffCodes, TARIFF_CODE_PATTERN } from './tariff-values';
 
 export type CompanyTariffLookup = {
   categories: Array<{

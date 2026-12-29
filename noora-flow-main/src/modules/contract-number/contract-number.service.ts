@@ -11,6 +11,7 @@ import { CreateContractNumberDto } from './dto/create-contract-number.dto';
 import { BuyerCodeRepositoryImpl } from './repository/buyer-code.repository';
 import * as moment from 'moment-jalaali';
 
+import { assertInspectionGoods } from './inspection-goods';
 import { DispatcherCategoryService } from '../dispatcher-category/dispatcher-category.service';
 
 @Injectable()
@@ -82,7 +83,7 @@ export class ContractNumberService
   }
 
   async validateInspectionTariffs(inspection: unknown) {
-    await this.dispatcherCategories.assertTariffCoverage(inspection);
+    await assertInspectionGoods(inspection, this.dispatcherCategories);
   }
 
   async createCN(createContractNumberDto: any) {

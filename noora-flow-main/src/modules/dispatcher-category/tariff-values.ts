@@ -1,3 +1,4 @@
+export const TARIFF_CODE_PATTERN = /^\d{8}$/;
 export const tariffFields = ['CustomsTariffNos', 'GoodsCustomTariffNos', 'CustomTariffNo', 'CustomsTariffNo', 'tariffCodes', 'customTariffNoOrHsCode'] as const;
 
 export function readTariffCodes(data: unknown): string[] {

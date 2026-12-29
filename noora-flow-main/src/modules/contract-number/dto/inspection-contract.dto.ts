@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayNotEmpty,
   IsArray,
   IsIn,
   IsInt,
@@ -98,13 +99,15 @@ export class InspectionContractDto {
   inspectionCity?: string;
 
   @IsArray()
-  @IsString({ each: true })
+  @ArrayNotEmpty({ message: 'نام کالا را وارد کنید.' })
+  @IsString({ each: true, message: 'نام کالا معتبر نیست.' })
   goods: string[];
 
   @IsArray()
+  @ArrayNotEmpty({ message: 'حداقل یک کد تعرفه گمرکی وارد کنید.' })
   @Matches(/^\d{8}$/, {
     each: true,
-    message: 'each value in tariffCodes must be an 8-digit HS code',
+    message: 'هر کد تعرفه گمرکی باید ۸ رقم باشد.',
   })
   tariffCodes: string[];
 

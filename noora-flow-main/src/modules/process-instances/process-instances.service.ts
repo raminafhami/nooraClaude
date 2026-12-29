@@ -672,7 +672,11 @@ export class ProcessInstanceService {
       ) {
         throw new NotFoundException('contract number does not exist.');
       }
-      await this.contractNumberService.validateInspectionTariffs(contract.inspection);
+      if (['Inspection_Case_IC', 'Inspection_Case_Bank_COI'].includes(workflow.key)) {
+        await this.contractNumberService.validateInspectionTariffs(contract.inspection);
+      } else {
+        await this.dispatcherCategories.assertTariffCoverage(contract.inspection);
+      }
       contractNo = contract.cn;
       contractId = contract.id;
       if (contract.branchId) {

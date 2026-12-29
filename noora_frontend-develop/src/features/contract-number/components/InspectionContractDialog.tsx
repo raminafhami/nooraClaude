@@ -6,6 +6,7 @@ import {
 	TARIFF_CODE_INVALID_MESSAGE,
 	TariffCodeField,
 } from "@/inspection/dispatcher-category/components/TariffCodeField";
+import { validateTariffCoverage } from "@/inspection/dispatcher-category/utils/tariffCode";
 import { BuyerApi } from "@/buyers/models/BuyerApi";
 import { Button } from "@/components/ui/button";
 import {
@@ -104,7 +105,7 @@ function ListField({
 	return (
 		<div className="grid content-start gap-2 text-sm">
 			<label>
-				<span>{label}</span>
+				<span>{label} <span className="text-red-600">*</span></span>
 				<Input
 					className="mt-2"
 					value={pending}
@@ -151,6 +152,7 @@ function ListField({
 
 type Payload = {
 	contract?: ContractNumber;
+	initial?: Partial<ContractNumber>;
 	section?: "services";
 	serviceId?: string;
 };
@@ -161,6 +163,7 @@ export function InspectionContractDialog({
 	payload,
 }: DialogProps<Payload | undefined, ContractNumber | undefined>) {
 	const contract = payload?.contract;
+	const initial = contract ?? payload?.initial;
 	const serviceMode = payload?.section === "services";
 	const serviceId = serviceMode ? payload?.serviceId : undefined;
 	const [step, setStep] = useState(0);
@@ -168,19 +171,22 @@ export function InspectionContractDialog({
 		null,
 	);
 	const [buyer, setBuyer] = useState<BuyerApi | null>(
-		asNavigationProp(contract?.buyerId) ?? null,
+		asNavigationProp(initial?.buyerId) ?? null,
 	);
 	const [customer, setCustomer] = useState<UserLookupApi | undefined>(
-		asNavigationProp(contract?.customerId),
+		asNavigationProp(initial?.customerId),
 	);
-	const [proforma, setProforma] = useState(contract?.proforma ?? "");
+	const [proforma, setProforma] = useState(initial?.proforma ?? "");
 	const [inspection, setInspection] = useState({
 		...emptyInspection,
+		referenceNo: initial?.proforma ?? "",
 		...contract?.inspection,
+		goods: contract?.inspection?.goods ?? [],
+		tariffCodes: contract?.inspection?.tariffCodes ?? [],
 		referenceType:
 			contract?.inspection?.referenceType === "other"
 				? ""
-				: (contract?.inspection?.referenceType ?? ""),
+				: (contract?.inspection?.referenceType ?? (initial?.proforma ? "proforma" : "")),
 	});
 	const [services, setServices] = useState<ServiceDraft[]>(() =>
 		contract?.inspection?.services?.length
@@ -243,7 +249,7 @@ export function InspectionContractDialog({
 		| { error: string } {
 		const goodsPending = pendingGoodsItem.trim();
 		const tariffPending = pendingTariffCode.trim();
-		let goods = details.goods;
+		let goods = details.goods.map((name) => name.trim());
 		let tariffCodes = details.tariffCodes;
 		if (goodsPending && !goods.includes(goodsPending)) {
 			goods = [...goods, goodsPending];
@@ -255,6 +261,15 @@ export function InspectionContractDialog({
 			if (!tariffCodes.includes(tariffPending)) {
 				tariffCodes = [...tariffCodes, tariffPending];
 			}
+		}
+		if (!goods.length || goods.some((name) => !name.replace(/[\s\u200b-\u200f\ufeff]/g, ""))) {
+			return { error: "نام کالا را وارد کنید." };
+		}
+		if (!tariffCodes.length) {
+			return { error: "حداقل یک کد تعرفه گمرکی وارد کنید." };
+		}
+		if (tariffCodes.some((value) => !isValidTariffCode(value))) {
+			return { error: TARIFF_CODE_INVALID_MESSAGE };
 		}
 		return { goods, tariffCodes };
 	}
@@ -272,22 +287,6 @@ export function InspectionContractDialog({
 			setError("خریدار، مشتری و شماره مرجع را وارد کنید.");
 			return;
 		}
-		if (!serviceMode && step === 0) {
-			try {
-				const existing = await findDuplicateByReference(
-					inspection.referenceNo.trim(),
-				);
-				if (existing) {
-					setDuplicateContract(existing);
-					setError(
-						"شماره مرجع تکراری است. قرارداد موجود را انتخاب کنید و از همان ادامه دهید.",
-					);
-					return;
-				}
-			} catch (failure) {
-				console.error(failure);
-			}
-		}
 		if (step < steps.length - 1) {
 			setStep(1);
 			return;
@@ -301,6 +300,13 @@ export function InspectionContractDialog({
 
 		setSaving(true);
 		try {
+			if (pendingLists) {
+				const coverage = await validateTariffCoverage(pendingLists.tariffCodes);
+				if (coverage !== true) {
+					setError(coverage);
+					return;
+				}
+			}
 			let result: ContractNumber;
 			if (serviceMode && contract?.inspection) {
 				const updatedServices = services.map((service) => ({
@@ -362,7 +368,9 @@ export function InspectionContractDialog({
 				setError("خریدار و مشتری را انتخاب کنید.");
 				return;
 			}
-			onClose(result);
+			onClose(!serviceMode && buyer && customer
+				? { ...result, buyerId: buyer, customerId: customer }
+				: result);
 		} catch (failure) {
 			setError(
 				(failure as { message?: string }).message ||
@@ -489,6 +497,7 @@ export function InspectionContractDialog({
 				<div className="min-w-0 sm:col-span-2">
 					<TariffCodeField
 						key="tariffs"
+						required
 						compact
 						codes={inspection.tariffCodes}
 						pending={pendingTariffCode}

@@ -35,9 +35,8 @@ export class CreateContractNumberDto {
   @ApiHideProperty()
   branchId?: string;
 
-  @IsOptional()
-  @IsObject()
+  @IsObject({ message: 'ثبت نام کالا و کد تعرفه گمرکی الزامی است.' })
   @ValidateNested()
   @Type(() => InspectionContractDto)
-  inspection?: InspectionContractDto;
+  inspection: InspectionContractDto;
 }

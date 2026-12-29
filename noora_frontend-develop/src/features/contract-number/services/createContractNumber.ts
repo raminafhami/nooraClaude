@@ -8,7 +8,7 @@ type CreateContractNumberDto = {
 	buyerId: string;
 	customerId?: string | null;
 	proforma?: string | null;
-	inspection?: InspectionContract;
+	inspection: InspectionContract;
 };
 
 type CreateContractNumberApi = Pick<

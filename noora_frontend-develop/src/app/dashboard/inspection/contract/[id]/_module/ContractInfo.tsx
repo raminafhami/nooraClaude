@@ -1,7 +1,6 @@
 "use client";
 
 import moment from "jalali-moment";
-import dynamic from "next/dynamic";
 import { FaInfo, FaPencil } from "react-icons/fa6";
 
 import { Button } from "@/components/ui/button";
@@ -23,12 +22,6 @@ import { currencyOptions } from "@/enums/Currency";
 import { ContractNumber } from "@/contract-number/models/ContractNumber";
 import { getUserFullname } from "@/identity/users/utils/getUserFullname";
 import { asNavigationProp } from "@/utils/asNavigationProp";
-
-const ContractNumberUpsertDialog = dynamic(() =>
-	import(
-		"@/contract-number/components/contract-number-upsert/ContractNumberUpsertDialog"
-	).then((x) => x.ContractNumberUpsertDialog),
-);
 
 const ContractInfo = ({
 	contract,
@@ -101,9 +94,7 @@ const ContractInfo = ({
 							variant="outline"
 							size="sm"
 							onClick={async () => {
-								const result = inspection
-									? await dialogs.open(InspectionContractDialog, { contract })
-									: await dialogs.open(ContractNumberUpsertDialog, contract);
+								const result = await dialogs.open(InspectionContractDialog, { contract });
 
 								if (result) {
 									onChange();
@@ -111,21 +102,8 @@ const ContractInfo = ({
 							}}
 						>
 							<FaPencil />
-							ویرایش اطلاعات
+							{inspection ? "ویرایش اطلاعات" : "تکمیل اطلاعات بازرسی"}
 						</Button>
-						{!inspection && (
-							<Button
-								variant="outline"
-								onClick={async () => {
-									if (
-										await dialogs.open(InspectionContractDialog, { contract })
-									)
-										onChange();
-								}}
-							>
-								تکمیل اطلاعات بازرسی
-							</Button>
-						)}
 					</CardNav>
 				)}
 			</CardHeader>
