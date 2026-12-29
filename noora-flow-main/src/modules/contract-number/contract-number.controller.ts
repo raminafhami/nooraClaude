@@ -57,6 +57,15 @@ export class ContractNumberController {
     action: PermissionAction.READ,
     subject: Subjects.CONTRACT_NUMBER,
   })
+  @Get('goods-suggestions')
+  goodsSuggestions(@Query('q') query: string, @ActiveUser() user: ActiveUserData) {
+    return this.contractNumberService.goodsSuggestions(query, user.branchId);
+  }
+
+  @CheckPermissions({
+    action: PermissionAction.READ,
+    subject: Subjects.CONTRACT_NUMBER,
+  })
   @Get(':id')
   async findOne(@Param('id') id: string) {
     const contractNumber = await this.contractNumberService.findById(id);

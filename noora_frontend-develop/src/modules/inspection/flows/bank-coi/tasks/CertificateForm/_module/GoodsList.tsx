@@ -1,3 +1,4 @@
+import { GoodsNameSuggestions } from "@/inspection/components/GoodsNameSuggestions";
 import { v4 as uuidv4 } from "uuid";
 import { memo } from "react";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
@@ -139,11 +140,13 @@ function GoodsList() {
                             name={`${ids.goods}.${i}.description`}
                             render={({ field, fieldState }) => (
                               <>
-                                <Textarea
-                                  className="h-[2.5rem] min-h-[2.5rem] text-center"
-                                  dir="ltr"
-                                  {...field}
-                                />
+                                <GoodsNameSuggestions value={field.value} onPick={field.onChange}>
+                                  <Textarea
+                                    className="h-[2.5rem] min-h-[2.5rem] text-center"
+                                    dir="ltr"
+                                    {...field}
+                                  />
+                                </GoodsNameSuggestions>
                                 <FieldError error={fieldState.error} />
                               </>
                             )}

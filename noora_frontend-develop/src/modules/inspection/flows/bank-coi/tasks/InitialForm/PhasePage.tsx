@@ -1,5 +1,6 @@
 "use client";
 
+import { GoodsNameSuggestions } from "@/inspection/components/GoodsNameSuggestions";
 import { hasGoodsText } from "@/inspection/utils/inspectionValidation";
 import { GoodsFieldFromTariffField } from "@/inspection/flows/ic/components/GoodsFieldFromTariff/GoodsFieldFromTariffField";
 import { useEffect } from "react";
@@ -454,7 +455,9 @@ export function PhasePage() {
 						name={ids.goodsDescriptions}
 						render={({ field, fieldState }) => (
 							<>
-								<Input className="text-right" dir="ltr" {...field} />
+								<GoodsNameSuggestions value={field.value} onPick={field.onChange} commaSeparated>
+									<Input className="text-right" dir="ltr" {...field} />
+								</GoodsNameSuggestions>
 								<FieldError error={fieldState.error} />
 							</>
 						)}

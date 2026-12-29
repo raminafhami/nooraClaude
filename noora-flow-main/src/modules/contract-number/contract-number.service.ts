@@ -11,6 +11,7 @@ import { CreateContractNumberDto } from './dto/create-contract-number.dto';
 import { BuyerCodeRepositoryImpl } from './repository/buyer-code.repository';
 import * as moment from 'moment-jalaali';
 
+import { goodsKey, suggestGoods } from './goods-suggestions';
 import { assertInspectionGoods } from './inspection-goods';
 import { DispatcherCategoryService } from '../dispatcher-category/dispatcher-category.service';
 
@@ -80,6 +81,28 @@ export class ContractNumberService
         existingContractCn: (existing as any).cn,
       });
     }
+  }
+
+  async goodsSuggestions(query: unknown, branchId?: string) {
+    if (typeof query !== 'string' || query.length > 150 || goodsKey(query).length < 2) return [];
+    const contracts = this.contractNumberRepositoryImpl.model;
+    const cases = contracts.db.collection('processinstances');
+    const scope = {
+      processDefinitionKey: { $in: ['Inspection_Case_IC', 'Inspection_Case_Bank_COI'] },
+      status: { $in: ['active', 'completed', 'on-hold'] },
+      isDeleted: { $ne: true },
+      ...(branchId && { 'parameters.BranchId': { $in: [String(branchId), null] } }),
+    };
+    // Read only persisted names. No drafts, buyer data or case identifiers are returned.
+    const [names, rows, descriptions] = await Promise.all([
+      contracts.distinct('inspection.goods', {
+        isDeleted: { $ne: true },
+        ...(branchId && { branchId: { $in: [branchId, null] } }),
+      }),
+      cases.distinct('parameters.Goods.description', scope),
+      cases.distinct('parameters.GoodsDescriptions', scope),
+    ]);
+    return suggestGoods(query, [...names, ...rows], descriptions);
   }
 
   async validateInspectionTariffs(inspection: unknown) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { GoodsNameSuggestions } from "@/inspection/components/GoodsNameSuggestions";
 import { useState, type FormEvent, type ReactNode } from "react";
 import {
 	isValidTariffCode,
@@ -106,18 +107,20 @@ function ListField({
 		<div className="grid content-start gap-2 text-sm">
 			<label>
 				<span>{label} <span className="text-red-600">*</span></span>
-				<Input
-					className="mt-2"
-					value={pending}
-					autoComplete="off"
-					onChange={(event) => onPendingChange(event.target.value)}
-					onKeyDown={(event) => {
-						if (event.key === "Enter") {
-							event.preventDefault();
-							add();
-						}
-					}}
-				/>
+				<GoodsNameSuggestions value={pending} onPick={onPendingChange}>
+					<Input
+						className="mt-2"
+						value={pending}
+						autoComplete="off"
+						onChange={(event) => onPendingChange(event.target.value)}
+						onKeyDown={(event) => {
+							if (event.key === "Enter") {
+								event.preventDefault();
+								add();
+							}
+						}}
+					/>
+				</GoodsNameSuggestions>
 			</label>
 			<Button
 				type="button"

@@ -1,3 +1,4 @@
+import { GoodsNameSuggestions } from "@/inspection/components/GoodsNameSuggestions";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { FaTimes } from "react-icons/fa";
@@ -50,22 +51,24 @@ export const GoodsDescriptionsWidget = memo(function GoodsDescriptionsWidget({
 							:
 						</label>
 						<div className="group flex overflow-hidden rounded-xl border border-gray-200 transition focus-within:border-gray-300">
-							<Input
-								className="rounded-none border-0 border-s text-right"
-								dir="ltr"
-								id={ids.goodsDescriptions}
-								ref={descriptionInp}
-								value={description ?? ""}
-								onChange={(e) => {
-									setDescription(e.target.value.toUpperCase());
-								}}
-								onKeyDown={(e) => {
-									if (e.key === "Enter") {
-										e.preventDefault();
-										addBtn.current?.click();
-									}
-								}}
-							/>
+							<GoodsNameSuggestions value={description} onPick={(name) => setDescription(name.toUpperCase())}>
+								<Input
+									className="rounded-none border-0 border-s text-right"
+									dir="ltr"
+									id={ids.goodsDescriptions}
+									ref={descriptionInp}
+									value={description ?? ""}
+									onChange={(e) => {
+										setDescription(e.target.value.toUpperCase());
+									}}
+									onKeyDown={(e) => {
+										if (e.key === "Enter") {
+											e.preventDefault();
+											addBtn.current?.click();
+										}
+									}}
+								/>
+							</GoodsNameSuggestions>
 
 							<Button
 								ref={addBtn}
