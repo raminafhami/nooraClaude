@@ -6,7 +6,7 @@
     <title>فاکتور</title>
     <link href="/backend/cdn/fonts/vazirmatn/non-latin/font-face.css" rel="stylesheet" />
 
-    <!-- Tailwind play CDN removed; static utilities below preserve the NAIT/PDF layout -->
+    <!-- Tailwind play CDN removed; static utilities below preserve the invoice PDF layout -->
     <style id="invoice-utilities">
       .flex { display: flex; }
       .flex-col { flex-direction: column; }
@@ -162,7 +162,7 @@
                     <div class="col-span-3">
                     </div>
                     <div class="col-span-9">
-                      <%= toPersianNum('قزوین، خیابان فلسطین، نبش چهارراه فلسطین، ساختمان ارگ، طبقه ۳، واحد ۶') %>
+                      <%= toPersianNum('قزوین، خیابان فلسطین، نبش چهارراه فلسطین، ساختمان ارگ، طبقه ۲، واحد ۶') %>
                     </div>
                     <div class="col-span-3">
                       تلفن: <span dir="ltr" class="text-right"><%= toPersianNum('028-33322830') %></span>
@@ -293,11 +293,15 @@
                 </div>
               </div>
               <div class="border-b">
-                <div class="flex">
+                <div class="flex" style="break-inside:avoid">
                   <div class="w-1/2 h-32 px-4 border-e">
                     مهر و امضای فروشنده
-                    <div class="w-20 flex justify-end ms-auto me-16">
-                    </div>
+                    <% if (typeof sellerSignature !== 'undefined' && sellerSignature) { %>
+                      <div style="display:flex;align-items:center;justify-content:center;gap:4mm;height:22mm;break-inside:avoid">
+                        <img src="/backend/cdn/images/atieh-letter-seal.png?v=head-office-1" alt="مهر فارسی دفتر مرکزی" style="width:34mm;height:auto;object-fit:contain" />
+                        <img src="<%= sellerSignature %>" alt="امضای مدیر مالی" style="width:30mm;height:18mm;object-fit:contain" />
+                      </div>
+                    <% } %>
                   </div>
                   <div class="w-1/2 h-32 px-4">مهر و امضای خریدار</div>
                 </div>

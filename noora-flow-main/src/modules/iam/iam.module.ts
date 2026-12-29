@@ -41,6 +41,6 @@ import { AuthenticationGuard } from './authentication/guards/authentication.guar
     EncryptionService,
   ],
   controllers: [AuthenticationController],
-  exports: [HashingService, AuthenticationService, EncryptionService],
+  exports: [HashingService, AuthenticationService, EncryptionService, AuthenticationGuard, CaslAbilityFactory],
 })
 export class IamModule {}

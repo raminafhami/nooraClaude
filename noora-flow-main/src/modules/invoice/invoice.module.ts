@@ -16,8 +16,11 @@ import { QueueModule } from '../queue/queue.module';
 import { AppConfigModule } from 'src/config/app/config.module';
 import { SmsModule } from '../sms/sms.module';
 
+import { UserFilesModule } from '../user-files/user-files.module';
+
 @Module({
   imports: [
+    UserFilesModule,
     forwardRef(() => UsersModule),
     forwardRef(() => IncomeModule),
     forwardRef(() => ProcessInstancesModule),

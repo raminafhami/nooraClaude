@@ -1,3 +1,5 @@
+import { InvoiceExportGuard, isProcessInvoice } from './invoice-export.guard';
+import { UserFilesService } from '../user-files/user-files.service';
 import {
   BadRequestException,
   Body,
@@ -12,6 +14,7 @@ import {
   StreamableFile,
   UploadedFile,
   UseInterceptors,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { FilesService } from './files.service';
@@ -51,6 +54,7 @@ export class HtmlResponse {
 @Controller('files')
 export class FilesController {
   constructor(
+    private readonly userFiles: UserFilesService,
     private readonly filesService: FilesService,
     private readonly processInstanceService: ProcessInstanceService,
     private readonly documentHostService: DocumentHostService,
@@ -242,6 +246,18 @@ export class FilesController {
     return new CustomResponse(201, 'file successfully uploaded.', files);
   }
 
+  private async renderExport(templateName: string, template: string, values: object) {
+    if (!isProcessInvoice(templateName)) return ejs.compile(template)(values);
+    if (!(values as { CaseInvoiceNo?: string })?.CaseInvoiceNo) {
+      throw new BadRequestException('فاکتور این پرونده هنوز صادر نشده است.');
+    }
+    return ejs.compile(template)({
+      ...values,
+      sellerSignature: await this.userFiles.getFinancialManagerSignature(),
+    });
+  }
+
+  @UseGuards(InvoiceExportGuard)
   @Get(':processInstanceId/export/:taskKeys')
   async exportToPdf(
     @Res({ passthrough: true }) res: Response,
@@ -262,7 +278,7 @@ export class FilesController {
       `./assets/templates/${queryParam.template}`,
       'utf8',
     );
-    const html = ejs.compile(template)(taskData);
+    const html = await this.renderExport(queryParam.template, template, taskData);
     if (queryParam.download == '1') {
       const file = (await generatePdfStream(html)) as any;
       res.set({
@@ -275,6 +291,7 @@ export class FilesController {
     }
   }
 
+  @UseGuards(InvoiceExportGuard)
   @Get(':processInstanceId/export/vars/:variables')
   async exportToPdfFromVariables(
     @Res({ passthrough: true }) res: Response,
@@ -301,7 +318,7 @@ export class FilesController {
     if (/^inspection\/ic\/BankLetter(Source|Destination)\.html$/.test(queryParam.template)) {
       Object.assign(variablesData, { withDesign: queryParam.withDesign === '1' });
     }
-    const html = ejs.compile(template)(variablesData);
+    const html = await this.renderExport(queryParam.template, template, variablesData);
     if (queryParam.download == '1') {
       const file = (await generatePdfStream(html)) as any;
       const filename = certificateFilename(queryParam.template, variablesData);

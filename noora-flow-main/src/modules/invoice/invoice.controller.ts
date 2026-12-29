@@ -1,3 +1,4 @@
+import { UserFilesService } from '../user-files/user-files.service';
 import {
   BadRequestException,
   Body,
@@ -13,6 +14,7 @@ import {
   StreamableFile,
   UseGuards,
 } from '@nestjs/common';
+import type { InvoiceDocument } from './schemas/invoice.schema';
 import { InvoiceService } from './invoice.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -46,9 +48,19 @@ import { NotifySmsDto } from './dto/notify-sms.dto';
 @ApiBearerAuth('token')
 export class InvoiceController {
   constructor(
+    private readonly userFiles: UserFilesService,
     private readonly invoiceService: InvoiceService,
     private readonly appConfigService: AppConfigService,
   ) {}
+
+  private async printData(invoice: InvoiceDocument) {
+    const data = JSON.parse(JSON.stringify(invoice));
+    // Never attach a signature to a proforma, a canceled invoice or the JSON API.
+    data.sellerSignature = invoice.issueNo && invoice.status !== InvoiceStatuses.Canceled
+      ? await this.userFiles.getFinancialManagerSignature()
+      : null;
+    return data;
+  }
 
   @CheckPermissions({
     action: PermissionAction.CREATE,
@@ -193,7 +205,7 @@ export class InvoiceController {
       case DownloadTypes.Pdf: {
         invoice.set('groupedItems', groupedItems, { strict: false });
         const file = await generatePdfAndHtml({
-          data: JSON.parse(JSON.stringify(invoice)),
+          data: await this.printData(invoice),
           download: 'pdf',
           outputFileName: invoice.invoiceNo,
           templateName: 'invoice.html',
@@ -211,7 +223,7 @@ export class InvoiceController {
         invoice.set('total', total, { strict: false });
         invoice.set('groupedItems', groupedItems, { strict: false });
         const file = await generatePdfAndHtml({
-          data: JSON.parse(JSON.stringify(invoice)),
+          data: await this.printData(invoice),
           download: 'html',
           outputFileName: invoice.invoiceNo,
           templateName: 'invoice.html',
@@ -440,7 +452,7 @@ export class InvoiceController {
       case DownloadTypes.Pdf: {
         invoice.set('groupedItems', groupedItems, { strict: false });
         const file = await generatePdfAndHtml({
-          data: JSON.parse(JSON.stringify(invoice)),
+          data: await this.printData(invoice),
           download: 'pdf',
           outputFileName: invoice.invoiceNo,
           templateName: 'invoice.html',
@@ -458,7 +470,7 @@ export class InvoiceController {
         invoice.set('total', total, { strict: false });
         invoice.set('groupedItems', groupedItems, { strict: false });
         const file = await generatePdfAndHtml({
-          data: JSON.parse(JSON.stringify(invoice)),
+          data: await this.printData(invoice),
           download: 'html',
           outputFileName: invoice.invoiceNo,
           templateName: 'invoice.html',

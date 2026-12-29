@@ -11,8 +11,13 @@ import {
 import { ContractNumberModule } from '../contract-number/contract-number.module';
 import { DocumentHostService } from './document-host.service';
 
+import { IamModule } from '../iam/iam.module';
+import { UserFilesModule } from '../user-files/user-files.module';
+
 @Module({
   imports: [
+    UserFilesModule,
+    forwardRef(() => IamModule),
     forwardRef(() => ProcessInstancesModule),
     ContractNumberModule,
     MongooseModule.forFeature([
