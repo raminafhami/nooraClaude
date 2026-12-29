@@ -26,7 +26,7 @@ async function docxGenerator({
         url: `/process-instances/${instanceId}/tariff-coverage`,
       });
     }
-    const template = await fetch(docxPath);
+    const template = await fetch(docxPath, { cache: "no-store" });
     if (!template.ok) throw new Error("دریافت قالب Word انجام نشد.");
     const doc = new Docxtemplater(new PizZip(await template.arrayBuffer()), {
       paragraphLoop: true,

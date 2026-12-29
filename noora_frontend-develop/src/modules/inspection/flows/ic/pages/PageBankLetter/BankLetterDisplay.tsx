@@ -132,7 +132,7 @@ export const BankLetterDisplay = memo(function BankLetterDisplay({
 		docxGenerator({
 			instanceId: instance.id,
 			withCompanySeal: true,
-			docxPath: `/docx/${templateName}.docx?v=atieh-letter-2`,
+			docxPath: `/docx/${templateName}.docx?v=apk-letter-3`,
 			outPutFileName: outputFilename,
 			data: wordBankLetterData,
 		});

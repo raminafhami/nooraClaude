@@ -18,6 +18,7 @@ import { generateInspectionCertificate } from "@/inspection/shared/utils/generat
 
 import { IC_CERTIFICATE_KEYS, IC_CERTIFICATE_TEMPLATE } from "../../consts";
 import { ids } from "../../models/Ids";
+import { showCertificateWord } from "../../../certificate-export-options";
 import { downloadCertificateWord } from "../../utils/downloadCertificateWord";
 
 function CertificatePage() {
@@ -246,22 +247,24 @@ function CertificateActions() {
 					</ActionItem>
 				)}
 
-				<ActionItem>
-					<Button
-						disabled={!!status}
-						type="button"
-						variant="link"
-						onClick={() =>
-							doAction(async () => {
-								downloadCertificateWord(instance);
-							}, "word")
-						}
-					>
-						<span>دانلود {fileName} قالب Word (بدون سربرگ)</span>
-					</Button>
+				{showCertificateWord && (
+					<ActionItem>
+						<Button
+							disabled={!!status}
+							type="button"
+							variant="link"
+							onClick={() =>
+								doAction(async () => {
+									downloadCertificateWord(instance);
+								}, "word")
+							}
+						>
+							<span>دانلود {fileName} قالب Word (بدون سربرگ)</span>
+						</Button>
 
-					<Spinner loading={status === "word"} size="xs" />
-				</ActionItem>
+						<Spinner loading={status === "word"} size="xs" />
+					</ActionItem>
+				)}
 			</div>
 		</div>
 	);

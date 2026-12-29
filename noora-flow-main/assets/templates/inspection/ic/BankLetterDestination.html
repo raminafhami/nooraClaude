@@ -86,6 +86,7 @@
                 تاریخ: <%= toPersianNum(typeof BankLetterDate !== 'undefined' && BankLetterDate ? BankLetterDate : new Date().toLocaleDateString('fa-IR-u-nu-latn', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' })) %>
               </p>
               <p class="my-0">شماره: <%= toPersianNum(caseNo + '/1') %></p>
+              <p class="my-0">کد فرم: <bdi dir="ltr">APK-FR-33</bdi></p>
             </div>
           </div>
           <p class="letter-title my-5 text-lg font-bold text-center">
